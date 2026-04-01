@@ -1,53 +1,56 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+export const Palette = {
+  background: '#000000',
+  surface: '#1C1C1E',
+  surfaceElevated: '#232326',
+  surfaceMuted: '#2C2C2F',
+  accent: '#FF453A',
+  accentStrong: '#FF6B5E',
+  gold: '#F0A318',
+  goldSurface: '#2D210B',
+  text: '#FFFFFF',
+  textMuted: '#8E8E93',
+  line: '#2A2A2E',
+  shadow: 'rgba(0,0,0,0.36)',
+  success: '#30D158',
+  purple: '#7C5CFF',
+  aqua: '#20E4C7',
+  yellow: '#F8C341',
+} as const;
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    text: Palette.text,
+    background: Palette.background,
+    tint: Palette.accent,
+    icon: Palette.textMuted,
+    tabIconDefault: 'rgba(157,176,194,0.7)',
+    tabIconSelected: Palette.accent,
+    card: Palette.surface,
+    border: Palette.line,
+    notification: Palette.accentStrong,
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    text: Palette.text,
+    background: Palette.background,
+    tint: Palette.accent,
+    icon: Palette.textMuted,
+    tabIconDefault: 'rgba(157,176,194,0.7)',
+    tabIconSelected: Palette.accent,
+    card: Palette.surface,
+    border: Palette.line,
+    notification: Palette.accentStrong,
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+export const FontFamilies = {
+  light: 'TalentFS-Light',
+  regular: 'TalentFS-Regular',
+} as const;
+
+export const Fonts = {
+  sans: FontFamilies.light,
+  display: FontFamilies.regular,
+  mono: FontFamilies.regular,
+  light: FontFamilies.light,
+  regular: FontFamilies.regular,
+} as const;

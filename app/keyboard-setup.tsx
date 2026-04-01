@@ -1,0 +1,262 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { StartupScreen } from '@/components/startup-screen';
+import { useKeyboardStatus } from '@/components/keyboard-status-context';
+import { ScalePressable } from '@/components/ui/scale-pressable';
+import { Fonts, Palette } from '@/constants/theme';
+import { useResponsiveMetrics } from '@/utils/responsive';
+
+const setupSteps = [
+  'Open Android keyboard settings',
+  'Enable Chatmen under Manage keyboards',
+  'Return to the app and continue',
+] as const;
+
+export default function KeyboardSetupScreen() {
+  const ui = useResponsiveMetrics();
+  const styles = getStyles(ui.scale, ui.vertical);
+  const { openSettings, refreshStatus, requiresSetup, status } = useKeyboardStatus();
+  const didAutoOpenRef = useRef(false);
+  const [isOpeningSettings, setIsOpeningSettings] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleOpenSettings = useCallback(async () => {
+    setIsOpeningSettings(true);
+
+    try {
+      await openSettings();
+    } finally {
+      setIsOpeningSettings(false);
+    }
+  }, [openSettings]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!requiresSetup || didAutoOpenRef.current) {
+        return;
+      }
+
+      didAutoOpenRef.current = true;
+
+      const timeout = setTimeout(() => {
+        void handleOpenSettings();
+      }, 260);
+
+      return () => {
+        clearTimeout(timeout);
+      };
+    }, [handleOpenSettings, requiresSetup])
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+
+    try {
+      await refreshStatus();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refreshStatus]);
+
+  const isEnabled = status.enabled;
+
+  return (
+    <StartupScreen
+      title="Enable Chatmen Keyboard"
+      subtitle="Chatmen needs its keyboard enabled in Android settings before the rest of the app can open."
+      footer={
+        <View style={styles.footerNote}>
+          <Text style={styles.footerNoteText}>
+            The settings page opens automatically the first time this screen appears.
+          </Text>
+        </View>
+      }>
+      <View style={styles.statusCard}>
+        <View style={styles.statusRow}>
+          <View style={[styles.statusDot, isEnabled && styles.statusDotEnabled]} />
+          <Text style={styles.statusTitle}>{isEnabled ? 'Keyboard enabled' : 'Keyboard not enabled'}</Text>
+        </View>
+        <Text style={styles.statusCopy}>
+          {isEnabled
+            ? 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
+            : 'Open settings, turn on Chatmen, then come back to the app.'}
+        </Text>
+      </View>
+
+      <View style={styles.stepsCard}>
+        {setupSteps.map((step, index) => (
+          <View key={step} style={styles.stepRow}>
+            <View style={styles.stepBadge}>
+              <Text style={styles.stepBadgeText}>{index + 1}</Text>
+            </View>
+            <Text style={styles.stepText}>{step}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.actions}>
+        <ScalePressable
+          disabled={isOpeningSettings}
+          onPress={handleOpenSettings}
+          scaleTo={0.985}
+          style={[styles.primaryButton, isOpeningSettings && styles.primaryButtonDisabled]}>
+          {isOpeningSettings ? (
+            <ActivityIndicator color={Palette.text} size="small" />
+          ) : (
+            <>
+              <MaterialIcons
+                name="settings"
+                size={ui.scale(18, 0.94, 1.02)}
+                color={Palette.text}
+              />
+              <Text style={styles.primaryButtonText}>Open Settings</Text>
+            </>
+          )}
+        </ScalePressable>
+
+        <ScalePressable
+          disabled={isRefreshing}
+          onPress={handleRefresh}
+          scaleTo={0.985}
+          style={[styles.secondaryButton, isRefreshing && styles.secondaryButtonDisabled]}>
+          {isRefreshing ? (
+            <ActivityIndicator color={Palette.text} size="small" />
+          ) : (
+            <Text style={styles.secondaryButtonText}>I Enabled It</Text>
+          )}
+        </ScalePressable>
+      </View>
+    </StartupScreen>
+  );
+}
+
+function getStyles(
+  scale: (size: number, minFactor?: number, maxFactor?: number) => number,
+  vertical: (size: number, minFactor?: number, maxFactor?: number) => number
+) {
+  return StyleSheet.create({
+    statusCard: {
+      borderRadius: scale(18),
+      backgroundColor: Palette.surfaceElevated,
+      borderWidth: 1,
+      borderColor: Palette.line,
+      paddingHorizontal: scale(16),
+      paddingVertical: vertical(16),
+      gap: vertical(10),
+    },
+    statusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: scale(10),
+    },
+    statusDot: {
+      width: scale(10),
+      height: scale(10),
+      borderRadius: scale(5),
+      backgroundColor: Palette.accent,
+    },
+    statusDotEnabled: {
+      backgroundColor: Palette.success,
+    },
+    statusTitle: {
+      color: Palette.text,
+      fontSize: scale(16, 0.94, 1.02),
+      fontFamily: Fonts.display,
+    },
+    statusCopy: {
+      color: Palette.textMuted,
+      fontSize: scale(15, 0.94, 1.02),
+      lineHeight: scale(22, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+    },
+    stepsCard: {
+      gap: vertical(12),
+      borderRadius: scale(18),
+      backgroundColor: '#141417',
+      borderWidth: 1,
+      borderColor: Palette.line,
+      paddingHorizontal: scale(16),
+      paddingVertical: vertical(16),
+    },
+    stepRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: scale(12),
+    },
+    stepBadge: {
+      width: scale(28),
+      height: scale(28),
+      borderRadius: scale(14),
+      backgroundColor: 'rgba(255,69,58,0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,69,58,0.26)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    },
+    stepBadgeText: {
+      color: Palette.accent,
+      fontSize: scale(13, 0.94, 1.02),
+      fontFamily: Fonts.display,
+    },
+    stepText: {
+      flex: 1,
+      color: Palette.text,
+      fontSize: scale(15, 0.94, 1.02),
+      lineHeight: scale(22, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+    },
+    actions: {
+      marginTop: vertical(6),
+      gap: vertical(10),
+    },
+    primaryButton: {
+      minHeight: vertical(56, 0.94, 1.02),
+      borderRadius: scale(18),
+      backgroundColor: Palette.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: scale(8),
+    },
+    primaryButtonDisabled: {
+      opacity: 0.72,
+    },
+    primaryButtonText: {
+      color: Palette.text,
+      fontSize: scale(16, 0.94, 1.02),
+      fontFamily: Fonts.display,
+    },
+    secondaryButton: {
+      minHeight: vertical(52, 0.94, 1.02),
+      borderRadius: scale(16),
+      borderWidth: 1,
+      borderColor: Palette.line,
+      backgroundColor: Palette.surfaceElevated,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    secondaryButtonDisabled: {
+      opacity: 0.72,
+    },
+    secondaryButtonText: {
+      color: Palette.text,
+      fontSize: scale(15, 0.94, 1.02),
+      fontFamily: Fonts.display,
+    },
+    footerNote: {
+      alignItems: 'center',
+      paddingHorizontal: scale(10),
+    },
+    footerNoteText: {
+      color: Palette.textMuted,
+      fontSize: scale(13, 0.94, 1.02),
+      lineHeight: scale(20, 0.94, 1.02),
+      textAlign: 'center',
+      fontFamily: Fonts.sans,
+    },
+  });
+}

@@ -1,0 +1,216 @@
+import {
+  createContext,
+  PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Session } from '@supabase/supabase-js';
+
+import { UserProfile, ensureProfileForUser, getProfileDisplayName } from '@/utils/profiles';
+import { supabase } from '@/utils/supabase';
+
+const HAS_ACCOUNT_STORAGE_KEY = '@chatmen/has-account';
+
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+type SessionContextValue = {
+  hasAccount: boolean;
+  isReady: boolean;
+  profile: UserProfile | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  signUp: (
+    name: string,
+    email: string,
+    password: string
+  ) => Promise<{ requiresEmailConfirmation: boolean }>;
+  user: SessionUser | null;
+};
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+export function SessionProvider({ children }: PropsWithChildren) {
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [hasAccount, setHasAccount] = useState(readHasAccountFlag());
+  const [isReady, setIsReady] = useState(false);
+  const syncRequestId = useRef(0);
+
+  const syncSession = useCallback(async (session: Session | null) => {
+    const requestId = syncRequestId.current + 1;
+    syncRequestId.current = requestId;
+
+    if (!session?.user) {
+      if (requestId !== syncRequestId.current) {
+        return;
+      }
+
+      setUser(null);
+      setProfile(null);
+      return;
+    }
+
+    let nextProfile: UserProfile | null = null;
+
+    try {
+      nextProfile = await ensureProfileForUser(session.user);
+    } catch {
+      nextProfile = null;
+    }
+
+    if (requestId !== syncRequestId.current) {
+      return;
+    }
+
+    writeHasAccountFlag(true);
+    setHasAccount(true);
+    setProfile(nextProfile);
+    setUser({
+      email: session.user.email ?? nextProfile?.email ?? '',
+      id: session.user.id,
+      name: getProfileDisplayName(session.user, nextProfile),
+    });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function bootstrapAuth() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        await syncSession(session);
+      } finally {
+        if (active) {
+          setIsReady(true);
+        }
+      }
+    }
+
+    void bootstrapAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncSession(session);
+    });
+
+    return () => {
+      active = false;
+      syncRequestId.current += 1;
+      subscription.unsubscribe();
+    };
+  }, [syncSession]);
+
+  const signUp = useCallback(async (name: string, email: string, password: string) => {
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPassword = password.trim();
+
+    const { data, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
+      password: normalizedPassword,
+      options: {
+        data: {
+          name: normalizedName,
+        },
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    writeHasAccountFlag(true);
+    setHasAccount(true);
+
+    if (data.session) {
+      await syncSession(data.session);
+    }
+
+    return {
+      requiresEmailConfirmation: !data.session,
+    };
+  }, [syncSession]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPassword = password.trim();
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password: normalizedPassword,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    writeHasAccountFlag(true);
+    setHasAccount(true);
+    await syncSession(data.session);
+  }, [syncSession]);
+
+  const signOut = useCallback(async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    syncRequestId.current += 1;
+    setUser(null);
+    setProfile(null);
+  }, []);
+
+  const value = useMemo<SessionContextValue>(
+    () => ({
+      hasAccount,
+      isReady,
+      profile,
+      signIn,
+      signOut,
+      signUp,
+      user,
+    }),
+    [hasAccount, isReady, profile, signIn, signOut, signUp, user]
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession() {
+  const context = useContext(SessionContext);
+
+  if (!context) {
+    throw new Error('useSession must be used inside SessionProvider');
+  }
+
+  return context;
+}
+
+function readHasAccountFlag() {
+  try {
+    return globalThis.localStorage?.getItem(HAS_ACCOUNT_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeHasAccountFlag(value: boolean) {
+  try {
+    globalThis.localStorage?.setItem(HAS_ACCOUNT_STORAGE_KEY, value ? '1' : '0');
+  } catch {
+    // Ignore local storage write failures and let auth session state drive the UI.
+  }
+}

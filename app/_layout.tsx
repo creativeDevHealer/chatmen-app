@@ -1,24 +1,132 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AppShellProvider } from '@/components/app-shell';
+import { ChatIntentProvider } from '@/components/chat-intent-context';
+import { KeyboardStatusProvider, useKeyboardStatus } from '@/components/keyboard-status-context';
+import { PersonaProvider } from '@/components/persona-context';
+import { RosterProfileProvider } from '@/components/roster-profile-context';
+import { SessionProvider, useSession } from '@/components/session-context';
+import { Colors } from '@/constants/theme';
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({
+    'TalentFS-Light': require('../assets/fonts/TalentFS-Light.ttf'),
+    'TalentFS-Regular': require('../assets/fonts/TalentFS-Regular.ttf'),
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontError, fontsLoaded]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
+  const navigationTheme = {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      background: Colors.dark.background,
+      card: Colors.dark.card,
+      border: Colors.dark.border,
+      notification: Colors.dark.notification,
+      primary: Colors.dark.tint,
+      text: Colors.dark.text,
+    },
+  };
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navigationTheme}>
+        <SessionProvider>
+          <KeyboardStatusProvider>
+            <ChatIntentProvider>
+              <RosterProfileProvider>
+                <PersonaProvider>
+                  <AppShellProvider>
+                    <RootGate />
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="keyboard-setup" />
+                      <Stack.Screen name="sign-in" />
+                      <Stack.Screen name="sign-up" />
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen name="new-chat" />
+                      <Stack.Screen name="chat/[threadId]" />
+                      <Stack.Screen name="roster-profile" />
+                      <Stack.Screen name="roster-person/[personId]" />
+                    </Stack>
+                  </AppShellProvider>
+                </PersonaProvider>
+              </RosterProfileProvider>
+            </ChatIntentProvider>
+          </KeyboardStatusProvider>
+        </SessionProvider>
+        <StatusBar style="light" />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
+}
+
+function RootGate() {
+  const router = useRouter();
+  const segments = useSegments();
+  const { hasAccount, isReady: isSessionReady, user } = useSession();
+  const { isReady: isKeyboardReady, requiresSetup } = useKeyboardStatus();
+  const firstSegment = segments[0];
+  const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
+  const isSignInRoute = firstSegment === 'sign-in';
+  const isSignUpRoute = firstSegment === 'sign-up';
+  const isReady = isSessionReady && isKeyboardReady;
+
+  useEffect(() => {
+    if (!isReady) {
+      return;
+    }
+
+    if (requiresSetup) {
+      if (!isKeyboardSetupRoute) {
+        router.replace('/keyboard-setup');
+      }
+
+      return;
+    }
+
+    if (user) {
+      if (isKeyboardSetupRoute || isSignInRoute || isSignUpRoute) {
+        router.replace('/(tabs)');
+      }
+
+      return;
+    }
+
+    if (isSignInRoute || isSignUpRoute) {
+      return;
+    }
+
+    router.replace(hasAccount ? '/sign-in' : '/sign-up');
+  }, [
+    hasAccount,
+    isKeyboardSetupRoute,
+    isKeyboardReady,
+    isReady,
+    isSessionReady,
+    isSignInRoute,
+    isSignUpRoute,
+    requiresSetup,
+    router,
+    user,
+  ]);
+
+  return null;
 }

@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/chatmen_keyboard_surface"
+  android:orientation="vertical"
+  android:paddingTop="4dp"
+  android:paddingBottom="6dp">
+
+  <LinearLayout
+    android:id="@+id/keyboard_top_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:visibility="visible">
+
+    <ImageButton
+      android:id="@+id/brand_button"
+      android:layout_width="34dp"
+      android:layout_height="34dp"
+      android:background="@drawable/chatmen_keyboard_utility_button"
+      android:contentDescription="@string/chatmen_keyboard_name"
+      android:padding="5dp"
+      android:scaleType="centerInside"
+      android:src="@drawable/chatmen_keyboard_logo_icon" />
+
+    <FrameLayout
+      android:id="@+id/screenshot_banner_container"
+      android:layout_width="0dp"
+      android:layout_height="34dp"
+      android:layout_marginStart="10dp"
+      android:layout_marginEnd="10dp"
+      android:layout_weight="1"
+      android:alpha="0"
+      android:background="@android:color/transparent"
+      android:clickable="false"
+      android:focusable="false"
+      android:visibility="invisible">
+
+      <com.anonymous.chatmen.GradientWaveTextView
+        android:id="@+id/screenshot_banner_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:paddingStart="2dp"
+        android:paddingEnd="8dp"
+        android:text="@string/chatmen_keyboard_screenshot_detected"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+      <TextView
+        android:id="@+id/screenshot_header_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:paddingStart="2dp"
+        android:paddingEnd="8dp"
+        android:textColor="@color/chatmen_keyboard_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+    </FrameLayout>
+
+    <ImageButton
+      android:id="@+id/compose_button"
+      android:layout_width="34dp"
+      android:layout_height="34dp"
+      android:background="@drawable/chatmen_keyboard_utility_button"
+      android:contentDescription="@string/chatmen_keyboard_name"
+      android:padding="8dp"
+      android:scaleType="centerInside"
+      android:src="@drawable/chatmen_keyboard_compose"
+      android:tint="@android:color/white" />
+  </LinearLayout>
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp">
+
+    <com.anonymous.chatmen.ChatmenKeyboardView
+      android:id="@+id/keyboard_view"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="@android:color/transparent"
+      android:keyBackground="@drawable/chatmen_keyboard_transparent_key"
+      android:keyTextColor="@color/chatmen_keyboard_text"
+      android:keyTextSize="20sp"
+      android:paddingStart="0dp"
+      android:paddingEnd="0dp"
+      android:paddingBottom="0dp"
+      android:shadowColor="#00000000" />
+
+    <LinearLayout
+      android:id="@+id/emoji_panel"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingStart="2dp"
+      android:paddingEnd="2dp"
+      android:visibility="gone">
+
+      <ScrollView
+        android:id="@+id/emoji_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="248dp"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <GridLayout
+          android:id="@+id/emoji_grid"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:alignmentMode="alignMargins"
+          android:columnCount="8"
+          android:paddingBottom="2dp"
+          android:useDefaultMargins="false" />
+      </ScrollView>
+
+      <LinearLayout
+        android:id="@+id/emoji_nav_row"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="0dp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/screenshot_assistant_overlay"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="@drawable/chatmen_keyboard_surface"
+      android:orientation="vertical"
+      android:paddingStart="8dp"
+      android:paddingTop="2dp"
+      android:paddingEnd="8dp"
+      android:paddingBottom="4dp"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:id="@+id/screenshot_assistant_loading"
+        android:layout_width="match_parent"
+        android:layout_height="212dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+          android:id="@+id/screenshot_assistant_loading_dots"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:gravity="center"
+          android:orientation="horizontal">
+
+          <View
+            android:id="@+id/loading_dot_1"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/chatmen_keyboard_loading_dot" />
+
+          <View
+            android:id="@+id/loading_dot_2"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/chatmen_keyboard_loading_dot" />
+
+          <View
+            android:id="@+id/loading_dot_3"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:background="@drawable/chatmen_keyboard_loading_dot" />
+        </LinearLayout>
+
+        <TextView
+          android:id="@+id/screenshot_assistant_loading_text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="14dp"
+          android:fontFamily="sans-serif-medium"
+          android:text="@string/chatmen_keyboard_thinking"
+          android:textColor="@color/chatmen_keyboard_text"
+          android:textSize="16sp" />
+
+        <ImageView
+          android:id="@+id/screenshot_assistant_loading_brand"
+          android:layout_width="128dp"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="34dp"
+          android:adjustViewBounds="true"
+          android:contentDescription="@string/chatmen_keyboard_name"
+          android:scaleType="fitCenter"
+          android:src="@drawable/chatmen_keyboard_wordmark" />
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/screenshot_assistant_results"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:visibility="gone">
+
+        <ScrollView
+          android:id="@+id/screenshot_assistant_results_scroll"
+          android:layout_width="match_parent"
+          android:layout_height="236dp"
+          android:layout_marginTop="12dp"
+          android:fillViewport="true"
+          android:overScrollMode="ifContentScrolls"
+          android:scrollbars="none">
+
+          <LinearLayout
+            android:id="@+id/screenshot_assistant_option_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="4dp" />
+        </ScrollView>
+      </LinearLayout>
+    </LinearLayout>
+  </FrameLayout>
+</LinearLayout>

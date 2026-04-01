@@ -1,0 +1,14 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+  android:color="@color/chatmen_keyboard_brand_button_ripple">
+  <item android:id="@android:id/mask">
+    <shape android:shape="oval">
+      <solid android:color="@android:color/white" />
+    </shape>
+  </item>
+
+  <item>
+    <shape android:shape="oval">
+      <solid android:color="@color/chatmen_keyboard_brand_button" />
+    </shape>
+  </item>
+</ripple>
