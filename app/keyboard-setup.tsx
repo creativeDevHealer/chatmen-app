@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { StartupScreen } from '@/components/startup-screen';
 import { useKeyboardStatus } from '@/components/keyboard-status-context';
@@ -9,10 +9,16 @@ import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
-const setupSteps = [
+const androidSetupSteps = [
   'Open Android keyboard settings',
   'Enable Chatmen under Manage keyboards',
   'Return to the app and continue',
+] as const;
+
+const iosSetupSteps = [
+  'Open iPhone Settings',
+  'Go to General > Keyboard > Keyboards > Add New Keyboard',
+  'Add Chatmen Keyboard and allow Full Access',
 ] as const;
 
 export default function KeyboardSetupScreen() {
@@ -22,6 +28,8 @@ export default function KeyboardSetupScreen() {
   const didAutoOpenRef = useRef(false);
   const [isOpeningSettings, setIsOpeningSettings] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const isIos = Platform.OS === 'ios';
+  const setupSteps = isIos ? iosSetupSteps : androidSetupSteps;
 
   const handleOpenSettings = useCallback(async () => {
     setIsOpeningSettings(true);
@@ -66,7 +74,11 @@ export default function KeyboardSetupScreen() {
   return (
     <StartupScreen
       title="Enable Chatmen Keyboard"
-      subtitle="Chatmen needs its keyboard enabled in Android settings before the rest of the app can open."
+      subtitle={
+        isIos
+          ? 'Chatmen needs to be added in iPhone keyboard settings before you can switch to it inside any text field.'
+          : 'Chatmen needs its keyboard enabled in Android settings before the rest of the app can open.'
+      }
       footer={
         <View style={styles.footerNote}>
           <Text style={styles.footerNoteText}>
@@ -81,8 +93,12 @@ export default function KeyboardSetupScreen() {
         </View>
         <Text style={styles.statusCopy}>
           {isEnabled
-            ? 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
-            : 'Open settings, turn on Chatmen, then come back to the app.'}
+            ? isIos
+              ? 'Chatmen was used recently. You can now switch to it with the globe key in any text field.'
+              : 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
+            : isIos
+              ? 'Open settings, add Chatmen Keyboard, then allow Full Access and return to the app.'
+              : 'Open settings, turn on Chatmen, then come back to the app.'}
         </Text>
       </View>
 

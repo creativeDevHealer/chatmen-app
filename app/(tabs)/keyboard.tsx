@@ -23,11 +23,18 @@ import {
 } from '@/utils/chatmen-keyboard';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
-const tips = [
+const androidTips = [
   'Enable Chatmen in Settings before it can appear in Change keyboard',
   'Use Android\'s Change keyboard menu to switch between Chatmen and your other keyboards',
   'Screenshot before opening the keyboard for more screen space',
   "Restart your app if the keyboard doesn't show up",
+] as const;
+
+const iosTips = [
+  'Open Settings > General > Keyboard > Keyboards and add Chatmen Keyboard',
+  'Enable Full Access for Chatmen so AI-generated replies can work inside the keyboard',
+  'Open any text field, then touch and hold the globe key to switch to Chatmen',
+  'Tap Chatmen inside the keyboard whenever you want reply suggestions for the current conversation',
 ] as const;
 
 const initialKeyboardStatus: ChatmenKeyboardStatus = {
@@ -42,6 +49,7 @@ export default function KeyboardScreen() {
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
   const [keyboardStatus, setKeyboardStatus] = useState(initialKeyboardStatus);
+  const tips = Platform.OS === 'ios' ? iosTips : androidTips;
 
   const loadKeyboardStatus = useCallback(async () => {
     try {
@@ -58,10 +66,25 @@ export default function KeyboardScreen() {
     }, [loadKeyboardStatus])
   );
 
-  const statusTitle = keyboardStatus.enabled ? 'Enabled' : 'Not enabled';
+  const statusTitle =
+    Platform.OS === 'ios'
+      ? keyboardStatus.enabled
+        ? 'Ready to switch'
+        : 'Needs setup'
+      : keyboardStatus.enabled
+        ? 'Enabled'
+        : 'Not enabled';
   const statusCopy = useMemo(() => {
+    if (Platform.OS === 'ios') {
+      if (keyboardStatus.enabled) {
+        return 'Chatmen keyboard was used recently. Open any text field, then touch and hold the globe key to switch back to Chatmen.';
+      }
+
+      return 'Open iPhone Settings, add Chatmen Keyboard, and allow Full Access before using AI suggestions in the keyboard.';
+    }
+
     if (Platform.OS !== 'android') {
-      return 'Real Chatmen keyboard switching is only available on Android native builds.';
+      return 'Chatmen keyboard is only available on iOS and Android native builds.';
     }
 
     if (keyboardStatus.active) {
@@ -75,7 +98,12 @@ export default function KeyboardScreen() {
     return 'Enable Chatmen in Settings > Language & input > On-screen keyboard.';
   }, [keyboardStatus.active, keyboardStatus.enabled]);
 
-  const actionLabel = keyboardStatus.enabled ? 'Switch Keyboard' : 'Enable Keyboard';
+  const actionLabel =
+    Platform.OS === 'ios'
+      ? 'Open Settings'
+      : keyboardStatus.enabled
+        ? 'Switch Keyboard'
+        : 'Enable Keyboard';
 
   const ensureScreenshotPermission = useCallback(async () => {
     if (Platform.OS !== 'android') {
@@ -103,6 +131,11 @@ export default function KeyboardScreen() {
   const handlePrimaryAction = async () => {
 
     try {
+      if (Platform.OS === 'ios') {
+        await openChatmenKeyboardSettings();
+        return;
+      }
+
       if (keyboardStatus.enabled) {
         await showChatmenKeyboardPicker();
         return;

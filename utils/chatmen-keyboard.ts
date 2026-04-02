@@ -17,6 +17,7 @@ type ChatmenKeyboardModuleShape = {
   getStatus: () => Promise<NativeKeyboardStatus>;
   openInputMethodSettings: () => Promise<void>;
   setActivePersona: (label: string | null) => Promise<void>;
+  setRuntimeConfig?: (apiKey: string | null, model: string | null) => Promise<void>;
   showInputMethodPicker: () => Promise<void>;
 };
 
@@ -32,7 +33,7 @@ const fallbackStatus: ChatmenKeyboardStatus = {
 };
 
 export async function getChatmenKeyboardStatus(): Promise<ChatmenKeyboardStatus> {
-  if (Platform.OS !== 'android' || !nativeModule) {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule) {
     return fallbackStatus;
   }
 
@@ -47,7 +48,7 @@ export async function getChatmenKeyboardStatus(): Promise<ChatmenKeyboardStatus>
 }
 
 export async function openChatmenKeyboardSettings(): Promise<void> {
-  if (Platform.OS !== 'android' || !nativeModule) {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule) {
     return;
   }
 
@@ -65,9 +66,20 @@ export async function showChatmenKeyboardPicker(): Promise<void> {
 export async function syncChatmenKeyboardActivePersona(
   label: string | null
 ): Promise<void> {
-  if (Platform.OS !== 'android' || !nativeModule) {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule) {
     return;
   }
 
   await nativeModule.setActivePersona(label);
+}
+
+export async function syncChatmenKeyboardRuntimeConfig(
+  apiKey: string | null,
+  model: string | null
+): Promise<void> {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.setRuntimeConfig) {
+    return;
+  }
+
+  await nativeModule.setRuntimeConfig(apiKey, model);
 }

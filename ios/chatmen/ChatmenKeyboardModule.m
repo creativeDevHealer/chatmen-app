@@ -1,0 +1,128 @@
+#import <Foundation/Foundation.h>
+#import <React/RCTBridgeModule.h>
+#import <UIKit/UIKit.h>
+
+static NSString * const ChatmenKeyboardAppGroupIdentifier = @"group.com.anonymous.chatmen.shared";
+static NSString * const ChatmenKeyboardActivePersonaKey = @"keyboard.activePersona";
+static NSString * const ChatmenKeyboardGeminiApiKeyKey = @"keyboard.geminiApiKey";
+static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
+static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
+static NSString * const ChatmenKeyboardIdentifier = @"com.anonymous.chatmen.keyboard";
+
+@interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
+@end
+
+@implementation ChatmenKeyboardModule
+
+RCT_EXPORT_MODULE();
+
++ (BOOL)requiresMainQueueSetup
+{
+  return NO;
+}
+
+- (NSUserDefaults *)sharedDefaults
+{
+  return [[NSUserDefaults alloc] initWithSuiteName:ChatmenKeyboardAppGroupIdentifier];
+}
+
+RCT_REMAP_METHOD(getStatus,
+                 getStatusWithResolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (!defaults) {
+    resolve(@{
+      @"enabled": @NO,
+      @"active": @NO,
+      @"id": ChatmenKeyboardIdentifier,
+    });
+    return;
+  }
+
+  NSTimeInterval lastUsedAt = [defaults doubleForKey:ChatmenKeyboardLastUsedAtKey];
+  resolve(@{
+    @"enabled": @(lastUsedAt > 0),
+    @"active": @NO,
+    @"id": ChatmenKeyboardIdentifier,
+  });
+}
+
+RCT_REMAP_METHOD(openInputMethodSettings,
+                 openInputMethodSettingsWithResolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSURL *settingsURL = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
+    UIApplication *application = UIApplication.sharedApplication;
+
+    if (settingsURL != nil && [application canOpenURL:settingsURL]) {
+      [application openURL:settingsURL
+                   options:@{}
+         completionHandler:^(__unused BOOL success) {
+           resolve([NSNull null]);
+         }];
+      return;
+    }
+
+    resolve([NSNull null]);
+  });
+}
+
+RCT_REMAP_METHOD(showInputMethodPicker,
+                 showInputMethodPickerWithResolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  resolve([NSNull null]);
+}
+
+RCT_REMAP_METHOD(setActivePersona,
+                 setActivePersona:(NSString *)label
+                 resolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (defaults == nil) {
+    resolve([NSNull null]);
+    return;
+  }
+
+  if (label != nil && label.length > 0) {
+    [defaults setObject:label forKey:ChatmenKeyboardActivePersonaKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardActivePersonaKey];
+  }
+
+  [defaults synchronize];
+  resolve([NSNull null]);
+}
+
+RCT_REMAP_METHOD(setRuntimeConfig,
+                 setRuntimeConfig:(NSString *)apiKey
+                 model:(NSString *)model
+                 resolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (defaults == nil) {
+    resolve([NSNull null]);
+    return;
+  }
+
+  if (apiKey != nil && apiKey.length > 0) {
+    [defaults setObject:apiKey forKey:ChatmenKeyboardGeminiApiKeyKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardGeminiApiKeyKey];
+  }
+
+  if (model != nil && model.length > 0) {
+    [defaults setObject:model forKey:ChatmenKeyboardGeminiModelKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardGeminiModelKey];
+  }
+
+  [defaults synchronize];
+  resolve([NSNull null]);
+}
+
+@end

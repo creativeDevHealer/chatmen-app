@@ -14,6 +14,7 @@ import { PersonaProvider } from '@/components/persona-context';
 import { RosterProfileProvider } from '@/components/roster-profile-context';
 import { SessionProvider, useSession } from '@/components/session-context';
 import { Colors } from '@/constants/theme';
+import { syncChatmenKeyboardRuntimeConfig } from '@/utils/chatmen-keyboard';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
               <RosterProfileProvider>
                 <PersonaProvider>
                   <AppShellProvider>
+                    <KeyboardRuntimeSync />
                     <RootGate />
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen name="keyboard-setup" />
@@ -127,6 +129,17 @@ function RootGate() {
     router,
     user,
   ]);
+
+  return null;
+}
+
+function KeyboardRuntimeSync() {
+  useEffect(() => {
+    const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
+    const model = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+
+    void syncChatmenKeyboardRuntimeConfig(apiKey, model).catch(() => {});
+  }, []);
 
   return null;
 }
