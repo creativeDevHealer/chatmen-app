@@ -35,18 +35,23 @@ export default function ChatScreen() {
   const [screenshotCount, setScreenshotCount] = useState(0);
   const [deletingThreadId, setDeletingThreadId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasResolvedInitialLoad, setHasResolvedInitialLoad] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const ui = useResponsiveMetrics();
-  const styles = getStyles(ui.scale, ui.isCompact);
+  const styles = getStyles(ui.scale, ui.vertical, ui.isCompact);
   const filteredThreads = useMemo(
     () => filterThreads(threads, search, selectedFilter),
     [search, selectedFilter, threads]
   );
   const hasHistory = threads.length > 0;
+  const isLoadingHistory = !hasResolvedInitialLoad || (isLoading && !hasHistory);
 
   const loadThreads = useCallback(async () => {
     if (!user) {
       setThreads([]);
+      setErrorMessage(null);
+      setIsLoading(false);
+      setHasResolvedInitialLoad(true);
       return;
     }
 
@@ -60,6 +65,7 @@ export default function ChatScreen() {
       setErrorMessage(getErrorMessage(error, 'Could not load your chats.'));
     } finally {
       setIsLoading(false);
+      setHasResolvedInitialLoad(true);
     }
   }, [user]);
 
@@ -254,7 +260,7 @@ export default function ChatScreen() {
             )}
           </ScrollView>
         </View>
-      ) : isLoading ? (
+      ) : isLoadingHistory ? (
         <View style={styles.emptyStateWrap}>
           <View style={styles.emptyLoaderWrap}>
             <ActivityIndicator color={Palette.accent} size="small" />
@@ -380,6 +386,7 @@ function filterThreads(
 
 function getStyles(
   scale: (size: number, minFactor?: number, maxFactor?: number) => number,
+  vertical: (size: number, minFactor?: number, maxFactor?: number) => number,
   isCompact: boolean
 ) {
   const filterWidth = scale(isCompact ? 152 : 166, 0.78, 1);
@@ -400,7 +407,7 @@ function getStyles(
       fontFamily: Fonts.display,
     },
     subtitle: {
-      marginTop: scale(8),
+      marginTop: vertical(8, 0.88, 1.02),
       color: Palette.textMuted,
       fontSize: scale(16, 0.84, 1.02),
       lineHeight: scale(22, 0.84, 1.04),
@@ -465,8 +472,8 @@ function getStyles(
       justifyContent: 'center',
     },
     searchFilterRow: {
-      marginTop: scale(22),
-      flexDirection: 'row',
+      marginTop: vertical(22, 0.88, 1.02),
+      flexDirection: isCompact ? 'column' : 'row',
       gap: scale(12),
     },
     searchBox: {
@@ -488,8 +495,8 @@ function getStyles(
       fontFamily: Fonts.sans,
     },
     filterGroup: {
-      width: filterWidth,
-      height: scale(48, 0.84, 1),
+      width: isCompact ? '100%' : filterWidth,
+      height: vertical(48, 0.84, 1),
       borderRadius: scale(14),
       backgroundColor: Palette.surface,
       borderWidth: 1,
@@ -571,7 +578,9 @@ function getStyles(
     },
     threadHeader: {
       flexDirection: 'row',
-      alignItems: 'baseline',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
       gap: scale(8, 0.84, 1),
     },
     threadTitle: {

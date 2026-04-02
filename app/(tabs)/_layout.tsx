@@ -9,7 +9,7 @@ import { useResponsiveMetrics } from '@/utils/responsive';
 
 export default function TabLayout() {
   const ui = useResponsiveMetrics();
-  const styles = getStyles(ui.scale);
+  const styles = getStyles(ui.scale, ui.vertical, ui.isCompact);
 
   return (
     <View style={styles.container}>
@@ -88,15 +88,19 @@ export default function TabLayout() {
   );
 }
 
-function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number) => number) {
+function getStyles(
+  scale: (size: number, minFactor?: number, maxFactor?: number) => number,
+  vertical: (size: number, minFactor?: number, maxFactor?: number) => number,
+  isCompact: boolean
+) {
   return StyleSheet.create({
     container: {
       flex: 1,
     },
     tabBar: {
-      height: scale(72, 0.94, 1.08),
-      paddingTop: scale(8),
-      paddingBottom: scale(8),
+      height: vertical(isCompact ? 66 : 72, 0.92, 1.04),
+      paddingTop: vertical(isCompact ? 6 : 8, 0.92, 1.02),
+      paddingBottom: vertical(isCompact ? 6 : 8, 0.92, 1.02),
       borderTopWidth: 1,
       borderColor: Palette.line,
       backgroundColor: Palette.background,
@@ -105,7 +109,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
     },
     tabBarLabel: {
       fontFamily: Fonts.sans,
-      fontSize: scale(11, 0.96, 1.05),
+      fontSize: scale(isCompact ? 10.5 : 11, 0.94, 1.04),
       letterSpacing: 0,
     },
   });

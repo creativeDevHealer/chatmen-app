@@ -24,11 +24,19 @@ const iosSetupSteps = [
 export default function KeyboardSetupScreen() {
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
-  const { openSettings, refreshStatus, requiresSetup, status } = useKeyboardStatus();
+  const {
+    dismissSetupIntro,
+    openSettings,
+    refreshStatus,
+    requiresSetup,
+    shouldShowSetupIntro,
+    status,
+  } = useKeyboardStatus();
   const didAutoOpenRef = useRef(false);
   const [isOpeningSettings, setIsOpeningSettings] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const isIos = Platform.OS === 'ios';
+  const isIntroOnly = isIos && shouldShowSetupIntro && !requiresSetup;
   const setupSteps = isIos ? iosSetupSteps : androidSetupSteps;
 
   const handleOpenSettings = useCallback(async () => {
@@ -43,7 +51,7 @@ export default function KeyboardSetupScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!requiresSetup || didAutoOpenRef.current) {
+      if ((!requiresSetup && !isIntroOnly) || didAutoOpenRef.current) {
         return;
       }
 
@@ -56,7 +64,7 @@ export default function KeyboardSetupScreen() {
       return () => {
         clearTimeout(timeout);
       };
-    }, [handleOpenSettings, requiresSetup])
+    }, [handleOpenSettings, isIntroOnly, requiresSetup])
   );
 
   const handleRefresh = useCallback(async () => {
@@ -64,10 +72,13 @@ export default function KeyboardSetupScreen() {
 
     try {
       await refreshStatus();
+      if (isIntroOnly) {
+        dismissSetupIntro();
+      }
     } finally {
       setIsRefreshing(false);
     }
-  }, [refreshStatus]);
+  }, [dismissSetupIntro, isIntroOnly, refreshStatus]);
 
   const isEnabled = status.enabled;
 
@@ -75,14 +86,18 @@ export default function KeyboardSetupScreen() {
     <StartupScreen
       title="Enable Chatmen Keyboard"
       subtitle={
-        isIos
+        isIntroOnly
+          ? 'Set up the iPhone keyboard first, then continue into sign in. You can always finish the switch later from the Keyboard tab.'
+          : isIos
           ? 'Chatmen needs to be added in iPhone keyboard settings before you can switch to it inside any text field.'
           : 'Chatmen needs its keyboard enabled in Android settings before the rest of the app can open.'
       }
       footer={
         <View style={styles.footerNote}>
           <Text style={styles.footerNoteText}>
-            The settings page opens automatically the first time this screen appears.
+            {isIntroOnly
+              ? 'The app can open Settings for you once here so you can add the keyboard before auth.'
+              : 'The settings page opens automatically the first time this screen appears.'}
           </Text>
         </View>
       }>
@@ -141,7 +156,9 @@ export default function KeyboardSetupScreen() {
           {isRefreshing ? (
             <ActivityIndicator color={Palette.text} size="small" />
           ) : (
-            <Text style={styles.secondaryButtonText}>I Enabled It</Text>
+            <Text style={styles.secondaryButtonText}>
+              {isIntroOnly ? 'Continue to Sign In' : 'I Enabled It'}
+            </Text>
           )}
         </ScalePressable>
       </View>

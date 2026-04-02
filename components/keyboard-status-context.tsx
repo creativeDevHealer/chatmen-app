@@ -1,3 +1,5 @@
+import 'expo-sqlite/localStorage/install';
+
 import { AppState, Platform } from 'react-native';
 import {
   createContext,
@@ -17,10 +19,12 @@ import {
 } from '@/utils/chatmen-keyboard';
 
 type KeyboardStatusContextValue = {
+  dismissSetupIntro: () => void;
   isReady: boolean;
   openSettings: () => Promise<void>;
   refreshStatus: () => Promise<void>;
   requiresSetup: boolean;
+  shouldShowSetupIntro: boolean;
   showPicker: () => Promise<void>;
   status: ChatmenKeyboardStatus;
 };
@@ -32,11 +36,16 @@ const initialStatus: ChatmenKeyboardStatus = {
   supported: false,
 };
 
+const KEYBOARD_SETUP_INTRO_STORAGE_KEY = '@chatmen/keyboard-setup-intro-dismissed';
+
 const KeyboardStatusContext = createContext<KeyboardStatusContextValue | null>(null);
 
 export function KeyboardStatusProvider({ children }: PropsWithChildren) {
   const [status, setStatus] = useState(initialStatus);
   const [isReady, setIsReady] = useState(false);
+  const [hasDismissedSetupIntro, setHasDismissedSetupIntro] = useState(
+    readKeyboardSetupIntroDismissedFlag()
+  );
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -71,19 +80,40 @@ export function KeyboardStatusProvider({ children }: PropsWithChildren) {
     await showChatmenKeyboardPicker();
   }, []);
 
+  const dismissSetupIntro = useCallback(() => {
+    writeKeyboardSetupIntroDismissedFlag(true);
+    setHasDismissedSetupIntro(true);
+  }, []);
+
   const requiresSetup =
     Platform.OS === 'android' && status.supported && !status.enabled;
+  const shouldShowSetupIntro =
+    Platform.OS === 'ios' &&
+    status.supported &&
+    !status.enabled &&
+    !hasDismissedSetupIntro;
 
   const value = useMemo<KeyboardStatusContextValue>(
     () => ({
+      dismissSetupIntro,
       isReady,
       openSettings,
       refreshStatus,
       requiresSetup,
+      shouldShowSetupIntro,
       showPicker,
       status,
     }),
-    [isReady, openSettings, refreshStatus, requiresSetup, showPicker, status]
+    [
+      dismissSetupIntro,
+      isReady,
+      openSettings,
+      refreshStatus,
+      requiresSetup,
+      shouldShowSetupIntro,
+      showPicker,
+      status,
+    ]
   );
 
   return (
@@ -101,4 +131,20 @@ export function useKeyboardStatus() {
   }
 
   return context;
+}
+
+function readKeyboardSetupIntroDismissedFlag() {
+  try {
+    return globalThis.localStorage?.getItem(KEYBOARD_SETUP_INTRO_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeKeyboardSetupIntroDismissedFlag(value: boolean) {
+  try {
+    globalThis.localStorage?.setItem(KEYBOARD_SETUP_INTRO_STORAGE_KEY, value ? '1' : '0');
+  } catch {
+    // Ignore storage failures and fall back to in-memory state for this session.
+  }
 }

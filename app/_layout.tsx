@@ -3,7 +3,7 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
@@ -23,16 +23,7 @@ export default function RootLayout() {
     'TalentFS-Light': require('../assets/fonts/TalentFS-Light.ttf'),
     'TalentFS-Regular': require('../assets/fonts/TalentFS-Regular.ttf'),
   });
-
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      void SplashScreen.hideAsync();
-    }
-  }, [fontError, fontsLoaded]);
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  const appAssetsReady = fontsLoaded || !!fontError;
 
   const navigationTheme = {
     ...DarkTheme,
@@ -56,6 +47,7 @@ export default function RootLayout() {
               <RosterProfileProvider>
                 <PersonaProvider>
                   <AppShellProvider>
+                    <SplashVisibilityController appAssetsReady={appAssetsReady} />
                     <KeyboardRuntimeSync />
                     <RootGate />
                     <Stack screenOptions={{ headerShown: false }}>
@@ -80,23 +72,60 @@ export default function RootLayout() {
   );
 }
 
+function SplashVisibilityController({ appAssetsReady }: { appAssetsReady: boolean }) {
+  const segments = useSegments();
+  const { isReady: isSessionReady } = useSession();
+  const { isReady: isKeyboardReady } = useKeyboardStatus();
+  const hasHiddenSplashRef = useRef(false);
+  const hasResolvedRoute = segments.length > 0;
+
+  useEffect(() => {
+    if (
+      hasHiddenSplashRef.current ||
+      !appAssetsReady ||
+      !isSessionReady ||
+      !isKeyboardReady ||
+      !hasResolvedRoute
+    ) {
+      return;
+    }
+
+    hasHiddenSplashRef.current = true;
+
+    const timeout = setTimeout(() => {
+      void SplashScreen.hideAsync();
+    }, 0);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [appAssetsReady, hasResolvedRoute, isKeyboardReady, isSessionReady]);
+
+  return null;
+}
+
 function RootGate() {
   const router = useRouter();
   const segments = useSegments();
   const { hasAccount, isReady: isSessionReady, user } = useSession();
-  const { isReady: isKeyboardReady, requiresSetup } = useKeyboardStatus();
+  const {
+    isReady: isKeyboardReady,
+    requiresSetup,
+    shouldShowSetupIntro,
+  } = useKeyboardStatus();
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
   const isSignUpRoute = firstSegment === 'sign-up';
   const isReady = isSessionReady && isKeyboardReady;
+  const shouldRouteToKeyboardSetup = requiresSetup || (!user && shouldShowSetupIntro);
 
   useEffect(() => {
     if (!isReady) {
       return;
     }
 
-    if (requiresSetup) {
+    if (shouldRouteToKeyboardSetup) {
       if (!isKeyboardSetupRoute) {
         router.replace('/keyboard-setup');
       }
@@ -127,6 +156,8 @@ function RootGate() {
     isSignUpRoute,
     requiresSetup,
     router,
+    shouldRouteToKeyboardSetup,
+    shouldShowSetupIntro,
     user,
   ]);
 

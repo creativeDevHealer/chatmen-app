@@ -52,17 +52,31 @@ ensureGroupFile(project, 'chatmen/chatmen.entitlements', appGroupKey, 'file');
 
 ensureGroupFile(
   project,
-  'ChatmenKeyboardExtension/KeyboardViewController.swift',
+  'KeyboardViewController.swift',
   extensionGroupKey,
   'source',
   extensionTargetUuid
 );
-ensureGroupFile(project, 'ChatmenKeyboardExtension/Info.plist', extensionGroupKey, 'file');
+ensureGroupFile(project, 'Info.plist', extensionGroupKey, 'file');
 ensureGroupFile(
   project,
-  'ChatmenKeyboardExtension/ChatmenKeyboardExtension.entitlements',
+  'ChatmenKeyboardExtension.entitlements',
   extensionGroupKey,
   'file'
+);
+ensureGroupFile(
+  project,
+  'chatmen-mark-transparent.png',
+  extensionGroupKey,
+  'resource',
+  extensionTargetUuid
+);
+ensureGroupFile(
+  project,
+  'chatmen-wordmark-transparent.png',
+  extensionGroupKey,
+  'resource',
+  extensionTargetUuid
 );
 
 project.updateBuildProperty(
@@ -194,6 +208,11 @@ function ensureGroupFile(projectRef, relativePath, groupKey, kind, targetUuid) {
 
   if (kind === 'source') {
     projectRef.addSourceFile(relativePath, { target: targetUuid }, groupKey);
+    return;
+  }
+
+  if (kind === 'resource') {
+    projectRef.addResourceFile(relativePath, { target: targetUuid }, groupKey);
     return;
   }
 

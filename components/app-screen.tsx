@@ -21,6 +21,8 @@ export function AppScreen({ children, contentStyle, scroll = true }: AppScreenPr
   const { openMenu } = useAppShell();
   const isFocused = useIsFocused();
   const ui = useResponsiveMetrics();
+  const showYearlyBadge = ui.width >= 360;
+  const yearlyBadgeLabel = ui.isCompact ? 'Yearly' : 'Save with Yearly';
   const styles = getStyles(ui.width, ui.scale, ui.vertical, ui.isCompact);
   const replayKey = useScreenReplayKey(isFocused);
 
@@ -38,12 +40,14 @@ export function AppScreen({ children, contentStyle, scroll = true }: AppScreenPr
           </Reveal>
 
           <View style={styles.headerRight}>
-            <Reveal delay={90} duration={420} from="top">
-              <View style={styles.yearlyBadge}>
-                <MaterialIcons name="sell" size={ui.scale(14)} color={Palette.gold} />
-                <Text style={styles.yearlyText}>Save with Yearly</Text>
-              </View>
-            </Reveal>
+            {showYearlyBadge ? (
+              <Reveal delay={90} duration={420} from="top">
+                <View style={styles.yearlyBadge}>
+                  <MaterialIcons name="sell" size={ui.scale(14)} color={Palette.gold} />
+                  <Text style={styles.yearlyText}>{yearlyBadgeLabel}</Text>
+                </View>
+              </Reveal>
+            ) : null}
             <Reveal delay={120} duration={420} from="right">
               <ScalePressable
                 onPress={openMenu}
@@ -147,7 +151,7 @@ function getStyles(
     content: {
       paddingHorizontal: scale(20),
       paddingTop: vertical(14),
-      paddingBottom: vertical(118, 0.9, 1.04),
+      paddingBottom: vertical(isCompact ? 104 : 118, 0.88, 1.04),
     },
     staticContent: {
       flex: 1,

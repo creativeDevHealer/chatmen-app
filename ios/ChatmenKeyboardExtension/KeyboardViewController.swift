@@ -1,4 +1,12 @@
+import Photos
 import UIKit
+import UniformTypeIdentifiers
+
+private let maxGeminiScreenshotBytes = 5 * 1024 * 1024
+private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
+private let screenshotRecencyWindow: TimeInterval = 60
+private let screenshotReplyCount = 8
+private let screenshotDetectedBannerText = "\u{2190} Screenshot detected. Tap to start!"
 
 private enum ChatmenKeyboardMode {
   case alpha
@@ -37,11 +45,159 @@ private struct ChatmenSuggestionResult {
   let options: [String]
 }
 
-private enum ChatmenAssistantState {
+private struct ChatmenScreenshotCandidate {
+  let localIdentifier: String
+  let createdAt: Date
+}
+
+private struct ChatmenScreenshotPayload {
+  let base64: String
+  let mimeType: String
+}
+
+private enum ChatmenAssistantState: Equatable {
   case hidden
   case loading(String)
   case notice(String)
   case suggestions([String])
+}
+
+private final class GradientWaveLabel: UIView {
+  private let gradientLayer = CAGradientLayer()
+  private let maskLabel = UILabel()
+  private var displayLink: CADisplayLink?
+  private var animationStartTime: CFTimeInterval = 0
+
+  var text: String? {
+    get { maskLabel.text }
+    set {
+      maskLabel.text = newValue
+      accessibilityLabel = newValue
+      setNeedsLayout()
+      updateAnimationState()
+    }
+  }
+
+  var font: UIFont {
+    get { maskLabel.font }
+    set {
+      maskLabel.font = newValue
+      setNeedsLayout()
+    }
+  }
+
+  var minimumScaleFactor: CGFloat {
+    get { maskLabel.minimumScaleFactor }
+    set { maskLabel.minimumScaleFactor = newValue }
+  }
+
+  var textAlignment: NSTextAlignment {
+    get { maskLabel.textAlignment }
+    set { maskLabel.textAlignment = newValue }
+  }
+
+  override var isHidden: Bool {
+    didSet {
+      updateAnimationState()
+    }
+  }
+
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+
+    isUserInteractionEnabled = false
+
+    gradientLayer.colors = [
+      UIColor.white.cgColor,
+      UIColor.white.cgColor,
+      UIColor.white.cgColor,
+      UIColor(red: 1, green: 0.91, blue: 0.9, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.54, blue: 0.5, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.91, blue: 0.9, alpha: 1).cgColor,
+      UIColor.white.cgColor,
+      UIColor.white.cgColor,
+      UIColor.white.cgColor,
+    ]
+    gradientLayer.locations = [0, 0.36, 0.435, 0.475, 0.5, 0.525, 0.565, 0.64, 1].map {
+      NSNumber(value: $0)
+    }
+
+    maskLabel.textColor = .white
+    maskLabel.numberOfLines = 1
+    maskLabel.adjustsFontSizeToFitWidth = true
+    maskLabel.minimumScaleFactor = 0.72
+    maskLabel.lineBreakMode = .byTruncatingTail
+    maskLabel.layer.contentsScale = UIScreen.main.scale
+
+    layer.addSublayer(gradientLayer)
+    gradientLayer.mask = maskLabel.layer
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    updateAnimationState()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    let span = max(bounds.width, 1) * 2.2
+    gradientLayer.frame = CGRect(x: -span, y: 0, width: span * 2, height: max(bounds.height, 1))
+    gradientLayer.mask?.frame = bounds
+    maskLabel.frame = bounds
+    CATransaction.commit()
+
+    updateAnimationState()
+  }
+
+  func startWaveAnimation() {
+    guard displayLink == nil, bounds.width > 0, window != nil, !(text?.isEmpty ?? true), !isHidden else {
+      return
+    }
+
+    animationStartTime = CACurrentMediaTime()
+    let link = CADisplayLink(target: self, selector: #selector(handleDisplayLink))
+    link.add(to: .main, forMode: .common)
+    displayLink = link
+  }
+
+  func stopWaveAnimation() {
+    displayLink?.invalidate()
+    displayLink = nil
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    gradientLayer.transform = CATransform3DIdentity
+    CATransaction.commit()
+  }
+
+  private func updateAnimationState() {
+    if window != nil, !isHidden, !(text?.isEmpty ?? true), bounds.width > 0 {
+      startWaveAnimation()
+    } else {
+      stopWaveAnimation()
+    }
+  }
+
+  @objc
+  private func handleDisplayLink() {
+    let duration: CFTimeInterval = 2.85
+    let elapsed = CACurrentMediaTime() - animationStartTime
+    let progress = CGFloat((elapsed.truncatingRemainder(dividingBy: duration)) / duration)
+    let translateX = (-bounds.width * 0.9) + (bounds.width * 2 * progress)
+    let translateY = sin(progress * (.pi * 2)) * 0.7
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    gradientLayer.transform = CATransform3DMakeTranslation(translateX, translateY, 0)
+    CATransaction.commit()
+  }
 }
 
 private final class WeightedRowView: UIView {
@@ -102,8 +258,10 @@ final class KeyboardViewController: UIInputViewController {
 
   private let rootStack = UIStackView()
   private let topBar = UIStackView()
-  private let brandButton = UIButton(type: .system)
+  private let brandButton = UIButton(type: .custom)
+  private let topBarCenterContainer = UIView()
   private let titleLabel = UILabel()
+  private let screenshotBannerLabel = GradientWaveLabel()
   private let composeButton = UIButton(type: .system)
 
   private let assistantContainer = UIView()
@@ -127,10 +285,19 @@ final class KeyboardViewController: UIInputViewController {
   private var recentEmojis: [String] = []
   private var assistantState: ChatmenAssistantState = .hidden
   private var suggestionTask: Task<Void, Never>?
-  private var cachedContextSignature: String?
+  private var cachedRequestSignature: String?
   private var cachedSuggestions: [String] = []
   private var cachedNotice: String?
   private var activePersonaLabel: String?
+  private var latestScreenshotCandidate: ChatmenScreenshotCandidate?
+  private var lastScreenshotNotificationAt: Date?
+  private var screenshotObserver: NSObjectProtocol?
+
+  deinit {
+    if let screenshotObserver {
+      NotificationCenter.default.removeObserver(screenshotObserver)
+    }
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -142,10 +309,17 @@ final class KeyboardViewController: UIInputViewController {
     setupKeyboardRows()
     setupEmojiViews()
     installEmojiSwipeRecognizers()
+    installScreenshotObserver()
     refreshSharedState()
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
     renderKeyboard()
     renderAssistant()
     markKeyboardAsUsed()
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
@@ -178,23 +352,50 @@ final class KeyboardViewController: UIInputViewController {
     topBar.alignment = .center
     topBar.spacing = 10
 
-    configureUtilityButton(brandButton, symbolName: "sparkles")
+    configureBrandButton(brandButton)
     brandButton.addTarget(self, action: #selector(handleBrandTap), for: .touchUpInside)
+
+    topBarCenterContainer.translatesAutoresizingMaskIntoConstraints = false
+    topBarCenterContainer.isUserInteractionEnabled = false
+    topBarCenterContainer.heightAnchor.constraint(equalToConstant: 34).isActive = true
 
     titleLabel.textColor = .white
     titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
     titleLabel.adjustsFontSizeToFitWidth = true
     titleLabel.minimumScaleFactor = 0.8
+    titleLabel.textAlignment = .left
+    titleLabel.numberOfLines = 1
+    titleLabel.isHidden = true
+    titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+    screenshotBannerLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+    screenshotBannerLabel.minimumScaleFactor = 0.7
+    screenshotBannerLabel.textAlignment = .left
+    screenshotBannerLabel.isHidden = true
+    screenshotBannerLabel.translatesAutoresizingMaskIntoConstraints = false
+
+    topBarCenterContainer.addSubview(titleLabel)
+    topBarCenterContainer.addSubview(screenshotBannerLabel)
+    NSLayoutConstraint.activate([
+      titleLabel.leadingAnchor.constraint(equalTo: topBarCenterContainer.leadingAnchor, constant: 2),
+      titleLabel.trailingAnchor.constraint(equalTo: topBarCenterContainer.trailingAnchor, constant: -8),
+      titleLabel.topAnchor.constraint(equalTo: topBarCenterContainer.topAnchor),
+      titleLabel.bottomAnchor.constraint(equalTo: topBarCenterContainer.bottomAnchor),
+      screenshotBannerLabel.leadingAnchor.constraint(equalTo: topBarCenterContainer.leadingAnchor, constant: 2),
+      screenshotBannerLabel.trailingAnchor.constraint(equalTo: topBarCenterContainer.trailingAnchor, constant: -8),
+      screenshotBannerLabel.topAnchor.constraint(equalTo: topBarCenterContainer.topAnchor),
+      screenshotBannerLabel.bottomAnchor.constraint(equalTo: topBarCenterContainer.bottomAnchor),
+    ])
 
     configureUtilityButton(composeButton, symbolName: "square.and.pencil")
     composeButton.addTarget(self, action: #selector(handleComposeTap), for: .touchUpInside)
 
     topBar.addArrangedSubview(brandButton)
-    topBar.addArrangedSubview(titleLabel)
+    topBar.addArrangedSubview(topBarCenterContainer)
     topBar.addArrangedSubview(composeButton)
 
-    titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-    titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    topBarCenterContainer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    topBarCenterContainer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
     rootStack.addArrangedSubview(topBar)
   }
@@ -292,29 +493,57 @@ final class KeyboardViewController: UIInputViewController {
     button.setImage(image, for: .normal)
   }
 
+  private func configureBrandButton(_ button: UIButton) {
+    configureUtilityButton(button, symbolName: "sparkles")
+    button.tintColor = .white
+    button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
+    button.imageView?.contentMode = .scaleAspectFit
+    button.adjustsImageWhenHighlighted = false
+
+    if let brandImage = keyboardImage(named: "chatmen-mark-transparent")?.withRenderingMode(.alwaysTemplate) {
+      button.setImage(brandImage, for: .normal)
+    }
+  }
+
+  private func keyboardImage(named name: String) -> UIImage? {
+    UIImage(named: name, in: Bundle(for: KeyboardViewController.self), compatibleWith: nil)
+  }
+
   @objc
   private func handleBrandTap() {
-    if case .suggestions(let suggestions) = assistantState, !suggestions.isEmpty {
-      showAssistantSuggestions(suggestions)
+    if case .loading = assistantState {
       return
     }
 
-    if case .notice(let notice) = assistantState, !notice.isEmpty {
-      showAssistantNotice(notice)
-      return
-    }
+    Task { [weak self] in
+      guard let self else { return }
 
-    if cachedSuggestions.isEmpty, let cachedNotice, !cachedNotice.isEmpty {
-      showAssistantNotice(cachedNotice)
-      return
-    }
+      if await self.requestRecentScreenshotSuggestionsIfNeeded() {
+        return
+      }
 
-    if !cachedSuggestions.isEmpty {
-      showAssistantSuggestions(cachedSuggestions)
-      return
-    }
+      if case .suggestions(let suggestions) = self.assistantState, !suggestions.isEmpty {
+        self.showAssistantSuggestions(suggestions)
+        return
+      }
 
-    requestSuggestions()
+      if case .notice(let notice) = self.assistantState, !notice.isEmpty {
+        self.showAssistantNotice(notice)
+        return
+      }
+
+      if self.cachedSuggestions.isEmpty, let cachedNotice = self.cachedNotice, !cachedNotice.isEmpty {
+        self.showAssistantNotice(cachedNotice)
+        return
+      }
+
+      if !self.cachedSuggestions.isEmpty {
+        self.showAssistantSuggestions(self.cachedSuggestions)
+        return
+      }
+
+      self.requestSuggestions()
+    }
   }
 
   @objc
@@ -352,13 +581,85 @@ final class KeyboardViewController: UIInputViewController {
     updateTopLabel()
   }
 
-  private func updateTopLabel() {
-    let personaText = activePersonaLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
-    if let personaText, !personaText.isEmpty {
-      titleLabel.text = "Chatmen • \(personaText)"
-    } else {
-      titleLabel.text = "Tap Chatmen for replies"
+  private func installScreenshotObserver() {
+    guard screenshotObserver == nil else { return }
+
+    screenshotObserver = NotificationCenter.default.addObserver(
+      forName: screenshotNotificationName,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        self.lastScreenshotNotificationAt = Date()
+        self.refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+      }
     }
+  }
+
+  private func updateTopLabel() {
+    let shouldShowScreenshotBanner = shouldShowScreenshotBannerInHeader
+    let text: String?
+
+    if shouldShowScreenshotBanner {
+      text = nil
+    } else {
+      switch assistantState {
+      case .hidden:
+        text = nil
+      case .loading(_):
+        text = "THINKING"
+      case .notice(_):
+        text = "CHATMEN"
+      case .suggestions(_):
+        let personaText = activePersonaLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let personaText, !personaText.isEmpty {
+          text = personaText.uppercased()
+        } else {
+          text = "REPLIES"
+        }
+      }
+    }
+
+    titleLabel.text = text
+    titleLabel.isHidden = text?.isEmpty != false
+    screenshotBannerLabel.text = shouldShowScreenshotBanner ? screenshotDetectedBannerText : nil
+    screenshotBannerLabel.isHidden = !shouldShowScreenshotBanner
+  }
+
+  private var shouldShowScreenshotBannerInHeader: Bool {
+    guard shouldPrioritizeScreenshotSuggestions else {
+      return false
+    }
+
+    if case .loading = assistantState {
+      return false
+    }
+
+    guard let currentScreenshotSignature else {
+      return true
+    }
+
+    guard cachedRequestSignature == currentScreenshotSignature else {
+      return true
+    }
+
+    switch assistantState {
+    case .hidden:
+      return true
+    case .notice, .suggestions:
+      return false
+    case .loading:
+      return false
+    }
+  }
+
+  private var currentScreenshotSignature: String? {
+    guard let latestScreenshotCandidate else {
+      return nil
+    }
+
+    return "screenshot::\(activePersonaLabel ?? "auto")::\(latestScreenshotCandidate.localIdentifier)"
   }
 
   private func markKeyboardAsUsed() {
@@ -367,6 +668,8 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func renderAssistant() {
+    updateTopLabel()
+
     switch assistantState {
     case .hidden:
       assistantContainer.isHidden = true
@@ -390,11 +693,7 @@ final class KeyboardViewController: UIInputViewController {
       label.textAlignment = .center
       label.numberOfLines = 0
 
-      let brand = UILabel()
-      brand.text = "chatmen"
-      brand.textColor = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
-      brand.font = .systemFont(ofSize: 24, weight: .bold)
-      brand.textAlignment = .center
+      let brand = makeLoadingBrandView()
 
       let spacerTop = UIView()
       spacerTop.heightAnchor.constraint(equalToConstant: 36).isActive = true
@@ -454,6 +753,37 @@ final class KeyboardViewController: UIInputViewController {
       self?.renderAssistant()
     }, for: .touchUpInside)
     return button
+  }
+
+  private func makeLoadingBrandView() -> UIView {
+    if let wordmark = keyboardImage(named: "chatmen-wordmark-transparent") {
+      let container = UIView()
+      container.translatesAutoresizingMaskIntoConstraints = false
+      container.heightAnchor.constraint(equalToConstant: 30).isActive = true
+
+      let imageView = UIImageView(image: wordmark.withRenderingMode(.alwaysOriginal))
+      imageView.translatesAutoresizingMaskIntoConstraints = false
+      imageView.contentMode = .scaleAspectFit
+      container.addSubview(imageView)
+
+      NSLayoutConstraint.activate([
+        imageView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+        imageView.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+        imageView.heightAnchor.constraint(equalToConstant: 24),
+        imageView.widthAnchor.constraint(lessThanOrEqualToConstant: 180),
+        imageView.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor),
+        imageView.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor),
+      ])
+
+      return container
+    }
+
+    let brand = UILabel()
+    brand.text = "chatmen"
+    brand.textColor = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
+    brand.font = .systemFont(ofSize: 24, weight: .bold)
+    brand.textAlignment = .center
+    return brand
   }
 
   private func renderKeyboard() {
@@ -777,32 +1107,241 @@ final class KeyboardViewController: UIInputViewController {
       return
     }
 
-    let signature = "\(activePersonaLabel ?? "auto")::\(context)"
-    if signature == cachedContextSignature, !cachedSuggestions.isEmpty {
-      showAssistantSuggestions(cachedSuggestions)
+    let signature = "context::\(activePersonaLabel ?? "auto")::\(context)"
+    if signature == cachedRequestSignature {
+      if !cachedSuggestions.isEmpty {
+        showAssistantSuggestions(cachedSuggestions)
+      } else if let cachedNotice, !cachedNotice.isEmpty {
+        showAssistantNotice(cachedNotice)
+      }
       return
     }
 
+    requestConversationSuggestions(for: context, signature: signature)
+  }
+
+  private func requestConversationSuggestions(for context: String, signature: String) {
     showAssistantLoading("Thinking up replies...")
     suggestionTask?.cancel()
     suggestionTask = Task { [weak self] in
       guard let self else { return }
       do {
         let result = try await self.fetchSuggestions(for: context, personaLabel: self.activePersonaLabel)
-        self.cachedContextSignature = signature
-        self.cachedSuggestions = result.options
-        self.cachedNotice = result.message
-
-        if result.isRelevant, !result.options.isEmpty {
-          self.showAssistantSuggestions(result.options)
-        } else {
-          self.showAssistantNotice(result.message)
-        }
+        self.applyAssistantResult(result, signature: signature)
       } catch {
-        self.cachedNotice = error.localizedDescription
-        self.showAssistantNotice(error.localizedDescription)
+        self.showAssistantError(error)
       }
     }
+  }
+
+  private func requestScreenshotSuggestions(
+    for candidate: ChatmenScreenshotCandidate,
+    signature: String
+  ) {
+    showAssistantLoading("Analyzing screenshot...")
+    suggestionTask?.cancel()
+    suggestionTask = Task { [weak self] in
+      guard let self else { return }
+      do {
+        let result = try await self.fetchScreenshotSuggestions(
+          for: candidate,
+          personaLabel: self.activePersonaLabel
+        )
+        self.applyAssistantResult(result, signature: signature)
+      } catch {
+        self.showAssistantError(error)
+      }
+    }
+  }
+
+  private func applyAssistantResult(_ result: ChatmenSuggestionResult, signature: String) {
+    guard !Task.isCancelled else { return }
+
+    cachedRequestSignature = signature
+    cachedSuggestions = result.options
+    cachedNotice = result.message
+
+    if result.isRelevant, !result.options.isEmpty {
+      showAssistantSuggestions(result.options)
+      return
+    }
+
+    let message = result.message.isEmpty
+      ? "This screenshot does not look like a conversation I can reply to."
+      : result.message
+    showAssistantNotice(message)
+  }
+
+  private func showAssistantError(_ error: Error) {
+    guard !Task.isCancelled else { return }
+    let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+    cachedNotice = message
+    showAssistantNotice(message)
+  }
+
+  private func requestRecentScreenshotSuggestionsIfNeeded() async -> Bool {
+    if isPhotoLibraryAccessGranted(photoLibraryAuthorizationStatus()) {
+      refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+    }
+
+    guard shouldPrioritizeScreenshotSuggestions else {
+      return false
+    }
+
+    guard hasFullAccess else {
+      let message = "Allow Full Access in iOS keyboard settings so Chatmen can analyze screenshots."
+      cachedNotice = message
+      showAssistantNotice(message)
+      return true
+    }
+
+    let hasPhotoAccess = await ensurePhotoLibraryAccessForScreenshot()
+    guard hasPhotoAccess else {
+      let message = "Allow Photos access in iPhone Settings so Chatmen can analyze your latest screenshot."
+      cachedNotice = message
+      showAssistantNotice(message)
+      return true
+    }
+
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+
+    guard let candidate = latestScreenshotCandidate else {
+      let message = "Take a screenshot, then tap Chatmen to analyze it."
+      cachedNotice = message
+      showAssistantNotice(message)
+      return true
+    }
+
+    let signature = "screenshot::\(activePersonaLabel ?? "auto")::\(candidate.localIdentifier)"
+    if signature == cachedRequestSignature {
+      if !cachedSuggestions.isEmpty {
+        showAssistantSuggestions(cachedSuggestions)
+      } else if let cachedNotice, !cachedNotice.isEmpty {
+        showAssistantNotice(cachedNotice)
+      }
+      return true
+    }
+
+    requestScreenshotSuggestions(for: candidate, signature: signature)
+    return true
+  }
+
+  private var shouldPrioritizeScreenshotSuggestions: Bool {
+    if let latestScreenshotCandidate {
+      return Date().timeIntervalSince(latestScreenshotCandidate.createdAt) <= screenshotRecencyWindow
+    }
+
+    if let lastScreenshotNotificationAt {
+      return Date().timeIntervalSince(lastScreenshotNotificationAt) <= screenshotRecencyWindow
+    }
+
+    return false
+  }
+
+  private func refreshLatestScreenshotCandidate(showOnlyIfRecent: Bool) {
+    guard isPhotoLibraryAccessGranted(photoLibraryAuthorizationStatus()) else {
+      latestScreenshotCandidate = nil
+      updateTopLabel()
+      return
+    }
+
+    latestScreenshotCandidate = findLatestScreenshotCandidate(showOnlyIfRecent: showOnlyIfRecent)
+    updateTopLabel()
+  }
+
+  private func photoLibraryAuthorizationStatus() -> PHAuthorizationStatus {
+    if #available(iOS 14, *) {
+      return PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    }
+
+    return PHPhotoLibrary.authorizationStatus()
+  }
+
+  private func isPhotoLibraryAccessGranted(_ status: PHAuthorizationStatus) -> Bool {
+    switch status {
+    case .authorized, .limited:
+      return true
+    default:
+      return false
+    }
+  }
+
+  private func ensurePhotoLibraryAccessForScreenshot() async -> Bool {
+    let status = photoLibraryAuthorizationStatus()
+    if isPhotoLibraryAccessGranted(status) {
+      return true
+    }
+
+    guard status == .notDetermined else {
+      return false
+    }
+
+    let nextStatus: PHAuthorizationStatus = await withCheckedContinuation { continuation in
+      if #available(iOS 14, *) {
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { authorizationStatus in
+          continuation.resume(returning: authorizationStatus)
+        }
+      } else {
+        PHPhotoLibrary.requestAuthorization { authorizationStatus in
+          continuation.resume(returning: authorizationStatus)
+        }
+      }
+    }
+
+    return isPhotoLibraryAccessGranted(nextStatus)
+  }
+
+  private func findLatestScreenshotCandidate(showOnlyIfRecent: Bool) -> ChatmenScreenshotCandidate? {
+    if let screenshotCollection = PHAssetCollection.fetchAssetCollections(
+      with: .smartAlbum,
+      subtype: .smartAlbumScreenshots,
+      options: nil
+    ).firstObject,
+      let candidate = latestScreenshotCandidate(
+        from: PHAsset.fetchAssets(in: screenshotCollection, options: latestImageFetchOptions()),
+        showOnlyIfRecent: showOnlyIfRecent
+      )
+    {
+      return candidate
+    }
+
+    guard lastScreenshotNotificationAt != nil else {
+      return nil
+    }
+
+    return latestScreenshotCandidate(
+      from: PHAsset.fetchAssets(with: latestImageFetchOptions()),
+      showOnlyIfRecent: showOnlyIfRecent
+    )
+  }
+
+  private func latestImageFetchOptions() -> PHFetchOptions {
+    let options = PHFetchOptions()
+    options.fetchLimit = 4
+    options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+    options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+    return options
+  }
+
+  private func latestScreenshotCandidate(
+    from assets: PHFetchResult<PHAsset>,
+    showOnlyIfRecent: Bool
+  ) -> ChatmenScreenshotCandidate? {
+    let itemCount = min(assets.count, 4)
+    guard itemCount > 0 else { return nil }
+
+    for index in 0..<itemCount {
+      let asset = assets.object(at: index)
+      let createdAt = asset.creationDate ?? asset.modificationDate ?? .distantPast
+
+      if showOnlyIfRecent && Date().timeIntervalSince(createdAt) > screenshotRecencyWindow {
+        continue
+      }
+
+      return ChatmenScreenshotCandidate(localIdentifier: asset.localIdentifier, createdAt: createdAt)
+    }
+
+    return nil
   }
 
   private func showAssistantLoading(_ message: String) {
@@ -840,6 +1379,24 @@ final class KeyboardViewController: UIInputViewController {
     for context: String,
     personaLabel: String?
   ) async throws -> ChatmenSuggestionResult {
+    let body = makeGeminiConversationRequestBody(context: context, personaLabel: personaLabel)
+    return try await performGeminiRequest(body: body)
+  }
+
+  private func fetchScreenshotSuggestions(
+    for candidate: ChatmenScreenshotCandidate,
+    personaLabel: String?
+  ) async throws -> ChatmenSuggestionResult {
+    let payload = try await screenshotPayload(for: candidate)
+    let body = makeGeminiScreenshotRequestBody(
+      payload: payload,
+      context: currentConversationContext(),
+      personaLabel: personaLabel
+    )
+    return try await performGeminiRequest(body: body)
+  }
+
+  private func performGeminiRequest(body: [String: Any]) async throws -> ChatmenSuggestionResult {
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
     let apiKey = defaults?.string(forKey: geminiApiKeyKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let modelValue = defaults?.string(forKey: geminiModelKey)
@@ -857,7 +1414,6 @@ final class KeyboardViewController: UIInputViewController {
     request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
     request.timeoutInterval = 35
 
-    let body = makeGeminiRequestBody(context: context, personaLabel: personaLabel)
     request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
 
     let (data, response) = try await URLSession.shared.data(for: request)
@@ -895,7 +1451,7 @@ final class KeyboardViewController: UIInputViewController {
     return try parseGeminiResult(rawText)
   }
 
-  private func makeGeminiRequestBody(
+  private func makeGeminiConversationRequestBody(
     context: String,
     personaLabel: String?
   ) -> [String: Any] {
@@ -926,6 +1482,43 @@ final class KeyboardViewController: UIInputViewController {
     ]
   }
 
+  private func makeGeminiScreenshotRequestBody(
+    payload: ChatmenScreenshotPayload,
+    context: String?,
+    personaLabel: String?
+  ) -> [String: Any] {
+    return [
+      "system_instruction": [
+        "parts": [
+          [
+            "text": buildScreenshotSystemInstruction(personaLabel: personaLabel)
+          ]
+        ]
+      ],
+      "generationConfig": [
+        "responseMimeType": "application/json",
+        "temperature": 0.82,
+        "candidateCount": 1
+      ],
+      "contents": [
+        [
+          "role": "user",
+          "parts": [
+            [
+              "text": buildScreenshotUserPrompt(context: context)
+            ],
+            [
+              "inline_data": [
+                "mime_type": payload.mimeType,
+                "data": payload.base64
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+
   private func buildSystemInstruction(personaLabel: String?) -> String {
     let personaInstruction: String
     if let personaLabel, !personaLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -946,6 +1539,37 @@ final class KeyboardViewController: UIInputViewController {
     ].joined(separator: " ")
   }
 
+  private func buildScreenshotSystemInstruction(personaLabel: String?) -> String {
+    let personaInstruction: String
+    if let personaLabel, !personaLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      personaInstruction = "Adopt the \"\(personaLabel)\" persona. \(personaDescription(for: personaLabel)) Keep replies specific to the screenshot."
+    } else {
+      personaInstruction = "Use the best fitting tone for the conversation shown in the screenshot."
+    }
+
+    return [
+      "You are Chatmen, an iOS keyboard texting assistant.",
+      "Analyze the attached screenshot.",
+      "First decide whether it is actually a conversation screenshot, chat thread, DM, dating app chat, or a profile or social context where reply suggestions make sense.",
+      "Return exactly this shape: {\"isRelevant\":true,\"message\":\"...\",\"options\":[\"...\",\"...\"]}.",
+      "If the screenshot is not a conversation or social context, set isRelevant to false, set message to a short explanation, and return options as an empty array.",
+      "If the screenshot is relevant, return exactly \(screenshotReplyCount) concise reply options.",
+      "Every option must be natural, message-ready, different from the others, and under 160 characters.",
+      "Base each option on the actual screenshot details, names, tone, and topic when visible.",
+      "No markdown. No numbering. No extra prose outside JSON.",
+      personaInstruction
+    ].joined(separator: " ")
+  }
+
+  private func buildScreenshotUserPrompt(context: String?) -> String {
+    let trimmedContext = context?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let contextBlock = trimmedContext.flatMap { value in
+      value.isEmpty ? nil : "Use this extra context if it helps: \"\(value)\"."
+    } ?? ""
+
+    return "Analyze this screenshot and give me \(screenshotReplyCount) strong, screenshot-specific reply options I could send next. \(contextBlock)".trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   private func personaDescription(for label: String) -> String {
     switch label.trimmingCharacters(in: .whitespacesAndNewlines) {
     case "Balanced":
@@ -964,6 +1588,151 @@ final class KeyboardViewController: UIInputViewController {
       return "Be polished, socially fluid, and group-savvy."
     default:
       return "Match the persona name while keeping replies natural and message-ready."
+    }
+  }
+
+  private func screenshotPayload(for candidate: ChatmenScreenshotCandidate) async throws -> ChatmenScreenshotPayload {
+    let assets = PHAsset.fetchAssets(withLocalIdentifiers: [candidate.localIdentifier], options: nil)
+    guard let asset = assets.firstObject else {
+      throw NSError(domain: "ChatmenKeyboard", code: 4, userInfo: [
+        NSLocalizedDescriptionKey: "The latest screenshot is no longer available."
+      ])
+    }
+
+    let (data, dataUTI) = try await requestRawImageData(for: asset)
+    let prepared = try prepareScreenshotPayload(data: data, dataUTI: dataUTI)
+
+    return ChatmenScreenshotPayload(
+      base64: prepared.data.base64EncodedString(),
+      mimeType: prepared.mimeType
+    )
+  }
+
+  private func requestRawImageData(for asset: PHAsset) async throws -> (data: Data, dataUTI: String?) {
+    try await withCheckedThrowingContinuation { continuation in
+      let options = PHImageRequestOptions()
+      options.deliveryMode = .highQualityFormat
+      options.isNetworkAccessAllowed = true
+      options.isSynchronous = false
+      options.resizeMode = .none
+      options.version = .current
+
+      PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, dataUTI, _, info in
+        if let isCancelled = info?[PHImageCancelledKey] as? Bool, isCancelled {
+          continuation.resume(throwing: CancellationError())
+          return
+        }
+
+        if let error = info?[PHImageErrorKey] as? Error {
+          continuation.resume(throwing: error)
+          return
+        }
+
+        guard let data, !data.isEmpty else {
+          continuation.resume(throwing: NSError(domain: "ChatmenKeyboard", code: 5, userInfo: [
+            NSLocalizedDescriptionKey: "Could not read the latest screenshot."
+          ]))
+          return
+        }
+
+        continuation.resume(returning: (data, dataUTI))
+      }
+    }
+  }
+
+  private func prepareScreenshotPayload(
+    data: Data,
+    dataUTI: String?
+  ) throws -> (data: Data, mimeType: String) {
+    let mimeType = normalizedImageMimeType(from: dataUTI, data: data)
+    let supportedMimeTypes: Set<String> = ["image/jpeg", "image/png", "image/webp"]
+
+    if supportedMimeTypes.contains(mimeType), data.count <= maxGeminiScreenshotBytes {
+      return (data, mimeType)
+    }
+
+    guard let image = UIImage(data: data) else {
+      throw NSError(domain: "ChatmenKeyboard", code: 6, userInfo: [
+        NSLocalizedDescriptionKey: "Could not decode the latest screenshot."
+      ])
+    }
+
+    let baseImage = resizedImageIfNeeded(image, maxDimension: 1600)
+    let compressionQualities: [CGFloat] = [0.92, 0.84, 0.76, 0.68, 0.6]
+
+    for quality in compressionQualities {
+      if let jpegData = baseImage.jpegData(compressionQuality: quality),
+        jpegData.count <= maxGeminiScreenshotBytes
+      {
+        return (jpegData, "image/jpeg")
+      }
+    }
+
+    let compactImage = resizedImageIfNeeded(baseImage, maxDimension: 1280)
+    if let jpegData = compactImage.jpegData(compressionQuality: 0.54),
+      jpegData.count <= maxGeminiScreenshotBytes
+    {
+      return (jpegData, "image/jpeg")
+    }
+
+    throw NSError(domain: "ChatmenKeyboard", code: 7, userInfo: [
+      NSLocalizedDescriptionKey: "The latest screenshot is too large to analyze."
+    ])
+  }
+
+  private func resizedImageIfNeeded(_ image: UIImage, maxDimension: CGFloat) -> UIImage {
+    let currentMaxDimension = max(image.size.width, image.size.height)
+    guard currentMaxDimension > maxDimension else {
+      return image
+    }
+
+    let scale = maxDimension / currentMaxDimension
+    let targetSize = CGSize(
+      width: max(image.size.width * scale, 1),
+      height: max(image.size.height * scale, 1)
+    )
+
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+    return renderer.image { _ in
+      image.draw(in: CGRect(origin: .zero, size: targetSize))
+    }
+  }
+
+  private func normalizedImageMimeType(from dataUTI: String?, data: Data) -> String {
+    if let dataUTI,
+      let resolvedType = UTType(importedAs: dataUTI).preferredMIMEType
+    {
+      return normalizeGeminiMimeType(resolvedType)
+    }
+
+    if data.starts(with: Data([0x89, 0x50, 0x4E, 0x47])) {
+      return "image/png"
+    }
+
+    if data.starts(with: Data([0xFF, 0xD8, 0xFF])) {
+      return "image/jpeg"
+    }
+
+    if data.count >= 12 {
+      let prefix = String(decoding: data.prefix(12), as: UTF8.self)
+      if prefix.hasPrefix("RIFF"), prefix.contains("WEBP") {
+        return "image/webp"
+      }
+    }
+
+    return "image/jpeg"
+  }
+
+  private func normalizeGeminiMimeType(_ mimeType: String) -> String {
+    switch mimeType.lowercased() {
+    case "image/jpg":
+      return "image/jpeg"
+    case "image/jpeg", "image/png", "image/webp":
+      return mimeType.lowercased()
+    default:
+      return "image/jpeg"
     }
   }
 
@@ -992,10 +1761,11 @@ final class KeyboardViewController: UIInputViewController {
     let jsonText = String(cleaned[start...end])
     let object = try JSONSerialization.jsonObject(with: Data(jsonText.utf8), options: []) as? [String: Any]
     let isRelevant = object?["isRelevant"] as? Bool ?? true
-    let message = (object?["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let rawMessage = (object?["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let options = ((object?["options"] as? [String]) ?? [])
       .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
       .filter { !$0.isEmpty }
+    let message = rawMessage.isEmpty && isRelevant ? "" : rawMessage
 
     return ChatmenSuggestionResult(
       isRelevant: isRelevant,

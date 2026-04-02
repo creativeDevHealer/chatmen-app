@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -47,7 +48,8 @@ const initialKeyboardStatus: ChatmenKeyboardStatus = {
 export default function KeyboardScreen() {
   const keyboardInputRef = useRef<TextInput>(null);
   const ui = useResponsiveMetrics();
-  const styles = getStyles(ui.scale, ui.vertical);
+  const shouldStackStatusActions = ui.isCompact || ui.height < 760;
+  const styles = getStyles(ui.scale, ui.vertical, shouldStackStatusActions);
   const [keyboardStatus, setKeyboardStatus] = useState(initialKeyboardStatus);
   const tips = Platform.OS === 'ios' ? iosTips : androidTips;
 
@@ -129,7 +131,6 @@ export default function KeyboardScreen() {
   };
 
   const handlePrimaryAction = async () => {
-
     try {
       if (Platform.OS === 'ios') {
         await openChatmenKeyboardSettings();
@@ -148,7 +149,6 @@ export default function KeyboardScreen() {
   };
 
   const handleSettingsPress = async () => {
-
     try {
       await openChatmenKeyboardSettings();
     } finally {
@@ -157,92 +157,98 @@ export default function KeyboardScreen() {
   };
 
   return (
-    <AppScreen contentStyle={styles.screenContent}>
+    <AppScreen contentStyle={styles.screenContent} scroll={false}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoiding}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.container}>
-          <Reveal delay={40} duration={380} from="bottom">
-            <View style={styles.statusCard}>
-              <View style={styles.statusTopRow}>
-                <Text style={styles.statusTitle}>Keyboard status</Text>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.topSection}>
+            <Reveal delay={40} duration={380} from="bottom">
+              <View style={styles.statusCard}>
+                <View style={styles.statusTopRow}>
+                  <Text style={styles.statusTitle}>Keyboard status</Text>
 
-                <View style={styles.statusActions}>
-                  <ScalePressable
-                    onPress={handleSettingsPress}
-                    scaleTo={0.96}
-                    style={styles.settingsButton}>
-                    <MaterialIcons name="settings" size={ui.scale(14)} color="#7B7B80" />
-                  </ScalePressable>
+                  <View style={styles.statusActions}>
+                    <ScalePressable
+                      onPress={handleSettingsPress}
+                      scaleTo={0.96}
+                      style={styles.settingsButton}>
+                      <MaterialIcons name="settings" size={ui.scale(14)} color="#7B7B80" />
+                    </ScalePressable>
 
-                  <ScalePressable
-                    onPress={handlePrimaryAction}
-                    scaleTo={0.97}
-                    style={styles.usageGuideButton}>
-                    <Text style={styles.usageGuideText}>{actionLabel}</Text>
-                    <MaterialIcons
-                      name="arrow-forward"
-                      size={ui.scale(13)}
-                      color={Palette.accent}
-                    />
-                  </ScalePressable>
+                    <ScalePressable
+                      onPress={handlePrimaryAction}
+                      scaleTo={0.97}
+                      style={styles.usageGuideButton}>
+                      <Text style={styles.usageGuideText}>{actionLabel}</Text>
+                      <MaterialIcons
+                        name="arrow-forward"
+                        size={ui.scale(13)}
+                        color={Palette.accent}
+                      />
+                    </ScalePressable>
+                  </View>
                 </View>
+
+                <View style={styles.statusEnabledRow}>
+                  <View style={[styles.statusDot, !keyboardStatus.enabled && styles.statusDotOff]} />
+                  <Text style={styles.statusEnabledText}>{statusTitle}</Text>
+                </View>
+
+                <Text style={styles.statusCopy}>{statusCopy}</Text>
               </View>
+            </Reveal>
 
-              <View style={styles.statusEnabledRow}>
-                <View style={[styles.statusDot, !keyboardStatus.enabled && styles.statusDotOff]} />
-                <Text style={styles.statusEnabledText}>{statusTitle}</Text>
-              </View>
+            <Reveal delay={100} duration={400} from="bottom">
+              <View style={styles.tipsCard}>
+                <View style={styles.tipsHeader}>
+                  <MaterialIcons name="lightbulb-outline" size={ui.scale(18)} color={Palette.text} />
+                  <Text style={styles.tipsTitle}>Pro Tips</Text>
+                </View>
 
-              <Text style={styles.statusCopy}>{statusCopy}</Text>
-            </View>
-          </Reveal>
+                <View style={styles.tipsDivider} />
 
-          <Reveal delay={100} duration={400} from="bottom">
-            <View style={styles.tipsCard}>
-              <View style={styles.tipsHeader}>
-                <MaterialIcons name="lightbulb-outline" size={ui.scale(18)} color={Palette.text} />
-                <Text style={styles.tipsTitle}>Pro Tips</Text>
-              </View>
+                {tips.map((tip) => (
+                  <View key={tip} style={styles.tipRow}>
+                    <View style={styles.tipBulletSlot}>
+                      <View style={styles.tipBullet}>
+                        <MaterialIcons name="check" size={ui.scale(10.5)} color={Palette.text} />
+                      </View>
+                    </View>
 
-              <View style={styles.tipsDivider} />
-
-              {tips.map((tip) => (
-                <View key={tip} style={styles.tipRow}>
-                  <View style={styles.tipBulletSlot}>
-                    <View style={styles.tipBullet}>
-                      <MaterialIcons name="check" size={ui.scale(10.5)} color={Palette.text} />
+                    <View style={styles.tipTextWrap}>
+                      <Text style={styles.tipTextBlock}>{tip}</Text>
                     </View>
                   </View>
+                ))}
+              </View>
+            </Reveal>
+          </View>
 
-                  <View style={styles.tipTextWrap}>
-                    <Text style={styles.tipTextBlock}>{tip}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </Reveal>
+          <View style={styles.bottomSection}>
+            <Reveal delay={150} duration={380} from="bottom">
+              <ScalePressable
+                onPress={handleOpenKeyboard}
+                scaleTo={0.985}
+                style={styles.openKeyboardButton}>
+                <Text style={styles.openKeyboardText}>Open Keyboard</Text>
+              </ScalePressable>
+            </Reveal>
+          </View>
+        </ScrollView>
 
-          <View style={styles.flexSpacer} />
-
-          <Reveal delay={150} duration={380} from="bottom">
-            <ScalePressable
-              onPress={handleOpenKeyboard}
-              scaleTo={0.985}
-              style={styles.openKeyboardButton}>
-              <Text style={styles.openKeyboardText}>Open Keyboard</Text>
-            </ScalePressable>
-          </Reveal>
-
-          <TextInput
-            ref={keyboardInputRef}
-            style={styles.keyboardAnchorInput}
-            autoCorrect={false}
-            spellCheck={false}
-            blurOnSubmit={false}
-            returnKeyType="done"
-          />
-        </View>
+        <TextInput
+          ref={keyboardInputRef}
+          style={styles.keyboardAnchorInput}
+          autoCorrect={false}
+          spellCheck={false}
+          blurOnSubmit={false}
+          returnKeyType="done"
+        />
       </KeyboardAvoidingView>
     </AppScreen>
   );
@@ -250,19 +256,32 @@ export default function KeyboardScreen() {
 
 function getStyles(
   scale: (size: number, minFactor?: number, maxFactor?: number) => number,
-  vertical: (size: number, minFactor?: number, maxFactor?: number) => number
+  vertical: (size: number, minFactor?: number, maxFactor?: number) => number,
+  shouldStackStatusActions: boolean
 ) {
   return StyleSheet.create({
     screenContent: {
-      flexGrow: 1,
-      paddingBottom: vertical(18, 0.9, 1.02),
+      flex: 1,
+      paddingBottom: 0,
+      minHeight: 0,
     },
     keyboardAvoiding: {
       flex: 1,
     },
-    container: {
+    scrollView: {
       flex: 1,
-      position: 'relative',
+    },
+    container: {
+      flexGrow: 1,
+      justifyContent: 'space-between',
+      gap: vertical(18, 0.92, 1.02),
+      paddingBottom: vertical(18, 0.9, 1.02),
+    },
+    topSection: {
+      gap: vertical(10, 0.92, 1.02),
+    },
+    bottomSection: {
+      paddingTop: vertical(6, 0.92, 1.02),
     },
     statusCard: {
       borderRadius: scale(16),
@@ -275,9 +294,10 @@ function getStyles(
     },
     statusTopRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: shouldStackStatusActions ? 'flex-start' : 'center',
       justifyContent: 'space-between',
       gap: scale(12),
+      flexWrap: shouldStackStatusActions ? 'wrap' : 'nowrap',
     },
     statusTitle: {
       color: Palette.text,
@@ -288,6 +308,8 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: scale(8, 0.94, 1.02),
+      flexWrap: shouldStackStatusActions ? 'wrap' : 'nowrap',
+      width: shouldStackStatusActions ? '100%' : undefined,
     },
     settingsButton: {
       width: scale(24, 0.94, 1.02),
@@ -308,11 +330,14 @@ function getStyles(
       justifyContent: 'center',
       gap: scale(4, 0.94, 1.02),
       paddingHorizontal: scale(12, 0.94, 1.02),
+      flexShrink: 1,
+      maxWidth: '100%',
     },
     usageGuideText: {
       color: Palette.accent,
       fontSize: scale(13, 0.94, 1.02),
       fontFamily: Fonts.display,
+      flexShrink: 1,
     },
     statusEnabledRow: {
       marginTop: vertical(14, 0.94, 1.02),
@@ -342,7 +367,6 @@ function getStyles(
       fontFamily: Fonts.sans,
     },
     tipsCard: {
-      marginTop: vertical(10, 0.94, 1.02),
       borderRadius: scale(16),
       backgroundColor: Palette.surface,
       borderWidth: 1,
@@ -398,12 +422,8 @@ function getStyles(
       fontFamily: Fonts.sans,
       paddingRight: scale(6, 0.94, 1.02),
     },
-    flexSpacer: {
-      flex: 1,
-      minHeight: vertical(240, 0.88, 1.02),
-    },
     openKeyboardButton: {
-      height: vertical(54, 0.94, 1.02),
+      minHeight: vertical(54, 0.94, 1.02),
       borderRadius: scale(12, 0.94, 1.02),
       backgroundColor: Palette.accent,
       alignItems: 'center',

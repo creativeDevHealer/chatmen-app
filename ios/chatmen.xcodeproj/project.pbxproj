@@ -7,30 +7,66 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00B63EB7863DA93FFAB2C327 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F0DDACCEFEE59D0BEF88258F /* PrivacyInfo.xcprivacy */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		1F00E1F11D7B464099132F91 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C512AC5F72AD45AABBB0EFA3 /* KeyboardViewController.swift */; };
+		2A4F18C3D9E74B5A9C011001 /* chatmen-mark-transparent.png in Resources */ = {isa = PBXBuildFile; fileRef = 2A4F18C3D9E74B5A9C011002 /* chatmen-mark-transparent.png */; };
+		2A4F18C3D9E74B5A9C011003 /* chatmen-wordmark-transparent.png in Resources */ = {isa = PBXBuildFile; fileRef = 2A4F18C3D9E74B5A9C011004 /* chatmen-wordmark-transparent.png */; };
+		3DBECCC353F73492339FEB32 /* libPods-chatmen.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 920B260AC9677B691A906ABC /* libPods-chatmen.a */; };
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
-		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
-		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
+		6F082EFD14B82A602B8E3603 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E8FD9F0D68E36F0A3520B5 /* ExpoModulesProvider.swift */; };
 		805E91BB9F384E4CBD563D2D /* ChatmenKeyboardExtension.appex in Copy Files */ = {isa = PBXBuildFile; fileRef = 5A9658044FB84F0CB538002C /* ChatmenKeyboardExtension.appex */; };
 		9E1DC7E884A3478098C05DF4 /* ChatmenKeyboardModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E531AD6609B24519A962ABFE /* ChatmenKeyboardModule.m */; };
-		1F00E1F11D7B464099132F91 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C512AC5F72AD45AABBB0EFA3 /* KeyboardViewController.swift */; };
+		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		ED5C3538AB964A57AE0352A7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AFD16F94B2194FF098B04E89;
+			remoteInfo = ChatmenKeyboardExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		96D43393B02E4DE381D0272F /* Copy Files */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				805E91BB9F384E4CBD563D2D /* ChatmenKeyboardExtension.appex in Copy Files */,
+			);
+			name = "Copy Files";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		00DA2CDF669E5CC40D60E27A /* Pods-chatmen.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-chatmen.debug.xcconfig"; path = "Target Support Files/Pods-chatmen/Pods-chatmen.debug.xcconfig"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* chatmen.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = chatmen.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = chatmen/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = chatmen/Info.plist; sourceTree = "<group>"; };
+		2A4F18C3D9E74B5A9C011002 /* chatmen-mark-transparent.png */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = image.png; name = "chatmen-mark-transparent.png"; path = "chatmen-mark-transparent.png"; sourceTree = "<group>"; };
+		2A4F18C3D9E74B5A9C011004 /* chatmen-wordmark-transparent.png */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = image.png; name = "chatmen-wordmark-transparent.png"; path = "chatmen-wordmark-transparent.png"; sourceTree = "<group>"; };
+		5A9658044FB84F0CB538002C /* ChatmenKeyboardExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; name = ChatmenKeyboardExtension.appex; path = ChatmenKeyboardExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		709285899C3A4DDF9D89EEF2 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = Info.plist; path = Info.plist; sourceTree = "<group>"; };
+		781C6B515F6446138BF49B7D /* ChatmenKeyboardExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = unknown; name = ChatmenKeyboardExtension.entitlements; path = ChatmenKeyboardExtension.entitlements; sourceTree = "<group>"; };
+		920B260AC9677B691A906ABC /* libPods-chatmen.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-chatmen.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = chatmen/SplashScreen.storyboard; sourceTree = "<group>"; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
+		C512AC5F72AD45AABBB0EFA3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = KeyboardViewController.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		D4A0972C5C3B40E0A2CE642A /* chatmen.entitlements */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = unknown; name = chatmen.entitlements; path = chatmen/chatmen.entitlements; sourceTree = "<group>"; };
+		E531AD6609B24519A962ABFE /* ChatmenKeyboardModule.m */ = {isa = PBXFileReference; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.c.objc; name = ChatmenKeyboardModule.m; path = chatmen/ChatmenKeyboardModule.m; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		F0DDACCEFEE59D0BEF88258F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = chatmen/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = chatmen/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* chatmen-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "chatmen-Bridging-Header.h"; path = "chatmen/chatmen-Bridging-Header.h"; sourceTree = "<group>"; };
-		5A9658044FB84F0CB538002C /* ChatmenKeyboardExtension.appex */ = {isa = PBXFileReference; name = "ChatmenKeyboardExtension.appex"; path = "ChatmenKeyboardExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; };
-		E531AD6609B24519A962ABFE /* ChatmenKeyboardModule.m */ = {isa = PBXFileReference; name = "ChatmenKeyboardModule.m"; path = "chatmen/ChatmenKeyboardModule.m"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; includeInIndex = 0; };
-		D4A0972C5C3B40E0A2CE642A /* chatmen.entitlements */ = {isa = PBXFileReference; name = "chatmen.entitlements"; path = "chatmen/chatmen.entitlements"; sourceTree = "<group>"; lastKnownFileType = unknown; includeInIndex = 0; };
-		C512AC5F72AD45AABBB0EFA3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; name = "KeyboardViewController.swift"; path = "ChatmenKeyboardExtension/KeyboardViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
-		709285899C3A4DDF9D89EEF2 /* Info.plist */ = {isa = PBXFileReference; name = "Info.plist"; path = "ChatmenKeyboardExtension/Info.plist"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = text.plist.xml; includeInIndex = 0; };
-		781C6B515F6446138BF49B7D /* ChatmenKeyboardExtension.entitlements */ = {isa = PBXFileReference; name = "ChatmenKeyboardExtension.entitlements"; path = "ChatmenKeyboardExtension/ChatmenKeyboardExtension.entitlements"; sourceTree = "<group>"; lastKnownFileType = unknown; includeInIndex = 0; };
+		F1E8FD9F0D68E36F0A3520B5 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-chatmen/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		F42009D3A3D00F604A0A5BAB /* Pods-chatmen.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-chatmen.release.xcconfig"; path = "Target Support Files/Pods-chatmen/Pods-chatmen.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,6 +74,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3DBECCC353F73492339FEB32 /* libPods-chatmen.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -62,6 +99,7 @@
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				E531AD6609B24519A962ABFE /* ChatmenKeyboardModule.m */,
 				D4A0972C5C3B40E0A2CE642A /* chatmen.entitlements */,
+				F0DDACCEFEE59D0BEF88258F /* PrivacyInfo.xcprivacy */,
 			);
 			name = chatmen;
 			sourceTree = "<group>";
@@ -70,6 +108,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
+				920B260AC9677B691A906ABC /* libPods-chatmen.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -89,6 +128,8 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BD11F800C0F54F04B15BFF05 /* ChatmenKeyboardExtension */,
+				A51A612B838221DF030E61AD /* Pods */,
+				FB50D194C3BC10E8D42359C5 /* ExpoModulesProviders */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -102,6 +143,16 @@
 				5A9658044FB84F0CB538002C /* ChatmenKeyboardExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A51A612B838221DF030E61AD /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				00DA2CDF669E5CC40D60E27A /* Pods-chatmen.debug.xcconfig */,
+				F42009D3A3D00F604A0A5BAB /* Pods-chatmen.release.xcconfig */,
+			);
+			name = Pods;
+			path = Pods;
 			sourceTree = "<group>";
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
@@ -119,10 +170,28 @@
 				C512AC5F72AD45AABBB0EFA3 /* KeyboardViewController.swift */,
 				709285899C3A4DDF9D89EEF2 /* Info.plist */,
 				781C6B515F6446138BF49B7D /* ChatmenKeyboardExtension.entitlements */,
+				2A4F18C3D9E74B5A9C011002 /* chatmen-mark-transparent.png */,
+				2A4F18C3D9E74B5A9C011004 /* chatmen-wordmark-transparent.png */,
 			);
 			name = ChatmenKeyboardExtension;
-			sourceTree = "<group>";
 			path = ChatmenKeyboardExtension;
+			sourceTree = "<group>";
+		};
+		FB50D194C3BC10E8D42359C5 /* ExpoModulesProviders */ = {
+			isa = PBXGroup;
+			children = (
+				FC8C8E85162AC2B2697D1345 /* chatmen */,
+			);
+			name = ExpoModulesProviders;
+			sourceTree = "<group>";
+		};
+		FC8C8E85162AC2B2697D1345 /* chatmen */ = {
+			isa = PBXGroup;
+			children = (
+				F1E8FD9F0D68E36F0A3520B5 /* ExpoModulesProvider.swift */,
+			);
+			name = chatmen;
+			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
@@ -132,12 +201,14 @@
 			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "chatmen" */;
 			buildPhases = (
 				08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */,
+				BD5B5A62C760A847B31A8E56 /* [Expo] Configure project */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
 				96D43393B02E4DE381D0272F /* Copy Files */,
+				5D71606546F5EB2ED94C91E7 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -149,13 +220,9 @@
 			productReference = 13B07F961A680F5B00A75B9A /* chatmen.app */;
 			productType = "com.apple.product-type.application";
 		};
-		AFD16F94B2194FF098B04E89 /* "ChatmenKeyboardExtension" */ = {
+		AFD16F94B2194FF098B04E89 /* ChatmenKeyboardExtension */ = {
 			isa = PBXNativeTarget;
-			name = "ChatmenKeyboardExtension";
-			productName = "ChatmenKeyboardExtension";
-			productReference = 5A9658044FB84F0CB538002C;
-			productType = "com.apple.product-type.app-extension";
-			buildConfigurationList = 3D774C4B6BA44668ACC003DD;
+			buildConfigurationList = 3D774C4B6BA44668ACC003DD /* Build configuration list for PBXNativeTarget "ChatmenKeyboardExtension" */;
 			buildPhases = (
 				E079AB55A2E5499AB5BB6807 /* Sources */,
 				E58726DFD02141CF84DDC266 /* Frameworks */,
@@ -165,6 +232,10 @@
 			);
 			dependencies = (
 			);
+			name = ChatmenKeyboardExtension;
+			productName = ChatmenKeyboardExtension;
+			productReference = 5A9658044FB84F0CB538002C /* ChatmenKeyboardExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -193,7 +264,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* chatmen */,
-				AFD16F94B2194FF098B04E89 /* "ChatmenKeyboardExtension" */,
+				AFD16F94B2194FF098B04E89 /* ChatmenKeyboardExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -206,6 +277,7 @@
 				BB2F792D24A3F905000567C9 /* Expo.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
+				00B63EB7863DA93FFAB2C327 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -213,6 +285,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2A4F18C3D9E74B5A9C011001 /* chatmen-mark-transparent.png in Resources */,
+				2A4F18C3D9E74B5A9C011003 /* chatmen-wordmark-transparent.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -258,6 +332,28 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
+		5D71606546F5EB2ED94C91E7 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-chatmen/Pods-chatmen-frameworks.sh",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/React-Core-prebuilt/React.framework/React",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/ReactNativeDependencies/ReactNativeDependencies.framework/ReactNativeDependencies",
+				"${PODS_XCFRAMEWORKS_BUILD_DIR}/hermes-engine/Pre-built/hermes.framework/hermes",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/React.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/ReactNativeDependencies.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/hermes.framework",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-chatmen/Pods-chatmen-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
 		800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -266,19 +362,51 @@
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-chatmen/Pods-chatmen-resources.sh",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/EXConstants.bundle",
-				"${PODS_CONFIGURATION_BUILD_DIR}/EXUpdates/EXUpdates.bundle",
-				"${PODS_CONFIGURATION_BUILD_DIR}/React-Core/RCTI18nStrings.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/ExpoConstants_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoSystemUI/ExpoSystemUI_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/React-Core/React-Core_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/React-cxxreact/React-cxxreact_privacy.bundle",
+				"${PODS_CONFIGURATION_BUILD_DIR}/SDWebImage/SDWebImage.bundle",
 			);
 			name = "[CP] Copy Pods Resources";
 			outputPaths = (
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EXConstants.bundle",
-				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EXUpdates.bundle",
-				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/RCTI18nStrings.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoConstants_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoFileSystem_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoSystemUI_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/React-Core_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/React-cxxreact_privacy.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/SDWebImage.bundle",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-chatmen/Pods-chatmen-resources.sh\"\n";
 			showEnvVarsInLog = 0;
+		};
+		BD5B5A62C760A847B31A8E56 /* [Expo] Configure project */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/.xcode.env",
+				"$(SRCROOT)/.xcode.env.local",
+				"$(SRCROOT)/chatmen/chatmen.entitlements",
+				"$(SRCROOT)/Pods/Target Support Files/Pods-chatmen/expo-configure-project.sh",
+			);
+			name = "[Expo] Configure project";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(SRCROOT)/Pods/Target Support Files/Pods-chatmen/ExpoModulesProvider.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# This script configures Expo modules and generates the modules provider file.\nbash -l -c \"./Pods/Target\\ Support\\ Files/Pods-chatmen/expo-configure-project.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -289,6 +417,7 @@
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				9E1DC7E884A3478098C05DF4 /* ChatmenKeyboardModule.m in Sources */,
+				6F082EFD14B82A602B8E3603 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -302,12 +431,22 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		FD2C5719FCE240E1BA1BBDED /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AFD16F94B2194FF098B04E89 /* ChatmenKeyboardExtension */;
+			targetProxy = ED5C3538AB964A57AE0352A7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00DA2CDF669E5CC40D60E27A /* Pods-chatmen.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = "chatmen/chatmen.entitlements";
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -326,21 +465,23 @@
 					"-ObjC",
 					"-lc++",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymous.chatmen;
 				PRODUCT_NAME = chatmen;
 				SWIFT_OBJC_BRIDGING_HEADER = "chatmen/chatmen-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				CODE_SIGN_ENTITLEMENTS = "chatmen/chatmen.entitlements";
 			};
 			name = Debug;
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F42009D3A3D00F604A0A5BAB /* Pods-chatmen.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = "chatmen/chatmen.entitlements";
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = chatmen/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -354,14 +495,41 @@
 					"-ObjC",
 					"-lc++",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.anonymous.chatmen;
 				PRODUCT_NAME = chatmen;
 				SWIFT_OBJC_BRIDGING_HEADER = "chatmen/chatmen-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				CODE_SIGN_ENTITLEMENTS = "chatmen/chatmen.entitlements";
 			};
 			name = Release;
+		};
+		1566DF59A49E43C7B7804EB7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "ChatmenKeyboardExtension/ChatmenKeyboardExtension.entitlements";
+				CURRENT_PROJECT_VERSION = 1;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				INFOPLIST_FILE = "ChatmenKeyboardExtension/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.chatmen.keyboard";
+				PRODUCT_NAME = ChatmenKeyboardExtension;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -415,10 +583,14 @@
 					/usr/lib/swift,
 					"$(inherited)",
 				);
-				LIBRARY_SEARCH_PATHS = "\"$(inherited)\"";
+				LIBRARY_SEARCH_PATHS = "$(SDKROOT)/usr/lib/swift\"$(inherited)\"";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
@@ -467,52 +639,38 @@
 					/usr/lib/swift,
 					"$(inherited)",
 				);
-				LIBRARY_SEARCH_PATHS = "\"$(inherited)\"";
+				LIBRARY_SEARCH_PATHS = "$(SDKROOT)/usr/lib/swift\"$(inherited)\"";
 				MTL_ENABLE_DEBUG_INFO = NO;
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		1566DF59A49E43C7B7804EB7 /* Debug */ = {
-			name = Debug;
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				INFOPLIST_FILE = "ChatmenKeyboardExtension/Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_NAME = "ChatmenKeyboardExtension";
-				SKIP_INSTALL = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.chatmen.keyboard";
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = "ChatmenKeyboardExtension/ChatmenKeyboardExtension.entitlements";
-				CURRENT_PROJECT_VERSION = 1;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				MARKETING_VERSION = 1.0;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-		};
 		DE6DE5777FD14B559998BDD5 /* Release */ = {
-			name = Release;
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				INFOPLIST_FILE = "ChatmenKeyboardExtension/Info.plist";
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				PRODUCT_NAME = "ChatmenKeyboardExtension";
-				SKIP_INSTALL = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.chatmen.keyboard";
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = "ChatmenKeyboardExtension/ChatmenKeyboardExtension.entitlements";
 				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = "ChatmenKeyboardExtension/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.anonymous.chatmen.keyboard";
+				PRODUCT_NAME = ChatmenKeyboardExtension;
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -526,15 +684,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "chatmen" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				83CBBA201A601CBA00E9B192 /* Debug */,
-				83CBBA211A601CBA00E9B192 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		3D774C4B6BA44668ACC003DD /* Build configuration list for PBXNativeTarget "ChatmenKeyboardExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -544,39 +693,16 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-/* End XCConfigurationList section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		96D43393B02E4DE381D0272F /* Copy Files */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				805E91BB9F384E4CBD563D2D /* ChatmenKeyboardExtension.appex in Copy Files */,
+		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "chatmen" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83CBBA201A601CBA00E9B192 /* Debug */,
+				83CBBA211A601CBA00E9B192 /* Release */,
 			);
-			runOnlyForDeploymentPostprocessing = 0;
-			name = "Copy Files";
-			dstPath = "";
-			dstSubfolderSpec = 13;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
-/* End PBXCopyFilesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		FD2C5719FCE240E1BA1BBDED /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AFD16F94B2194FF098B04E89 /* "ChatmenKeyboardExtension" */;
-			targetProxy = ED5C3538AB964A57AE0352A7 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
-/* Begin PBXContainerItemProxy section */
-		ED5C3538AB964A57AE0352A7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AFD16F94B2194FF098B04E89;
-			remoteInfo = "ChatmenKeyboardExtension";
-		};
-/* End PBXContainerItemProxy section */
+/* End XCConfigurationList section */
 	};
 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
 }
