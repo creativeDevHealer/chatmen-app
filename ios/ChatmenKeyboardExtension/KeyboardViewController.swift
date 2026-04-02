@@ -284,14 +284,17 @@ final class KeyboardViewController: UIInputViewController {
   private var emojiCategory: ChatmenEmojiCategory = .smileys
   private var recentEmojis: [String] = []
   private var assistantState: ChatmenAssistantState = .hidden
+  private var assistantHeaderText: String?
   private var suggestionTask: Task<Void, Never>?
   private var cachedRequestSignature: String?
   private var cachedSuggestions: [String] = []
   private var cachedNotice: String?
+  private var cachedNoticeTitle: String?
   private var activePersonaLabel: String?
   private var latestScreenshotCandidate: ChatmenScreenshotCandidate?
   private var lastScreenshotNotificationAt: Date?
   private var screenshotObserver: NSObjectProtocol?
+  private var suppressDetectedBanner = false
 
   deinit {
     if let screenshotObserver {
@@ -515,6 +518,13 @@ final class KeyboardViewController: UIInputViewController {
       return
     }
 
+    if assistantState != .hidden {
+      assistantState = .hidden
+      assistantHeaderText = nil
+      renderAssistant()
+      return
+    }
+
     Task { [weak self] in
       guard let self else { return }
 
@@ -522,33 +532,19 @@ final class KeyboardViewController: UIInputViewController {
         return
       }
 
-      if case .suggestions(let suggestions) = self.assistantState, !suggestions.isEmpty {
-        self.showAssistantSuggestions(suggestions)
+      if self.showCachedScreenshotAssistantResultsIfAvailable() {
         return
       }
 
-      if case .notice(let notice) = self.assistantState, !notice.isEmpty {
-        self.showAssistantNotice(notice)
-        return
-      }
-
-      if self.cachedSuggestions.isEmpty, let cachedNotice = self.cachedNotice, !cachedNotice.isEmpty {
-        self.showAssistantNotice(cachedNotice)
-        return
-      }
-
-      if !self.cachedSuggestions.isEmpty {
-        self.showAssistantSuggestions(self.cachedSuggestions)
-        return
-      }
-
-      self.requestSuggestions()
+      self.showTakeScreenshotPrompt()
     }
   }
 
   @objc
   private func handleComposeTap() {
+    suppressDetectedBanner = shouldPrioritizeScreenshotSuggestions
     assistantState = .hidden
+    assistantHeaderText = nil
     keyboardMode = .alpha
     shifted = false
     renderAssistant()
@@ -599,27 +595,7 @@ final class KeyboardViewController: UIInputViewController {
 
   private func updateTopLabel() {
     let shouldShowScreenshotBanner = shouldShowScreenshotBannerInHeader
-    let text: String?
-
-    if shouldShowScreenshotBanner {
-      text = nil
-    } else {
-      switch assistantState {
-      case .hidden:
-        text = nil
-      case .loading(_):
-        text = "THINKING"
-      case .notice(_):
-        text = "CHATMEN"
-      case .suggestions(_):
-        let personaText = activePersonaLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let personaText, !personaText.isEmpty {
-          text = personaText.uppercased()
-        } else {
-          text = "REPLIES"
-        }
-      }
-    }
+    let text = shouldShowScreenshotBanner ? nil : assistantHeaderText
 
     titleLabel.text = text
     titleLabel.isHidden = text?.isEmpty != false
@@ -628,6 +604,10 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private var shouldShowScreenshotBannerInHeader: Bool {
+    guard !suppressDetectedBanner else {
+      return false
+    }
+
     guard shouldPrioritizeScreenshotSuggestions else {
       return false
     }
@@ -737,22 +717,75 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func makeSuggestionCard(_ text: String) -> UIView {
-    let button = UIButton(type: .system)
-    button.backgroundColor = UIColor(red: 0.17, green: 0.16, blue: 0.18, alpha: 1)
-    button.layer.cornerRadius = 12
-    button.contentHorizontalAlignment = .leading
-    button.contentVerticalAlignment = .center
-    button.titleLabel?.numberOfLines = 0
-    button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
-    button.setTitle(text, for: .normal)
-    button.setTitleColor(.white, for: .normal)
-    button.contentEdgeInsets = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-    button.addAction(UIAction { [weak self] _ in
-      self?.textDocumentProxy.insertText(text)
-      self?.assistantState = .hidden
-      self?.renderAssistant()
+    let card = UIView()
+    card.backgroundColor = UIColor(red: 0.17, green: 0.16, blue: 0.18, alpha: 1)
+    card.layer.cornerRadius = 12
+    card.translatesAutoresizingMaskIntoConstraints = false
+
+    let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(handleSuggestionCardTap(_:)))
+    card.addGestureRecognizer(tapRecognizer)
+    card.accessibilityLabel = text
+
+    let contentRow = UIStackView()
+    contentRow.axis = .horizontal
+    contentRow.alignment = .center
+    contentRow.spacing = 12
+    contentRow.translatesAutoresizingMaskIntoConstraints = false
+
+    let label = UILabel()
+    label.text = text
+    label.textColor = .white
+    label.font = .systemFont(ofSize: 16, weight: .medium)
+    label.numberOfLines = 0
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+    let copyButton = UIButton(type: .system)
+    copyButton.setTitle("Copy", for: .normal)
+    copyButton.setTitleColor(.white, for: .normal)
+    copyButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+    copyButton.backgroundColor = UIColor(red: 0.24, green: 0.23, blue: 0.26, alpha: 1)
+    copyButton.layer.cornerRadius = 14
+    copyButton.contentEdgeInsets = UIEdgeInsets(top: 7, left: 12, bottom: 7, right: 12)
+    copyButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+    copyButton.addAction(UIAction { [weak self] _ in
+      self?.copySuggestionToPasteboard(text)
     }, for: .touchUpInside)
-    return button
+
+    contentRow.addArrangedSubview(label)
+    contentRow.addArrangedSubview(copyButton)
+    card.addSubview(contentRow)
+
+    NSLayoutConstraint.activate([
+      contentRow.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+      contentRow.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+      contentRow.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+      contentRow.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14),
+    ])
+
+    return card
+  }
+
+  @objc
+  private func handleSuggestionCardTap(_ recognizer: UITapGestureRecognizer) {
+    guard
+      let card = recognizer.view,
+      let text = card.accessibilityLabel?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !text.isEmpty
+    else {
+      return
+    }
+
+    textDocumentProxy.insertText(text)
+    dismissCurrentScreenshotContext()
+    assistantHeaderText = nil
+    assistantState = .hidden
+    renderAssistant()
+  }
+
+  private func copySuggestionToPasteboard(_ text: String) {
+    let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !cleaned.isEmpty else { return }
+    UIPasteboard.general.string = cleaned
   }
 
   private func makeLoadingBrandView() -> UIView {
@@ -830,7 +863,7 @@ final class KeyboardViewController: UIInputViewController {
     rowTwo.setItems(makeLiteralRow(["@","#","$","-","&","-","+","(",")"], trailingWeight: 1))
     rowThree.contentInsets = .zero
     rowThree.setItems([
-      .init(view: makeModeButton("#+="), weight: 1.3),
+      .init(view: makeModeButton("#+=", action: #selector(handleSymbolsAltTap)), weight: 1.3),
       .init(view: makeLiteralKey("*"), weight: 1),
       .init(view: makeLiteralKey("\""), weight: 1),
       .init(view: makeLiteralKey("'"), weight: 1),
@@ -851,7 +884,7 @@ final class KeyboardViewController: UIInputViewController {
     rowTwo.setItems(makeLiteralRow(["[","]","{","}","<",">","^","`","§","¶"]))
     rowThree.contentInsets = .zero
     rowThree.setItems([
-      .init(view: makeModeButton("123"), weight: 1.25),
+      .init(view: makeModeButton("123", action: #selector(handleSymbolsTap)), weight: 1.25),
       .init(view: makeLiteralKey(";"), weight: 1),
       .init(view: makeLiteralKey(":"), weight: 1),
       .init(view: makeLiteralKey("/"), weight: 1),
@@ -1071,6 +1104,14 @@ final class KeyboardViewController: UIInputViewController {
   @objc
   private func handleSymbolsTap() {
     keyboardMode = .symbols
+    shifted = false
+    renderKeyboard()
+  }
+
+  @objc
+  private func handleSymbolsAltTap() {
+    keyboardMode = .symbolsAlt
+    shifted = false
     renderKeyboard()
   }
 
@@ -1160,23 +1201,31 @@ final class KeyboardViewController: UIInputViewController {
     cachedRequestSignature = signature
     cachedSuggestions = result.options
     cachedNotice = result.message
+    cachedNoticeTitle = nil
 
     if result.isRelevant, !result.options.isEmpty {
+      suppressDetectedBanner = false
       showAssistantSuggestions(result.options)
       return
+    }
+
+    if signature.hasPrefix("screenshot::") {
+      suppressDetectedBanner = true
+      cachedNoticeTitle = "NEED A CHAT SCREENSHOT"
     }
 
     let message = result.message.isEmpty
       ? "This screenshot does not look like a conversation I can reply to."
       : result.message
-    showAssistantNotice(message)
+    showAssistantNotice(message, title: cachedNoticeTitle)
   }
 
   private func showAssistantError(_ error: Error) {
     guard !Task.isCancelled else { return }
     let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
     cachedNotice = message
-    showAssistantNotice(message)
+    cachedNoticeTitle = "ANALYSIS ERROR"
+    showAssistantNotice(message, title: cachedNoticeTitle)
   }
 
   private func requestRecentScreenshotSuggestionsIfNeeded() async -> Bool {
@@ -1206,19 +1255,13 @@ final class KeyboardViewController: UIInputViewController {
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
 
     guard let candidate = latestScreenshotCandidate else {
-      let message = "Take a screenshot, then tap Chatmen to analyze it."
-      cachedNotice = message
-      showAssistantNotice(message)
+      showTakeScreenshotPrompt()
       return true
     }
 
     let signature = "screenshot::\(activePersonaLabel ?? "auto")::\(candidate.localIdentifier)"
     if signature == cachedRequestSignature {
-      if !cachedSuggestions.isEmpty {
-        showAssistantSuggestions(cachedSuggestions)
-      } else if let cachedNotice, !cachedNotice.isEmpty {
-        showAssistantNotice(cachedNotice)
-      }
+      _ = showCachedScreenshotAssistantResultsIfAvailable()
       return true
     }
 
@@ -1239,6 +1282,8 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func refreshLatestScreenshotCandidate(showOnlyIfRecent: Bool) {
+    let previousIdentifier = latestScreenshotCandidate?.localIdentifier
+
     guard isPhotoLibraryAccessGranted(photoLibraryAuthorizationStatus()) else {
       latestScreenshotCandidate = nil
       updateTopLabel()
@@ -1246,7 +1291,34 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     latestScreenshotCandidate = findLatestScreenshotCandidate(showOnlyIfRecent: showOnlyIfRecent)
+    if latestScreenshotCandidate?.localIdentifier != previousIdentifier {
+      suppressDetectedBanner = false
+    }
     updateTopLabel()
+  }
+
+  private func showCachedScreenshotAssistantResultsIfAvailable() -> Bool {
+    guard cachedRequestSignature?.hasPrefix("screenshot::") == true else {
+      return false
+    }
+
+    if !cachedSuggestions.isEmpty {
+      showAssistantSuggestions(cachedSuggestions)
+      return true
+    }
+
+    if let cachedNotice, !cachedNotice.isEmpty {
+      showAssistantNotice(cachedNotice, title: cachedNoticeTitle)
+      return true
+    }
+
+    return false
+  }
+
+  private func showTakeScreenshotPrompt() {
+    assistantState = .hidden
+    assistantHeaderText = "TAKE A SCREENSHOT TO START"
+    renderAssistant()
   }
 
   private func photoLibraryAuthorizationStatus() -> PHAuthorizationStatus {
@@ -1345,18 +1417,27 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func showAssistantLoading(_ message: String) {
+    assistantHeaderText = "ANALYZING..."
     assistantState = .loading(message)
     renderAssistant()
   }
 
   private func showAssistantSuggestions(_ suggestions: [String]) {
+    assistantHeaderText = "SAY THIS INSTEAD"
     assistantState = .suggestions(suggestions)
     renderAssistant()
   }
 
-  private func showAssistantNotice(_ message: String) {
+  private func showAssistantNotice(_ message: String, title: String? = nil) {
+    assistantHeaderText = title ?? "CHATMEN"
     assistantState = .notice(message)
     renderAssistant()
+  }
+
+  private func dismissCurrentScreenshotContext() {
+    latestScreenshotCandidate = nil
+    lastScreenshotNotificationAt = nil
+    suppressDetectedBanner = false
   }
 
   private func currentConversationContext() -> String? {

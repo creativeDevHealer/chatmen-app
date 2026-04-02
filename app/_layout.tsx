@@ -107,7 +107,7 @@ function SplashVisibilityController({ appAssetsReady }: { appAssetsReady: boolea
 function RootGate() {
   const router = useRouter();
   const segments = useSegments();
-  const { hasAccount, isReady: isSessionReady, user } = useSession();
+  const { isReady: isSessionReady, user } = useSession();
   const {
     isReady: isKeyboardReady,
     requiresSetup,
@@ -145,9 +145,8 @@ function RootGate() {
       return;
     }
 
-    router.replace(hasAccount ? '/sign-in' : '/sign-up');
+    router.replace('/sign-in');
   }, [
-    hasAccount,
     isKeyboardSetupRoute,
     isKeyboardReady,
     isReady,
