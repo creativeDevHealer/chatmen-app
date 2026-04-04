@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -31,6 +31,13 @@ export function AppShellProvider({ children }: PropsWithChildren) {
   const drawerProgress = useSharedValue(0);
   const profileName = user?.name?.trim() || 'Guest';
   const profileInitial = profileName.charAt(0).toUpperCase() || 'G';
+  const openMenu = () => {
+    Keyboard.dismiss();
+
+    requestAnimationFrame(() => {
+      setMenuOpen(true);
+    });
+  };
 
   const handleDrawerLinkPress = async (label: string) => {
     setMenuOpen(false);
@@ -60,7 +67,7 @@ export function AppShellProvider({ children }: PropsWithChildren) {
   }), [drawerWidth]);
 
   return (
-    <AppShellContext.Provider value={{ openMenu: () => setMenuOpen(true) }}>
+    <AppShellContext.Provider value={{ openMenu }}>
       <View style={styles.shellRoot}>
         {children}
         <View pointerEvents="box-none" style={styles.drawerLayer}>
@@ -203,6 +210,7 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: scale(16),
+      minWidth: 0,
     },
     profileAvatar: {
       width: scale(46),
@@ -221,6 +229,10 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(22),
       fontFamily: Fonts.display,
+      lineHeight: scale(28, 0.94, 1.04),
+      flex: 1,
+      minWidth: 0,
+      paddingRight: scale(8),
     },
     drawerLinks: {
       gap: scale(28),
@@ -232,11 +244,18 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: scale(18),
+      width: '100%',
+      minWidth: 0,
     },
     drawerLinkText: {
       color: Palette.text,
       fontSize: scale(17),
       fontFamily: Fonts.display,
+      lineHeight: scale(22, 0.94, 1.04),
+      flex: 1,
+      minWidth: 0,
+      paddingRight: scale(8),
+      includeFontPadding: false,
     },
     drawerLinkTextHighlight: {
       color: Palette.accent,
