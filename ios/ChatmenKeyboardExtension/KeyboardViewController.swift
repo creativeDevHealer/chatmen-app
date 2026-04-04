@@ -147,6 +147,8 @@ private final class GradientWaveLabel: UIView {
     gradientLayer.locations = [0, 0.3, 0.39, 0.46, 0.5, 0.54, 0.61, 0.7, 1].map {
       NSNumber(value: $0)
     }
+    gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
+    gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
 
     maskLabel.textColor = .white
     maskLabel.numberOfLines = 1
