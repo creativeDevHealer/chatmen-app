@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Dimensions,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -14,7 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppShell } from '@/components/app-shell';
 import { useChatIntent } from '@/components/chat-intent-context';
@@ -48,6 +49,7 @@ export default function ChatThreadScreen() {
   const { consumePendingIntent } = useChatIntent();
   const { activePersonaLabel, setActivePersonaLabel } = usePersona();
   const { user } = useSession();
+  const insets = useSafeAreaInsets();
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
   const minInputHeight = ui.vertical(22, 0.9, 1.02);
@@ -63,6 +65,7 @@ export default function ChatThreadScreen() {
   const [inputHeight, setInputHeight] = useState(minInputHeight);
   const [isLoading, setIsLoading] = useState(true);
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const [keyboardInset, setKeyboardInset] = useState(0);
   const [isSending, setIsSending] = useState(false);
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
   const safeThreadId = typeof threadId === 'string' ? threadId : '';
@@ -220,8 +223,29 @@ export default function ChatThreadScreen() {
   }, [minInputHeight]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') {
-      return;
+    if (Platform.OS === 'ios') {
+      const screenHeight = Dimensions.get('window').height;
+      const handleFrameChange = (event: {
+        endCoordinates: {
+          screenY: number;
+          height: number;
+        };
+      }) => {
+        const overlap = Math.max(0, screenHeight - event.endCoordinates.screenY - insets.bottom);
+        setKeyboardInset(overlap);
+        setIsKeyboardVisible(overlap > 0);
+      };
+
+      const frameSubscription = Keyboard.addListener('keyboardWillChangeFrame', handleFrameChange);
+      const hideSubscription = Keyboard.addListener('keyboardWillHide', () => {
+        setKeyboardInset(0);
+        setIsKeyboardVisible(false);
+      });
+
+      return () => {
+        frameSubscription.remove();
+        hideSubscription.remove();
+      };
     }
 
     const showSubscription = Keyboard.addListener('keyboardDidShow', () => {
@@ -235,7 +259,7 @@ export default function ChatThreadScreen() {
       showSubscription.remove();
       hideSubscription.remove();
     };
-  }, []);
+  }, [insets.bottom]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -305,7 +329,7 @@ export default function ChatThreadScreen() {
 
           <KeyboardAvoidingView
             style={styles.keyboardAvoiding}
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            behavior={Platform.OS === 'android' ? 'height' : undefined}
             keyboardVerticalOffset={0}>
               <View style={styles.historyWrap}>
                 <ScrollView
@@ -350,6 +374,7 @@ export default function ChatThreadScreen() {
               <View
                 style={[
                   styles.composerDock,
+                  Platform.OS === 'ios' && keyboardInset > 0 && { marginBottom: keyboardInset },
                   isKeyboardVisible && Platform.OS === 'android' && styles.composerDockKeyboardOpen,
                 ]}>
                 <ScalePressable onPress={handlePickScreenshots} scaleTo={0.94} style={styles.cameraButton}>
