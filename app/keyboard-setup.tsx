@@ -204,6 +204,8 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(16, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(20, 0.94, 1.02),
+      includeFontPadding: false,
     },
     statusCopy: {
       color: Palette.textMuted,
@@ -240,6 +242,8 @@ function getStyles(
       color: Palette.accent,
       fontSize: scale(13, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(15, 0.94, 1.02),
+      includeFontPadding: false,
     },
     stepText: {
       flex: 1,
@@ -268,6 +272,8 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(16, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(20, 0.94, 1.02),
+      includeFontPadding: false,
     },
     secondaryButton: {
       minHeight: vertical(52, 0.94, 1.02),
@@ -285,6 +291,8 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(15, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(19, 0.94, 1.02),
+      includeFontPadding: false,
     },
     footerNote: {
       alignItems: 'center',

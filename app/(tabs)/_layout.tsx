@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
 import { AnimatedTabIcon } from '@/components/ui/animated-tab-icon';
@@ -25,11 +25,21 @@ export default function TabLayout() {
           tabBarButton: HapticTab,
           tabBarStyle: styles.tabBar,
           tabBarLabelStyle: styles.tabBarLabel,
+          tabBarItemStyle: styles.tabBarItem,
         }}>
         <Tabs.Screen
           name="index"
           options={{
             title: 'Chat',
+            tabBarLabel: ({ color }) => (
+              <Text
+                style={[styles.tabBarLabel, { color }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.76}>
+                Chat
+              </Text>
+            ),
             tabBarIcon: ({ color, focused }) => (
               <AnimatedTabIcon
                 color={color}
@@ -45,6 +55,15 @@ export default function TabLayout() {
           name="roster"
           options={{
             title: 'Roster',
+            tabBarLabel: ({ color }) => (
+              <Text
+                style={[styles.tabBarLabel, { color }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.76}>
+                Roster
+              </Text>
+            ),
             tabBarIcon: ({ color, focused }) => (
               <AnimatedTabIcon
                 color={color}
@@ -59,6 +78,15 @@ export default function TabLayout() {
           name="keyboard"
           options={{
             title: 'Keyboard',
+            tabBarLabel: ({ color }) => (
+              <Text
+                style={[styles.tabBarLabel, { color }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}>
+                Keyboard
+              </Text>
+            ),
             tabBarIcon: ({ color, focused }) => (
               <AnimatedTabIcon
                 color={color}
@@ -73,6 +101,15 @@ export default function TabLayout() {
           name="personas"
           options={{
             title: 'Personas',
+            tabBarLabel: ({ color }) => (
+              <Text
+                style={[styles.tabBarLabel, { color }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}>
+                Personas
+              </Text>
+            ),
             tabBarIcon: ({ color, focused }) => (
               <AnimatedTabIcon
                 color={color}
@@ -107,10 +144,18 @@ function getStyles(
       zIndex: 10,
       elevation: 10,
     },
+    tabBarItem: {
+      minWidth: 0,
+      paddingHorizontal: scale(isCompact ? 2 : 4, 0.9, 1.04),
+    },
     tabBarLabel: {
       fontFamily: Fonts.sans,
-      fontSize: scale(isCompact ? 10.5 : 11, 0.94, 1.04),
+      fontSize: scale(isCompact ? 9.5 : 10.5, 0.9, 1.02),
+      lineHeight: vertical(isCompact ? 11 : 12.5, 0.92, 1.02),
       letterSpacing: 0,
+      includeFontPadding: false,
+      textAlign: 'center',
+      width: '100%',
     },
   });
 }

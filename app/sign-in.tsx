@@ -155,6 +155,8 @@ function getStyles(
       letterSpacing: scale(0.9, 0.92, 1.04),
       textTransform: 'uppercase',
       fontFamily: Fonts.display,
+      lineHeight: scale(15, 0.94, 1.02),
+      includeFontPadding: false,
     },
     fieldShell: {
       minHeight: vertical(58, 0.94, 1.02),
@@ -222,6 +224,8 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(17, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(21, 0.94, 1.02),
+      includeFontPadding: false,
     },
     footerRow: {
       flexDirection: 'row',
@@ -243,6 +247,8 @@ function getStyles(
       color: Palette.accent,
       fontSize: scale(14, 0.94, 1.02),
       fontFamily: Fonts.display,
+      lineHeight: scale(17, 0.94, 1.02),
+      includeFontPadding: false,
     },
   });
 }
