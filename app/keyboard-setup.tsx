@@ -35,7 +35,6 @@ export default function KeyboardSetupScreen() {
     status,
   } = useKeyboardStatus();
   const didAutoOpenRef = useRef(false);
-  const pendingSettingsConfirmationRef = useRef(false);
   const [isOpeningSettings, setIsOpeningSettings] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const isIos = Platform.OS === 'ios';
@@ -44,26 +43,16 @@ export default function KeyboardSetupScreen() {
 
   const handleOpenSettings = useCallback(async () => {
     setIsOpeningSettings(true);
-    if (isIos) {
-      pendingSettingsConfirmationRef.current = true;
-    }
 
     try {
       await openSettings();
     } finally {
       setIsOpeningSettings(false);
     }
-  }, [isIos, openSettings]);
+  }, [openSettings]);
 
   useFocusEffect(
     useCallback(() => {
-      if (isIos && pendingSettingsConfirmationRef.current) {
-        pendingSettingsConfirmationRef.current = false;
-        confirmChatmenKeyboardSetup();
-        void refreshStatus();
-        return;
-      }
-
       if ((!requiresSetup && !isIntroOnly) || didAutoOpenRef.current) {
         return;
       }
@@ -77,7 +66,7 @@ export default function KeyboardSetupScreen() {
       return () => {
         clearTimeout(timeout);
       };
-    }, [handleOpenSettings, isIntroOnly, isIos, refreshStatus, requiresSetup])
+    }, [handleOpenSettings, isIntroOnly, requiresSetup])
   );
 
   const handleRefresh = useCallback(async () => {

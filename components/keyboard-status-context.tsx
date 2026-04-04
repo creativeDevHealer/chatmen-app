@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import {
+  confirmChatmenKeyboardSetup,
   getChatmenKeyboardStatus,
   openChatmenKeyboardSettings,
   showChatmenKeyboardPicker,
@@ -73,6 +74,9 @@ export function KeyboardStatusProvider({ children }: PropsWithChildren) {
   }, [refreshStatus]);
 
   const openSettings = useCallback(async () => {
+    if (Platform.OS === 'ios') {
+      confirmChatmenKeyboardSetup();
+    }
     await openChatmenKeyboardSettings();
   }, []);
 
