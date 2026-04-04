@@ -7,6 +7,7 @@ import { StartupScreen } from '@/components/startup-screen';
 import { useKeyboardStatus } from '@/components/keyboard-status-context';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
+import { confirmChatmenKeyboardSetup } from '@/utils/chatmen-keyboard';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 const androidSetupSteps = [
@@ -34,6 +35,7 @@ export default function KeyboardSetupScreen() {
     status,
   } = useKeyboardStatus();
   const didAutoOpenRef = useRef(false);
+  const pendingSettingsConfirmationRef = useRef(false);
   const [isOpeningSettings, setIsOpeningSettings] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const isIos = Platform.OS === 'ios';
@@ -42,16 +44,26 @@ export default function KeyboardSetupScreen() {
 
   const handleOpenSettings = useCallback(async () => {
     setIsOpeningSettings(true);
+    if (isIos) {
+      pendingSettingsConfirmationRef.current = true;
+    }
 
     try {
       await openSettings();
     } finally {
       setIsOpeningSettings(false);
     }
-  }, [openSettings]);
+  }, [isIos, openSettings]);
 
   useFocusEffect(
     useCallback(() => {
+      if (isIos && pendingSettingsConfirmationRef.current) {
+        pendingSettingsConfirmationRef.current = false;
+        confirmChatmenKeyboardSetup();
+        void refreshStatus();
+        return;
+      }
+
       if ((!requiresSetup && !isIntroOnly) || didAutoOpenRef.current) {
         return;
       }
@@ -65,13 +77,16 @@ export default function KeyboardSetupScreen() {
       return () => {
         clearTimeout(timeout);
       };
-    }, [handleOpenSettings, isIntroOnly, requiresSetup])
+    }, [handleOpenSettings, isIntroOnly, isIos, refreshStatus, requiresSetup])
   );
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
 
     try {
+      if (isIos) {
+        confirmChatmenKeyboardSetup();
+      }
       await refreshStatus();
       if (isIntroOnly) {
         dismissSetupIntro();
@@ -79,7 +94,7 @@ export default function KeyboardSetupScreen() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [dismissSetupIntro, isIntroOnly, refreshStatus]);
+  }, [dismissSetupIntro, isIntroOnly, isIos, refreshStatus]);
 
   const isEnabled = status.enabled;
   const statusTitle =

@@ -54,27 +54,23 @@ RCT_REMAP_METHOD(openInputMethodSettings,
 {
   dispatch_async(dispatch_get_main_queue(), ^{
     UIApplication *application = UIApplication.sharedApplication;
-    NSURL *keyboardSettingsURL = [NSURL URLWithString:@"prefs:root=General&path=Keyboard"];
+    NSURL *keyboardSettingsURL = [NSURL URLWithString:@"App-Prefs:root=General&path=Keyboard"];
+    NSURL *legacyKeyboardSettingsURL = [NSURL URLWithString:@"prefs:root=General&path=Keyboard"];
     NSURL *settingsURL = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
 
-    if (keyboardSettingsURL != nil) {
+    if (keyboardSettingsURL != nil && [application canOpenURL:keyboardSettingsURL]) {
       [application openURL:keyboardSettingsURL
                    options:@{}
-         completionHandler:^(BOOL success) {
-           if (success) {
-             resolve([NSNull null]);
-             return;
-           }
+         completionHandler:^(__unused BOOL success) {
+           resolve([NSNull null]);
+         }];
+      return;
+    }
 
-           if (settingsURL != nil && [application canOpenURL:settingsURL]) {
-             [application openURL:settingsURL
-                          options:@{}
-                completionHandler:^(__unused BOOL fallbackSuccess) {
-                  resolve([NSNull null]);
-                }];
-             return;
-           }
-
+    if (legacyKeyboardSettingsURL != nil && [application canOpenURL:legacyKeyboardSettingsURL]) {
+      [application openURL:legacyKeyboardSettingsURL
+                   options:@{}
+         completionHandler:^(__unused BOOL success) {
            resolve([NSNull null]);
          }];
       return;

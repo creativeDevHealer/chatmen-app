@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { PropsWithChildren, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -21,8 +20,6 @@ type StartupScreenProps = PropsWithChildren<{
   title: string;
 }>;
 
-const logoIconSource = require('../assets/images/logo-icon.png');
-
 export function StartupScreen({
   children,
   footer,
@@ -42,14 +39,7 @@ export function StartupScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <Reveal delay={30} duration={360} from="top">
-            <View style={styles.heroRow}>
-              <View style={styles.logoIconWrap}>
-                <Image
-                  source={logoIconSource}
-                  contentFit="contain"
-                  style={styles.logoIcon}
-                />
-              </View>
+            <View style={styles.logoWrap}>
               <BrandLogo
                 width={ui.scale(200, 0.9, 1.04)}
                 height={ui.vertical(34, 0.92, 1.04)}
@@ -97,32 +87,8 @@ function getStyles(
       paddingTop: vertical(22),
       paddingBottom: vertical(28),
     },
-    heroRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: scale(14),
-    },
-    logoIconWrap: {
-      width: scale(58),
-      height: scale(58),
-      borderRadius: scale(20),
-      backgroundColor: '#1C1C1F',
-      borderWidth: 1,
-      borderColor: '#2A2A2E',
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: Palette.shadow,
-      shadowOpacity: 1,
-      shadowRadius: scale(18),
-      shadowOffset: {
-        width: 0,
-        height: scale(10),
-      },
-      elevation: 8,
-    },
-    logoIcon: {
-      width: scale(34),
-      height: scale(34),
+    logoWrap: {
+      alignItems: 'flex-start',
     },
     copyBlock: {
       marginTop: vertical(28),
