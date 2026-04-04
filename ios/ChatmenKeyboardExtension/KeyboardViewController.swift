@@ -3,6 +3,11 @@ import UIKit
 import UniformTypeIdentifiers
 
 private let maxGeminiScreenshotBytes = 5 * 1024 * 1024
+private let preferredGeminiScreenshotBytes = 1_500_000
+private let preferredGeminiScreenshotDimension: CGFloat = 1400
+private let fallbackGeminiScreenshotDimension: CGFloat = 1180
+private let geminiRequestTimeout: TimeInterval = 60
+private let geminiResourceTimeout: TimeInterval = 120
 private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
 private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 8
@@ -63,14 +68,17 @@ private enum ChatmenAssistantState: Equatable {
 }
 
 private final class GradientWaveLabel: UIView {
+  private let fallbackLabel = UILabel()
+  private let gradientHostView = UIView()
   private let gradientLayer = CAGradientLayer()
   private let maskLabel = UILabel()
   private var displayLink: CADisplayLink?
   private var animationStartTime: CFTimeInterval = 0
 
   var text: String? {
-    get { maskLabel.text }
+    get { fallbackLabel.text }
     set {
+      fallbackLabel.text = newValue
       maskLabel.text = newValue
       accessibilityLabel = newValue
       setNeedsLayout()
@@ -79,21 +87,28 @@ private final class GradientWaveLabel: UIView {
   }
 
   var font: UIFont {
-    get { maskLabel.font }
+    get { fallbackLabel.font }
     set {
+      fallbackLabel.font = newValue
       maskLabel.font = newValue
       setNeedsLayout()
     }
   }
 
   var minimumScaleFactor: CGFloat {
-    get { maskLabel.minimumScaleFactor }
-    set { maskLabel.minimumScaleFactor = newValue }
+    get { fallbackLabel.minimumScaleFactor }
+    set {
+      fallbackLabel.minimumScaleFactor = newValue
+      maskLabel.minimumScaleFactor = newValue
+    }
   }
 
   var textAlignment: NSTextAlignment {
-    get { maskLabel.textAlignment }
-    set { maskLabel.textAlignment = newValue }
+    get { fallbackLabel.textAlignment }
+    set {
+      fallbackLabel.textAlignment = newValue
+      maskLabel.textAlignment = newValue
+    }
   }
 
   override var isHidden: Bool {
@@ -107,18 +122,29 @@ private final class GradientWaveLabel: UIView {
 
     isUserInteractionEnabled = false
 
+    fallbackLabel.textColor = .white
+    fallbackLabel.numberOfLines = 1
+    fallbackLabel.adjustsFontSizeToFitWidth = true
+    fallbackLabel.minimumScaleFactor = 0.72
+    fallbackLabel.lineBreakMode = .byTruncatingTail
+    fallbackLabel.layer.contentsScale = UIScreen.main.scale
+    fallbackLabel.backgroundColor = .clear
+
+    gradientHostView.isUserInteractionEnabled = false
+    gradientHostView.backgroundColor = .clear
+
     gradientLayer.colors = [
       UIColor.white.cgColor,
       UIColor.white.cgColor,
-      UIColor.white.cgColor,
-      UIColor(red: 1, green: 0.91, blue: 0.9, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.54, blue: 0.5, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.91, blue: 0.9, alpha: 1).cgColor,
-      UIColor.white.cgColor,
+      UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.37, blue: 0.34, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
+      UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
       UIColor.white.cgColor,
       UIColor.white.cgColor,
     ]
-    gradientLayer.locations = [0, 0.36, 0.435, 0.475, 0.5, 0.525, 0.565, 0.64, 1].map {
+    gradientLayer.locations = [0, 0.3, 0.39, 0.46, 0.5, 0.54, 0.61, 0.7, 1].map {
       NSNumber(value: $0)
     }
 
@@ -129,7 +155,9 @@ private final class GradientWaveLabel: UIView {
     maskLabel.lineBreakMode = .byTruncatingTail
     maskLabel.layer.contentsScale = UIScreen.main.scale
 
-    layer.addSublayer(gradientLayer)
+    addSubview(fallbackLabel)
+    addSubview(gradientHostView)
+    gradientHostView.layer.addSublayer(gradientLayer)
     gradientLayer.mask = maskLabel.layer
   }
 
@@ -147,6 +175,8 @@ private final class GradientWaveLabel: UIView {
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
+    fallbackLabel.frame = bounds
+    gradientHostView.frame = bounds
     let span = max(bounds.width, 1) * 2.2
     gradientLayer.frame = CGRect(x: -span, y: 0, width: span * 2, height: max(bounds.height, 1))
     gradientLayer.mask?.frame = bounds
@@ -187,7 +217,7 @@ private final class GradientWaveLabel: UIView {
 
   @objc
   private func handleDisplayLink() {
-    let duration: CFTimeInterval = 2.85
+    let duration: CFTimeInterval = 2.1
     let elapsed = CACurrentMediaTime() - animationStartTime
     let progress = CGFloat((elapsed.truncatingRemainder(dividingBy: duration)) / duration)
     let translateX = (-bounds.width * 0.9) + (bounds.width * 2 * progress)
@@ -249,12 +279,13 @@ private final class WeightedRowView: UIView {
 }
 
 @MainActor
-final class KeyboardViewController: UIInputViewController {
+final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver {
   private let appGroupIdentifier = "group.com.anonymous.chatmen.shared"
   private let activePersonaKey = "keyboard.activePersona"
   private let geminiApiKeyKey = "keyboard.geminiApiKey"
   private let geminiModelKey = "keyboard.geminiModel"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
+  private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
 
   private let rootStack = UIStackView()
   private let topBar = UIStackView()
@@ -294,12 +325,27 @@ final class KeyboardViewController: UIInputViewController {
   private var latestScreenshotCandidate: ChatmenScreenshotCandidate?
   private var lastScreenshotNotificationAt: Date?
   private var screenshotObserver: NSObjectProtocol?
+  private var screenshotRefreshTimer: Timer?
+  private var pendingDetectedScreenshotIdentifier: String?
   private var suppressDetectedBanner = false
+  private lazy var geminiSession: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = geminiRequestTimeout
+    configuration.timeoutIntervalForResource = geminiResourceTimeout
+    configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+    configuration.urlCache = nil
+    configuration.waitsForConnectivity = true
+    configuration.allowsExpensiveNetworkAccess = true
+    configuration.allowsConstrainedNetworkAccess = true
+    return URLSession(configuration: configuration)
+  }()
 
   deinit {
     if let screenshotObserver {
       NotificationCenter.default.removeObserver(screenshotObserver)
     }
+    PHPhotoLibrary.shared().unregisterChangeObserver(self)
+    screenshotRefreshTimer?.invalidate()
   }
 
   override func viewDidLoad() {
@@ -313,8 +359,10 @@ final class KeyboardViewController: UIInputViewController {
     setupEmojiViews()
     installEmojiSwipeRecognizers()
     installScreenshotObserver()
+    installPhotoLibraryObserver()
     refreshSharedState()
-    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
+    startScreenshotRefreshTimerIfNeeded()
     renderKeyboard()
     renderAssistant()
     markKeyboardAsUsed()
@@ -322,7 +370,8 @@ final class KeyboardViewController: UIInputViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
-    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+    startScreenshotRefreshTimerIfNeeded()
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
@@ -334,6 +383,8 @@ final class KeyboardViewController: UIInputViewController {
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
     suggestionTask?.cancel()
+    screenshotRefreshTimer?.invalidate()
+    screenshotRefreshTimer = nil
   }
 
   private func setupRootLayout() {
@@ -542,7 +593,8 @@ final class KeyboardViewController: UIInputViewController {
 
   @objc
   private func handleComposeTap() {
-    suppressDetectedBanner = shouldPrioritizeScreenshotSuggestions
+    suppressDetectedBanner = latestScreenshotCandidate != nil || pendingDetectedScreenshotIdentifier != nil
+    pendingDetectedScreenshotIdentifier = nil
     assistantState = .hidden
     assistantHeaderText = nil
     keyboardMode = .alpha
@@ -588,9 +640,43 @@ final class KeyboardViewController: UIInputViewController {
       Task { @MainActor [weak self] in
         guard let self else { return }
         self.lastScreenshotNotificationAt = Date()
-        self.refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+        if self.pendingDetectedScreenshotIdentifier == nil {
+          self.pendingDetectedScreenshotIdentifier = "__pending__"
+        }
+        self.suppressDetectedBanner = false
+        self.updateTopLabel()
+        self.refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: self.isRunningInSimulator)
       }
     }
+  }
+
+  private func installPhotoLibraryObserver() {
+    PHPhotoLibrary.shared().register(self)
+  }
+
+  nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      self.refreshLatestScreenshotCandidate(
+        showOnlyIfRecent: true,
+        allowSimulatorFallback: self.isRunningInSimulator,
+        markAsDetectedWhenChanged: true
+      )
+    }
+  }
+
+  private func startScreenshotRefreshTimerIfNeeded() {
+    guard screenshotRefreshTimer == nil else { return }
+
+    let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        self.refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: self.isRunningInSimulator)
+      }
+    }
+    timer.tolerance = 0.25
+    RunLoop.main.add(timer, forMode: .common)
+    screenshotRefreshTimer = timer
   }
 
   private func updateTopLabel() {
@@ -601,6 +687,11 @@ final class KeyboardViewController: UIInputViewController {
     titleLabel.isHidden = text?.isEmpty != false
     screenshotBannerLabel.text = shouldShowScreenshotBanner ? screenshotDetectedBannerText : nil
     screenshotBannerLabel.isHidden = !shouldShowScreenshotBanner
+    if shouldShowScreenshotBanner {
+      screenshotBannerLabel.startWaveAnimation()
+    } else {
+      screenshotBannerLabel.stopWaveAnimation()
+    }
   }
 
   private var shouldShowScreenshotBannerInHeader: Bool {
@@ -608,20 +699,21 @@ final class KeyboardViewController: UIInputViewController {
       return false
     }
 
-    guard shouldPrioritizeScreenshotSuggestions else {
+    let hasPendingDetectedScreenshot = pendingDetectedScreenshotIdentifier != nil
+    let hasRecentDetectionSignal = lastScreenshotNotificationAt.map {
+      Date().timeIntervalSince($0) <= screenshotRecencyWindow
+    } ?? false
+    let hasRecentScreenshotAsset = latestScreenshotCandidate.map {
+      Date().timeIntervalSince($0.createdAt) <= screenshotRecencyWindow
+    } ?? false
+    let hasFreshDetectedScreenshot = hasRecentDetectionSignal || hasRecentScreenshotAsset
+
+    guard hasPendingDetectedScreenshot, hasFreshDetectedScreenshot else {
       return false
     }
 
     if case .loading = assistantState {
       return false
-    }
-
-    guard let currentScreenshotSignature else {
-      return true
-    }
-
-    guard cachedRequestSignature == currentScreenshotSignature else {
-      return true
     }
 
     switch assistantState {
@@ -967,14 +1059,21 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func bottomRowItems(modeLabel: String, modeSelector: Selector) -> [WeightedRowView.Item] {
-    return [
-      .init(view: makeNextKeyboardButton(), weight: 1),
+    var items: [WeightedRowView.Item] = []
+
+    if needsInputModeSwitchKey {
+      items.append(.init(view: makeNextKeyboardButton(), weight: 1))
+    }
+
+    items.append(contentsOf: [
       .init(view: makeModeButton(modeLabel, action: modeSelector), weight: 1.1),
       .init(view: makeKeyButton(symbol: "face.smiling", action: #selector(handleEmojiTap)), weight: 1),
       .init(view: makeSpaceKey(), weight: 3.2),
       .init(view: makeLiteralKey("."), weight: 1),
       .init(view: makeReturnKey(), weight: 1.35),
-    ]
+    ])
+
+    return items
   }
 
   private func makeLetterRow(_ letters: [String]) -> [WeightedRowView.Item] {
@@ -1179,6 +1278,7 @@ final class KeyboardViewController: UIInputViewController {
     for candidate: ChatmenScreenshotCandidate,
     signature: String
   ) {
+    pendingDetectedScreenshotIdentifier = nil
     showAssistantLoading("Analyzing screenshot...")
     suggestionTask?.cancel()
     suggestionTask = Task { [weak self] in
@@ -1222,21 +1322,78 @@ final class KeyboardViewController: UIInputViewController {
 
   private func showAssistantError(_ error: Error) {
     guard !Task.isCancelled else { return }
-    let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-    cachedNotice = message
-    cachedNoticeTitle = "ANALYSIS ERROR"
-    showAssistantNotice(message, title: cachedNoticeTitle)
+    let displayError = assistantDisplayError(for: error)
+    cachedNotice = displayError.message
+    cachedNoticeTitle = displayError.title
+    showAssistantNotice(displayError.message, title: displayError.title)
+  }
+
+  private func assistantDisplayError(for error: Error) -> (title: String, message: String) {
+    let nsError = error as NSError
+
+    if nsError.domain == NSURLErrorDomain {
+      let urlErrorCode = URLError.Code(rawValue: nsError.code)
+      switch urlErrorCode {
+      case .timedOut:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis timed out. Check your connection and try again."
+        )
+      case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis could not reach Gemini. Check your internet connection and try again."
+        )
+      default:
+        break
+      }
+    }
+
+    if nsError.domain == "ChatmenKeyboard" {
+      let normalizedMessage = nsError.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+      if nsError.code == 400,
+        normalizedMessage.localizedCaseInsensitiveContains("Unable to process input image")
+      {
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis could not process this screenshot image. Take a clearer screenshot and try again."
+        )
+      }
+
+      switch nsError.code {
+      case 400, 401, 403:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis was rejected by Gemini. Check the shared API key and model configuration."
+        )
+      case 408, 504:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis timed out. Try again in a moment."
+        )
+      case 429:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis is rate-limited right now. Wait a moment and try again."
+        )
+      case 500...599:
+        return (
+          "LIVE ANALYSIS ERROR",
+          "Live analysis is temporarily unavailable. Try again in a moment."
+        )
+      default:
+        break
+      }
+    }
+
+    let message = nsError.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+    return (
+      "LIVE ANALYSIS ERROR",
+      message.isEmpty ? "Live analysis failed. Try again." : message
+    )
   }
 
   private func requestRecentScreenshotSuggestionsIfNeeded() async -> Bool {
-    if isPhotoLibraryAccessGranted(photoLibraryAuthorizationStatus()) {
-      refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
-    }
-
-    guard shouldPrioritizeScreenshotSuggestions else {
-      return false
-    }
-
     guard hasFullAccess else {
       let message = "Allow Full Access in iOS keyboard settings so Chatmen can analyze screenshots."
       cachedNotice = message
@@ -1252,7 +1409,7 @@ final class KeyboardViewController: UIInputViewController {
       return true
     }
 
-    refreshLatestScreenshotCandidate(showOnlyIfRecent: true)
+    refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
 
     guard let candidate = latestScreenshotCandidate else {
       showTakeScreenshotPrompt()
@@ -1270,19 +1427,23 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private var shouldPrioritizeScreenshotSuggestions: Bool {
-    if let latestScreenshotCandidate {
-      return Date().timeIntervalSince(latestScreenshotCandidate.createdAt) <= screenshotRecencyWindow
-    }
+    let hasRecentScreenshotAsset = latestScreenshotCandidate.map {
+      Date().timeIntervalSince($0.createdAt) <= screenshotRecencyWindow
+    } ?? false
+    let hasRecentDetectionSignal = lastScreenshotNotificationAt.map {
+      Date().timeIntervalSince($0) <= screenshotRecencyWindow
+    } ?? false
 
-    if let lastScreenshotNotificationAt {
-      return Date().timeIntervalSince(lastScreenshotNotificationAt) <= screenshotRecencyWindow
-    }
-
-    return false
+    return hasRecentScreenshotAsset || hasRecentDetectionSignal
   }
 
-  private func refreshLatestScreenshotCandidate(showOnlyIfRecent: Bool) {
+  private func refreshLatestScreenshotCandidate(
+    showOnlyIfRecent: Bool,
+    allowSimulatorFallback: Bool = false,
+    markAsDetectedWhenChanged: Bool = false
+  ) {
     let previousIdentifier = latestScreenshotCandidate?.localIdentifier
+    let storedIdentifier = sharedDefaults?.string(forKey: lastSeenScreenshotIdentifierKey)
 
     guard isPhotoLibraryAccessGranted(photoLibraryAuthorizationStatus()) else {
       latestScreenshotCandidate = nil
@@ -1291,8 +1452,44 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     latestScreenshotCandidate = findLatestScreenshotCandidate(showOnlyIfRecent: showOnlyIfRecent)
-    if latestScreenshotCandidate?.localIdentifier != previousIdentifier {
+    if latestScreenshotCandidate == nil, allowSimulatorFallback && isRunningInSimulator {
+      latestScreenshotCandidate = findLatestScreenshotCandidate(showOnlyIfRecent: false)
+    }
+
+    let currentIdentifier = latestScreenshotCandidate?.localIdentifier
+    let didChangeInMemory = currentIdentifier != previousIdentifier
+    let didChangeAcrossSessions = currentIdentifier != storedIdentifier
+    let hasRecentDetectionSignal = lastScreenshotNotificationAt.map {
+      Date().timeIntervalSince($0) <= screenshotRecencyWindow
+    } ?? false
+    let isRecentCandidate = latestScreenshotCandidate.map {
+      Date().timeIntervalSince($0.createdAt) <= screenshotRecencyWindow
+    } ?? false
+    let shouldPromoteDetectedScreenshot =
+      currentIdentifier != nil
+      && isRecentCandidate
+      && (
+        didChangeAcrossSessions
+          || (didChangeInMemory && (markAsDetectedWhenChanged || hasRecentDetectionSignal))
+      )
+
+    if let currentIdentifier {
+      sharedDefaults?.set(currentIdentifier, forKey: lastSeenScreenshotIdentifierKey)
+    } else if previousIdentifier != nil {
+      sharedDefaults?.removeObject(forKey: lastSeenScreenshotIdentifierKey)
+    }
+
+    if shouldPromoteDetectedScreenshot {
+      pendingDetectedScreenshotIdentifier = currentIdentifier
       suppressDetectedBanner = false
+      suggestionTask?.cancel()
+      assistantState = .hidden
+      assistantHeaderText = nil
+      lastScreenshotNotificationAt = Date()
+      renderAssistant()
+      return
+    } else if currentIdentifier == nil || !isRecentCandidate {
+      pendingDetectedScreenshotIdentifier = nil
     }
     updateTopLabel()
   }
@@ -1316,9 +1513,28 @@ final class KeyboardViewController: UIInputViewController {
   }
 
   private func showTakeScreenshotPrompt() {
-    assistantState = .hidden
-    assistantHeaderText = "TAKE A SCREENSHOT TO START"
-    renderAssistant()
+    let title: String
+    let message: String
+
+    if isRunningInSimulator {
+      title = "NO SCREENSHOT FOUND"
+      message = "No screenshot was found in Simulator Photos yet. If it is visible there, tap Chatmen again and Chatmen will use the latest image from the simulator photo library."
+    } else {
+      title = "TAKE A SCREENSHOT TO START"
+      message = "Take a screenshot, then tap Chatmen to analyze it."
+    }
+
+    cachedNotice = message
+    cachedNoticeTitle = title
+    showAssistantNotice(message, title: title)
+  }
+
+  private var isRunningInSimulator: Bool {
+    #if targetEnvironment(simulator)
+      return true
+    #else
+      return false
+    #endif
   }
 
   private func photoLibraryAuthorizationStatus() -> PHAuthorizationStatus {
@@ -1377,6 +1593,13 @@ final class KeyboardViewController: UIInputViewController {
       return candidate
     }
 
+    if isRunningInSimulator {
+      return latestScreenshotCandidate(
+        from: PHAsset.fetchAssets(with: latestImageFetchOptions()),
+        showOnlyIfRecent: showOnlyIfRecent
+      )
+    }
+
     guard lastScreenshotNotificationAt != nil else {
       return nil
     }
@@ -1416,6 +1639,10 @@ final class KeyboardViewController: UIInputViewController {
     return nil
   }
 
+  private var sharedDefaults: UserDefaults? {
+    UserDefaults(suiteName: appGroupIdentifier)
+  }
+
   private func showAssistantLoading(_ message: String) {
     assistantHeaderText = "ANALYZING..."
     assistantState = .loading(message)
@@ -1437,6 +1664,7 @@ final class KeyboardViewController: UIInputViewController {
   private func dismissCurrentScreenshotContext() {
     latestScreenshotCandidate = nil
     lastScreenshotNotificationAt = nil
+    pendingDetectedScreenshotIdentifier = nil
     suppressDetectedBanner = false
   }
 
@@ -1493,11 +1721,11 @@ final class KeyboardViewController: UIInputViewController {
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-    request.timeoutInterval = 35
+    request.timeoutInterval = geminiRequestTimeout
 
     request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
 
-    let (data, response) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await geminiSession.data(for: request)
     guard let httpResponse = response as? HTTPURLResponse else {
       throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
         NSLocalizedDescriptionKey: "Gemini returned an invalid response."
@@ -1548,7 +1776,11 @@ final class KeyboardViewController: UIInputViewController {
       "generationConfig": [
         "responseMimeType": "application/json",
         "temperature": 0.85,
-        "candidateCount": 1
+        "candidateCount": 1,
+        "maxOutputTokens": 256,
+        "thinkingConfig": [
+          "thinkingBudget": 0
+        ]
       ],
       "contents": [
         [
@@ -1579,7 +1811,11 @@ final class KeyboardViewController: UIInputViewController {
       "generationConfig": [
         "responseMimeType": "application/json",
         "temperature": 0.82,
-        "candidateCount": 1
+        "candidateCount": 1,
+        "maxOutputTokens": 384,
+        "thinkingConfig": [
+          "thinkingBudget": 0
+        ]
       ],
       "contents": [
         [
@@ -1725,35 +1961,32 @@ final class KeyboardViewController: UIInputViewController {
     data: Data,
     dataUTI: String?
   ) throws -> (data: Data, mimeType: String) {
-    let mimeType = normalizedImageMimeType(from: dataUTI, data: data)
-    let supportedMimeTypes: Set<String> = ["image/jpeg", "image/png", "image/webp"]
-
-    if supportedMimeTypes.contains(mimeType), data.count <= maxGeminiScreenshotBytes {
-      return (data, mimeType)
-    }
-
     guard let image = UIImage(data: data) else {
       throw NSError(domain: "ChatmenKeyboard", code: 6, userInfo: [
         NSLocalizedDescriptionKey: "Could not decode the latest screenshot."
       ])
     }
 
-    let baseImage = resizedImageIfNeeded(image, maxDimension: 1600)
-    let compressionQualities: [CGFloat] = [0.92, 0.84, 0.76, 0.68, 0.6]
+    _ = dataUTI
+    let preferredImage = resizedImageIfNeeded(image, maxDimension: preferredGeminiScreenshotDimension)
+    let preferredQualities: [CGFloat] = [0.88, 0.8, 0.72, 0.64]
 
-    for quality in compressionQualities {
-      if let jpegData = baseImage.jpegData(compressionQuality: quality),
-        jpegData.count <= maxGeminiScreenshotBytes
+    for quality in preferredQualities {
+      if let jpegData = preferredImage.jpegData(compressionQuality: quality),
+        jpegData.count <= preferredGeminiScreenshotBytes
       {
         return (jpegData, "image/jpeg")
       }
     }
 
-    let compactImage = resizedImageIfNeeded(baseImage, maxDimension: 1280)
-    if let jpegData = compactImage.jpegData(compressionQuality: 0.54),
-      jpegData.count <= maxGeminiScreenshotBytes
-    {
-      return (jpegData, "image/jpeg")
+    let compactImage = resizedImageIfNeeded(preferredImage, maxDimension: fallbackGeminiScreenshotDimension)
+    let fallbackQualities: [CGFloat] = [0.74, 0.66, 0.58, 0.5, 0.42]
+    for quality in fallbackQualities {
+      if let jpegData = compactImage.jpegData(compressionQuality: quality),
+        jpegData.count <= maxGeminiScreenshotBytes
+      {
+        return (jpegData, "image/jpeg")
+      }
     }
 
     throw NSError(domain: "ChatmenKeyboard", code: 7, userInfo: [

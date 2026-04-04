@@ -57,3 +57,4 @@ pnpm-debug.log*
 
 # Optional generated starter folder
 app-example/
+.env
