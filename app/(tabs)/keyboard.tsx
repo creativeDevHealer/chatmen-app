@@ -72,7 +72,7 @@ export default function KeyboardScreen() {
     Platform.OS === 'ios'
       ? keyboardStatus.enabled
         ? 'Ready to switch'
-        : 'Needs setup'
+        : 'Not confirmed yet'
       : keyboardStatus.enabled
         ? 'Enabled'
         : 'Not enabled';
@@ -82,7 +82,7 @@ export default function KeyboardScreen() {
         return 'Chatmen keyboard was used recently. Open any text field, then touch and hold the globe key to switch back to Chatmen.';
       }
 
-      return 'Open iPhone Settings, add Chatmen Keyboard, and allow Full Access before using AI suggestions in the keyboard.';
+      return 'On iPhone, Chatmen is confirmed after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch with the globe key, then return here.';
     }
 
     if (Platform.OS !== 'android') {

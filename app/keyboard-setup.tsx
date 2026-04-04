@@ -19,6 +19,7 @@ const iosSetupSteps = [
   'Open iPhone Settings',
   'Go to General > Keyboard > Keyboards > Add New Keyboard',
   'Add Chatmen Keyboard and allow Full Access',
+  'Open any text field once and switch to Chatmen with the globe key',
 ] as const;
 
 export default function KeyboardSetupScreen() {
@@ -81,6 +82,15 @@ export default function KeyboardSetupScreen() {
   }, [dismissSetupIntro, isIntroOnly, refreshStatus]);
 
   const isEnabled = status.enabled;
+  const statusTitle =
+    isIos && !isEnabled ? 'Keyboard not confirmed yet' : isEnabled ? 'Keyboard enabled' : 'Keyboard not enabled';
+  const statusCopy = isEnabled
+    ? isIos
+      ? 'Chatmen was used recently. You can now switch to it with the globe key in any text field.'
+      : 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
+    : isIos
+      ? 'On iPhone, Chatmen is confirmed only after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch to Chatmen with the globe key, then return here.'
+      : 'Open settings, turn on Chatmen, then come back to the app.';
 
   return (
     <StartupScreen
@@ -104,17 +114,9 @@ export default function KeyboardSetupScreen() {
       <View style={styles.statusCard}>
         <View style={styles.statusRow}>
           <View style={[styles.statusDot, isEnabled && styles.statusDotEnabled]} />
-          <Text style={styles.statusTitle}>{isEnabled ? 'Keyboard enabled' : 'Keyboard not enabled'}</Text>
+          <Text style={styles.statusTitle}>{statusTitle}</Text>
         </View>
-        <Text style={styles.statusCopy}>
-          {isEnabled
-            ? isIos
-              ? 'Chatmen was used recently. You can now switch to it with the globe key in any text field.'
-              : 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
-            : isIos
-              ? 'Open settings, add Chatmen Keyboard, then allow Full Access and return to the app.'
-              : 'Open settings, turn on Chatmen, then come back to the app.'}
-        </Text>
+        <Text style={styles.statusCopy}>{statusCopy}</Text>
       </View>
 
       <View style={styles.stepsCard}>

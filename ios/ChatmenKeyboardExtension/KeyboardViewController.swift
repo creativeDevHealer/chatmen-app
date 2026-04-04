@@ -151,6 +151,7 @@ private final class GradientWaveLabel: UIView {
     gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
 
     maskLabel.textColor = .white
+    maskLabel.backgroundColor = .clear
     maskLabel.numberOfLines = 1
     maskLabel.adjustsFontSizeToFitWidth = true
     maskLabel.minimumScaleFactor = 0.72
@@ -160,7 +161,7 @@ private final class GradientWaveLabel: UIView {
     addSubview(fallbackLabel)
     addSubview(gradientHostView)
     gradientHostView.layer.addSublayer(gradientLayer)
-    gradientLayer.mask = maskLabel.layer
+    gradientHostView.mask = maskLabel
   }
 
   required init?(coder: NSCoder) {
@@ -181,8 +182,7 @@ private final class GradientWaveLabel: UIView {
     gradientHostView.frame = bounds
     let span = max(bounds.width, 1) * 2.2
     gradientLayer.frame = CGRect(x: -span, y: 0, width: span * 2, height: max(bounds.height, 1))
-    gradientLayer.mask?.frame = bounds
-    maskLabel.frame = bounds
+    maskLabel.frame = gradientHostView.bounds
     CATransaction.commit()
 
     updateAnimationState()
