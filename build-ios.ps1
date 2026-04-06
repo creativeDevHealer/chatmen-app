@@ -75,6 +75,67 @@ function Replace-LiteralInFile {
   }
 }
 
+function Replace-RegexInFile {
+  param(
+    [Parameter(Mandatory = $true)] [string]$Path,
+    [Parameter(Mandatory = $true)] [string]$Pattern,
+    [Parameter(Mandatory = $true)] [string]$Replacement
+  )
+
+  if (-not (Test-Path $Path)) {
+    return
+  }
+
+  $content = Get-Content $Path -Raw
+  $updated = [System.Text.RegularExpressions.Regex]::Replace(
+    $content,
+    $Pattern,
+    $Replacement,
+    [System.Text.RegularExpressions.RegexOptions]::Multiline
+  )
+
+  if ($updated -ne $content) {
+    Write-Utf8NoBom -Path $Path -Content $updated
+  }
+}
+
+function Read-DotEnvFile {
+  param(
+    [Parameter(Mandatory = $true)] [string]$Path
+  )
+
+  $result = @{}
+  if (-not (Test-Path $Path)) {
+    return $result
+  }
+
+  foreach ($rawLine in Get-Content $Path) {
+    $line = $rawLine.Trim()
+    if ([string]::IsNullOrWhiteSpace($line) -or $line.StartsWith('#')) {
+      continue
+    }
+
+    $separatorIndex = $line.IndexOf('=')
+    if ($separatorIndex -lt 1) {
+      continue
+    }
+
+    $name = $line.Substring(0, $separatorIndex).Trim()
+    $value = $line.Substring($separatorIndex + 1).Trim()
+
+    if (
+      ($value.StartsWith('"') -and $value.EndsWith('"')) -or
+      ($value.StartsWith("'") -and $value.EndsWith("'"))
+    ) {
+      $value = $value.Substring(1, $value.Length - 2)
+    }
+
+    $result[$name] = $value
+  }
+
+  return $result
+}
+
 function Invoke-EasCli {
   param(
     [Parameter(Mandatory = $true)] [string]$Arguments,
@@ -214,11 +275,43 @@ $newBuildNumber = $currentBuildNumber + 1
 Set-ObjectProperty -Object $iosConfig -Name "appleTeamId" -Value ([string]$ascConfig.teamId)
 Set-ObjectProperty -Object $iosConfig -Name "buildNumber" -Value $newBuildNumber.ToString()
 
+Replace-RegexInFile `
+  -Path (Join-Path $projectDir "ios\chatmen\Info.plist") `
+  -Pattern '(<key>CFBundleVersion</key>\s*<string>)([^<]+)(</string>)' `
+  -Replacement '${1}$(CURRENT_PROJECT_VERSION)${3}'
+
+Replace-RegexInFile `
+  -Path (Join-Path $projectDir "ios\ChatmenKeyboardExtension\Info.plist") `
+  -Pattern '(<key>CFBundleVersion</key>\s*<string>)([^<]+)(</string>)' `
+  -Replacement '${1}$(CURRENT_PROJECT_VERSION)${3}'
+
+Replace-RegexInFile `
+  -Path (Join-Path $projectDir "ios\chatmen.xcodeproj\project.pbxproj") `
+  -Pattern 'CURRENT_PROJECT_VERSION = [^;]+;' `
+  -Replacement ("CURRENT_PROJECT_VERSION = $newBuildNumber;")
+
 Write-Utf8NoBom -Path $appJsonPath -Content ($appJson | ConvertTo-Json -Depth 20)
 Write-Host "Updated app.json iOS buildNumber to $newBuildNumber"
+Write-Host "Updated native iOS build version to $newBuildNumber"
 
 $easJsonPath = Join-Path $projectDir "eas.json"
 $easJson = Get-Content $easJsonPath -Raw | ConvertFrom-Json
+$buildConfig = Ensure-ObjectProperty -Object $easJson -Name "build"
+$buildProduction = Ensure-ObjectProperty -Object $buildConfig -Name "production"
+$buildProductionEnv = Ensure-ObjectProperty -Object $buildProduction -Name "env"
+$dotEnvValues = Read-DotEnvFile -Path (Join-Path $projectDir ".env")
+
+foreach ($publicEnvKey in @(
+  "EXPO_PUBLIC_SUPABASE_URL",
+  "EXPO_PUBLIC_SUPABASE_KEY",
+  "EXPO_PUBLIC_GEMINI_API_KEY",
+  "EXPO_PUBLIC_GEMINI_MODEL"
+)) {
+  if ($dotEnvValues.ContainsKey($publicEnvKey) -and -not [string]::IsNullOrWhiteSpace([string]$dotEnvValues[$publicEnvKey])) {
+    Set-ObjectProperty -Object $buildProductionEnv -Name $publicEnvKey -Value ([string]$dotEnvValues[$publicEnvKey])
+  }
+}
+
 $submitConfig = Ensure-ObjectProperty -Object $easJson -Name "submit"
 $submitProduction = Ensure-ObjectProperty -Object $submitConfig -Name "production"
 $submitIos = Ensure-ObjectProperty -Object $submitProduction -Name "ios"
@@ -238,6 +331,7 @@ elseif ($submitIos.PSObject.Properties["ascAppId"] -and [string]::IsNullOrWhiteS
 
 Write-Utf8NoBom -Path $easJsonPath -Content ($easJson | ConvertTo-Json -Depth 20)
 Write-Host "Updated eas.json submit profile for iOS"
+Write-Host "Configured EAS build env keys: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, EXPO_PUBLIC_GEMINI_API_KEY, EXPO_PUBLIC_GEMINI_MODEL"
 
 $env:EXPO_ASC_API_KEY_PATH = $keyFilePath
 $env:EXPO_ASC_KEY_ID = [string]$ascConfig.keyId
