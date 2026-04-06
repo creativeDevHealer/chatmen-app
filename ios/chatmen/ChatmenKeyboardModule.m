@@ -2,12 +2,12 @@
 #import <React/RCTBridgeModule.h>
 #import <UIKit/UIKit.h>
 
-static NSString * const ChatmenKeyboardAppGroupIdentifier = @"group.com.anonymous.chatmen.shared";
+static NSString * const ChatmenKeyboardAppGroupIdentifier = @"group.com.dply.chatmen.shared";
 static NSString * const ChatmenKeyboardActivePersonaKey = @"keyboard.activePersona";
 static NSString * const ChatmenKeyboardGeminiApiKeyKey = @"keyboard.geminiApiKey";
 static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
 static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
-static NSString * const ChatmenKeyboardIdentifier = @"com.anonymous.chatmen.keyboard";
+static NSString * const ChatmenKeyboardIdentifier = @"com.dply.chatmen.keyboard";
 
 @interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
 @end

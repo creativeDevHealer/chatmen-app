@@ -4,7 +4,7 @@
 <dict>
   <key>com.apple.security.application-groups</key>
   <array>
-    <string>group.com.anonymous.chatmen.shared</string>
+    <string>group.com.dply.chatmen.shared</string>
   </array>
 </dict>
 </plist>

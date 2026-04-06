@@ -37,6 +37,8 @@ ios/**/*.xcuserstate
 *.key
 *.mobileprovision
 *.pem
+asc-key.json
+.eas-keys/
 
 # Logs
 npm-debug.log*

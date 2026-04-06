@@ -10,9 +10,9 @@ const project = xcode.project(projectPath);
 project.parseSync();
 
 const appTargetName = 'chatmen';
-const appBundleId = 'com.anonymous.chatmen';
+const appBundleId = 'com.dply.chatmen';
 const extensionTargetName = 'ChatmenKeyboardExtension';
-const extensionBundleId = 'com.anonymous.chatmen.keyboard';
+const extensionBundleId = 'com.dply.chatmen.keyboard';
 
 const rootGroupKey = project.getFirstProject().firstProject.mainGroup;
 const appGroupKey = findGroupUuid(project, appTargetName);

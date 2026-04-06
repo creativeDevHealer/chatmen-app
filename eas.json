@@ -1,0 +1,24 @@
+{
+    "cli":  {
+                "version":  "\u003e=18.0.0",
+                "appVersionSource":  "local"
+            },
+    "build":  {
+                  "production":  {
+                                     "ios":  {
+                                                 "image":  "latest"
+                                             }
+                                 }
+              },
+    "submit":  {
+                   "production":  {
+                                      "ios":  {
+                                                  "bundleIdentifier":  "com.dply.chatmen",
+                                                  "ascApiKeyPath":  ".eas-keys/AuthKey_6GK6SU4P9T.p8",
+                                                  "ascApiKeyIssuerId":  "48ac331a-acb0-4bf8-a81c-b71416819c69",
+                                                  "ascApiKeyId":  "6GK6SU4P9T",
+                                                  "ascAppId":  "6761711033"
+                                              }
+                                  }
+               }
+}
