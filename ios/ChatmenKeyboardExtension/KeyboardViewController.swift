@@ -314,7 +314,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let keyboardLanguageKey = "keyboard.language"
 
   private let rootStack = UIStackView()
-  private let backgroundBlurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialLight))
+  private let backgroundBlurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialDark))
   private let topBar = UIStackView()
   private let brandButton = UIButton(type: .custom)
   private let topBarCenterContainer = UIView()
@@ -424,8 +424,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func setupRootLayout() {
     backgroundBlurView.translatesAutoresizingMaskIntoConstraints = false
     backgroundBlurView.clipsToBounds = true
-    backgroundBlurView.alpha = 0.96
-    backgroundBlurView.contentView.backgroundColor = UIColor(white: 1, alpha: 0.03)
+    backgroundBlurView.alpha = 0.9
+    backgroundBlurView.contentView.backgroundColor = UIColor(white: 0, alpha: 0.12)
     view.addSubview(backgroundBlurView)
 
     rootStack.axis = .vertical
