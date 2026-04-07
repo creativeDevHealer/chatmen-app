@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAppShell } from '@/components/app-shell';
@@ -9,7 +9,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { MotionReplayProvider } from '@/components/ui/motion-context';
 import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
-import { Fonts, Palette } from '@/constants/theme';
+import { Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 type AppScreenProps = PropsWithChildren<{
@@ -21,9 +21,6 @@ export function AppScreen({ children, contentStyle, scroll = true }: AppScreenPr
   const { openMenu } = useAppShell();
   const isFocused = useIsFocused();
   const ui = useResponsiveMetrics();
-  const showYearlyBadge = ui.width >= 360;
-  const yearlyBadgeLabel =
-    ui.shortSide < 390 ? 'Save yearly' : ui.isCompact ? 'Yearly' : 'Save with Yearly';
   const styles = getStyles(ui.width, ui.scale, ui.vertical, ui.isCompact);
   const replayKey = useScreenReplayKey(isFocused);
 
@@ -41,15 +38,7 @@ export function AppScreen({ children, contentStyle, scroll = true }: AppScreenPr
           </Reveal>
 
           <View style={styles.headerRight}>
-            {showYearlyBadge ? (
-              <Reveal delay={90} duration={420} from="top">
-                <View style={styles.yearlyBadge}>
-                  <MaterialIcons name="sell" size={ui.scale(14)} color={Palette.gold} />
-                  <Text style={styles.yearlyText}>{yearlyBadgeLabel}</Text>
-                </View>
-              </Reveal>
-            ) : null}
-            <Reveal delay={120} duration={420} from="right">
+            <Reveal delay={90} duration={420} from="right">
               <ScalePressable
                 onPress={openMenu}
                 hitSlop={8}
@@ -96,10 +85,6 @@ function getStyles(
   vertical: (size: number, minFactor?: number, maxFactor?: number) => number,
   isCompact: boolean
 ) {
-  const availableWidth = width - scale(40);
-  const badgeMinWidth = scale(isCompact ? 112 : 154, 0.88, 1.04);
-  const badgeMaxWidth = Math.max(availableWidth * 0.56, scale(188, 0.9, 1.08));
-
   return StyleSheet.create({
     safeArea: {
       flex: 1,
@@ -128,28 +113,6 @@ function getStyles(
       gap: scale(isCompact ? 8 : 10),
       flexShrink: 0,
       minWidth: 0,
-    },
-    yearlyBadge: {
-      minWidth: badgeMinWidth,
-      maxWidth: badgeMaxWidth,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: scale(6),
-      paddingLeft: scale(isCompact ? 12 : 14),
-      paddingRight: scale(isCompact ? 14 : 18),
-      paddingVertical: vertical(10.5, 0.96, 1.04),
-      borderRadius: 999,
-      backgroundColor: Palette.goldSurface,
-      flexShrink: 0,
-    },
-    yearlyText: {
-      color: Palette.gold,
-      fontSize: scale(isCompact ? 10 : 11.8, 0.9, 1.04),
-      fontFamily: Fonts.display,
-      lineHeight: vertical(isCompact ? 13 : 15, 0.94, 1.04),
-      flexShrink: 1,
-      includeFontPadding: false,
-      paddingRight: scale(Platform.OS === 'android' ? 4 : 2),
     },
     menuButton: {
       width: scale(32),

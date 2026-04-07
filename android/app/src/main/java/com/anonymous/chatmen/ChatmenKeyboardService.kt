@@ -2,8 +2,6 @@ package com.anonymous.chatmen
 
 import android.Manifest
 import android.animation.ValueAnimator
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -33,7 +31,6 @@ import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.GestureDetectorCompat
 import java.io.ByteArrayOutputStream
@@ -49,6 +46,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     private const val KEYCODE_ALPHA = -1012
     private const val KEYCODE_SYMBOLS_ALT = -1013
     private const val KEYCODE_SYMBOLS_PRIMARY = -1014
+    private const val KEYCODE_LANGUAGE = -1015
     private const val KEYCODE_SPACER = -1099
     private const val MIN_SCREENSHOT_LOADING_MS = 650L
     private const val SCREENSHOT_RECENCY_WINDOW_MS = 60_000L
@@ -62,6 +60,20 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     SYMBOLS_PRIMARY,
     SYMBOLS_ALT,
     EMOJI,
+  }
+
+  private enum class KeyboardLanguage(
+    val prefsCode: String,
+    val displayLabel: String,
+  ) {
+    ENGLISH("en", "EN"),
+    HEBREW("he", "\u05E2\u05D1");
+
+    companion object {
+      fun fromPrefs(value: String?): KeyboardLanguage {
+        return entries.firstOrNull { it.prefsCode == value } ?: ENGLISH
+      }
+    }
   }
 
   private enum class EmojiCategory(val icon: String) {
@@ -110,6 +122,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private lateinit var emojiSwipeDetector: GestureDetectorCompat
   private var shifted = false
   private var keyboardMode = KeyboardMode.ALPHA
+  private var keyboardLanguage = KeyboardLanguage.ENGLISH
   private var emojiCategory = EmojiCategory.SMILEYS
   private var assistantMode = ScreenshotAssistantMode.REPHRASE
   private val mainHandler by lazy(LazyThreadSafetyMode.NONE) { Handler(Looper.getMainLooper()) }
@@ -167,6 +180,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         root.findViewById(R.id.loading_dot_2),
         root.findViewById(R.id.loading_dot_3),
       )
+    keyboardLanguage = readStoredKeyboardLanguage()
 
     root.findViewById<View>(R.id.brand_button).setOnClickListener {
       when {
@@ -252,6 +266,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         keyboardMode = KeyboardMode.EMOJI
         applyKeyboardLayout()
       }
+      KEYCODE_LANGUAGE -> {
+        toggleKeyboardLanguage()
+      }
       KEYCODE_ALPHA -> {
         keyboardMode = KeyboardMode.ALPHA
         shifted = false
@@ -311,6 +328,21 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private fun switchToPrimarySymbols() {
     keyboardMode = KeyboardMode.SYMBOLS_PRIMARY
     shifted = false
+    applyKeyboardLayout()
+  }
+
+  private fun toggleKeyboardLanguage() {
+    keyboardLanguage =
+      when (keyboardLanguage) {
+        KeyboardLanguage.ENGLISH -> KeyboardLanguage.HEBREW
+        KeyboardLanguage.HEBREW -> KeyboardLanguage.ENGLISH
+      }
+    ChatmenKeyboardPreferences.setKeyboardLanguage(this, keyboardLanguage.prefsCode)
+    keyboardMode = KeyboardMode.ALPHA
+    shifted = false
+    if (screenshotAssistantOverlay.visibility == View.VISIBLE) {
+      hideScreenshotAssistant(animated = true)
+    }
     applyKeyboardLayout()
   }
 
@@ -546,32 +578,6 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
             )
         },
       )
-
-      addView(
-        TextView(context).apply {
-          setText(R.string.chatmen_keyboard_copy)
-          gravity = Gravity.CENTER
-          background = ContextCompat.getDrawable(context, R.drawable.chatmen_keyboard_context_pill)
-          setPadding(dpInt(12f), dpInt(7f), dpInt(12f), dpInt(7f))
-          setTextColor(ContextCompat.getColor(context, R.color.chatmen_keyboard_text))
-          textSize = 12f
-          typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-          isEnabled = enabled
-          alpha = if (enabled) 1f else 0.74f
-          layoutParams =
-            LinearLayout.LayoutParams(
-              LinearLayout.LayoutParams.WRAP_CONTENT,
-              LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply {
-              marginStart = dpInt(10f)
-            }
-          setOnClickListener {
-            if (enabled) {
-              copySuggestedReply(text)
-            }
-          }
-        },
-      )
     }
   }
 
@@ -591,17 +597,6 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
           LinearLayout.LayoutParams.WRAP_CONTENT,
         )
     }
-  }
-
-  private fun copySuggestedReply(reply: String) {
-    val cleaned = reply.trim()
-    if (cleaned.isEmpty()) {
-      return
-    }
-
-    val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.chatmen_keyboard_name), cleaned))
-    Toast.makeText(this, getString(R.string.chatmen_keyboard_reply_copied), Toast.LENGTH_SHORT).show()
   }
 
   private fun hideScreenshotAssistant(
@@ -1093,6 +1088,18 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     return ChatmenKeyboardPreferences.getActivePersona(this)
   }
 
+  private fun readStoredKeyboardLanguage(): KeyboardLanguage {
+    return KeyboardLanguage.fromPrefs(ChatmenKeyboardPreferences.getKeyboardLanguage(this))
+  }
+
+  private fun currentAlphaModeLabel(): String {
+    return if (keyboardLanguage == KeyboardLanguage.HEBREW) {
+      KeyboardLanguage.HEBREW.displayLabel
+    } else {
+      "ABC"
+    }
+  }
+
   private fun readCurrentFieldText(): String? {
     return currentInputConnection
       ?.getExtractedText(ExtractedTextRequest(), 0)
@@ -1126,7 +1133,13 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     keyboardView.keyboard =
       createKeyboard(
         when (keyboardMode) {
-          KeyboardMode.ALPHA -> R.xml.chatmen_qwerty
+          KeyboardMode.ALPHA -> {
+            if (keyboardLanguage == KeyboardLanguage.HEBREW) {
+              R.xml.chatmen_qwerty_hebrew
+            } else {
+              R.xml.chatmen_qwerty
+            }
+          }
           KeyboardMode.SYMBOLS_PRIMARY -> R.xml.chatmen_symbols
           KeyboardMode.SYMBOLS_ALT -> R.xml.chatmen_symbols_alt
           KeyboardMode.EMOJI -> R.xml.chatmen_qwerty
@@ -1150,7 +1163,18 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     )
 
     normalizeKeyboardRows(keyboard, targetWidth, layoutResId)
+    applyDynamicKeyLabels(keyboard, layoutResId)
     return keyboard
+  }
+
+  private fun applyDynamicKeyLabels(
+    keyboard: Keyboard,
+    layoutResId: Int,
+  ) {
+    if (layoutResId == R.xml.chatmen_symbols || layoutResId == R.xml.chatmen_symbols_alt) {
+      keyboard.keys.firstOrNull { it.codes.firstOrNull() == KEYCODE_ALPHA }?.label = currentAlphaModeLabel()
+    }
+    keyboard.keys.firstOrNull { it.codes.firstOrNull() == KEYCODE_LANGUAGE }?.label = keyboardLanguage.displayLabel
   }
 
   private fun resolveKeyboardWidth(): Int {
@@ -1295,7 +1319,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private fun setupEmojiNav() {
     emojiNavRow.removeAllViews()
 
-    createEmojiNavButton("abc", true) {
+    createEmojiNavButton(currentAlphaModeLabel(), true) {
       keyboardMode = KeyboardMode.ALPHA
       applyKeyboardLayout()
     }
@@ -1546,6 +1570,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   ) {
     when (layoutResId) {
       R.xml.chatmen_qwerty -> if (normalizeQwertyRows(keyboard, targetWidth)) return
+      R.xml.chatmen_qwerty_hebrew -> if (normalizeHebrewRows(keyboard, targetWidth)) return
       R.xml.chatmen_symbols -> if (normalizePrimarySymbolsRows(keyboard, targetWidth)) return
       R.xml.chatmen_symbols_alt -> if (normalizeAltSymbolsRows(keyboard, targetWidth)) return
     }
@@ -1616,7 +1641,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 5) {
+    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 6) {
       return false
     }
 
@@ -1645,7 +1670,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.32f, 1f, 4.85f, 1f, 1.56f),
+      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
     )
     return true
   }
@@ -1676,7 +1701,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 5) {
+    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 6) {
       return false
     }
 
@@ -1705,7 +1730,65 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.32f, 1f, 4.85f, 1f, 1.56f),
+      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
+    )
+    return true
+  }
+
+  private fun normalizeHebrewRows(
+    keyboard: Keyboard,
+    targetWidth: Int,
+  ): Boolean {
+    val rows =
+      keyboard.keys
+        .groupBy { it.y }
+        .toSortedMap()
+        .values
+        .map { it.sortedBy { key -> key.x } }
+
+    if (rows.size < 4) {
+      return false
+    }
+
+    val availableWidth = targetWidth.coerceAtLeast(1)
+    val left = 0
+    val right = availableWidth
+    val gap = dpInt(4f)
+
+    val row1 = rows[0].filterNot(::isSpacerKey)
+    val row2 = rows[1].filterNot(::isSpacerKey)
+    val row3 = rows[2].filterNot(::isSpacerKey)
+    val row4 = rows[3].filterNot(::isSpacerKey)
+
+    if (row1.size != 10 || row2.size != 9 || row3.size != 10 || row4.size != 6) {
+      return false
+    }
+
+    layoutEqualRow(row1, left, right, gap)
+    val letterWidth = row1.firstOrNull()?.width ?: return false
+
+    layoutCenteredExplicitWidthRow(
+      row2,
+      left,
+      right,
+      gap,
+      List(row2.size) { letterWidth },
+    )
+
+    layoutWeightedRow(
+      row3,
+      left,
+      right,
+      gap,
+      listOf(1.38f) + List(8) { 1f } + listOf(1.38f),
+    )
+
+    layoutWeightedRow(
+      row4,
+      left,
+      right,
+      gap,
+      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
     )
     return true
   }
@@ -1735,7 +1818,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 10 || row3.size != 10 || row4.size != 5) {
+    if (row1.size != 10 || row2.size != 10 || row3.size != 10 || row4.size != 6) {
       return false
     }
 
@@ -1750,7 +1833,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.32f, 1f, 4.85f, 1f, 1.56f),
+      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
     )
     return true
   }

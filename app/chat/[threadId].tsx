@@ -52,7 +52,8 @@ export default function ChatThreadScreen() {
   const insets = useSafeAreaInsets();
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
-  const minInputHeight = ui.vertical(22, 0.9, 1.02);
+  const minInputHeight =
+    Platform.OS === 'ios' ? ui.vertical(28, 0.94, 1.04) : ui.vertical(22, 0.9, 1.02);
   const maxInputHeight = ui.vertical(104, 0.9, 1.04);
   const scrollRef = useRef<ScrollView | null>(null);
   const processedIntentThreadId = useRef<string | null>(null);
@@ -433,9 +434,12 @@ export default function ChatThreadScreen() {
                       value={draftText}
                       onChangeText={setDraftText}
                       onContentSizeChange={(event) => {
+                        const contentHeight =
+                          event.nativeEvent.contentSize.height +
+                          (Platform.OS === 'ios' ? ui.vertical(2, 0.9, 1.02) : 0);
                         const nextHeight = Math.min(
                           maxInputHeight,
-                          Math.max(minInputHeight, event.nativeEvent.contentSize.height)
+                          Math.max(minInputHeight, contentHeight)
                         );
 
                         if (Math.abs(nextHeight - inputHeight) > 1) {
@@ -757,21 +761,22 @@ function getStyles(
       borderWidth: 1,
       borderColor: Palette.line,
       flexDirection: 'row',
-      alignItems: 'flex-end',
+      alignItems: Platform.OS === 'ios' ? 'center' : 'flex-end',
       paddingLeft: scale(18),
       paddingRight: scale(6),
-      paddingTop: vertical(5, 0.9, 1.02),
-      paddingBottom: vertical(5, 0.9, 1.02),
+      paddingTop: Platform.OS === 'ios' ? vertical(2, 0.9, 1.02) : vertical(5, 0.9, 1.02),
+      paddingBottom: Platform.OS === 'ios' ? vertical(2, 0.9, 1.02) : vertical(5, 0.9, 1.02),
       gap: scale(8),
     },
     input: {
       flex: 1,
       color: Palette.text,
       fontSize: scale(17, 0.9, 1.02),
+      lineHeight: vertical(22, 0.94, 1.04),
       fontFamily: Fonts.sans,
       maxHeight: vertical(104, 0.9, 1.04),
-      paddingTop: Platform.OS === 'ios' ? 0 : vertical(7, 0.9, 1.02),
-      paddingBottom: Platform.OS === 'ios' ? 0 : vertical(7, 0.9, 1.02),
+      paddingTop: Platform.OS === 'ios' ? vertical(1, 0.9, 1.02) : vertical(7, 0.9, 1.02),
+      paddingBottom: Platform.OS === 'ios' ? vertical(1, 0.9, 1.02) : vertical(7, 0.9, 1.02),
       paddingVertical: 0,
       textAlignVertical: Platform.OS === 'android' ? 'top' : 'center',
       includeFontPadding: false,
@@ -782,7 +787,7 @@ function getStyles(
       borderRadius: scale(17, 0.92, 1.02),
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: vertical(1, 0.92, 1.02),
+      marginBottom: Platform.OS === 'ios' ? 0 : vertical(1, 0.92, 1.02),
     },
     sendButtonActive: {
       backgroundColor: Palette.accent,

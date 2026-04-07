@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Keyboard xmlns:android="http://schemas.android.com/apk/res/android"
   android:horizontalGap="3dp"
-  android:keyHeight="46dp"
+  android:keyHeight="50dp"
   android:keyWidth="9.55%p"
-  android:verticalGap="5dp">
+  android:verticalGap="6dp">
 
   <Row>
     <Key android:codes="49" android:keyLabel="1" />
@@ -45,10 +45,11 @@
   </Row>
 
   <Row>
-    <Key android:codes="-1012" android:keyLabel="ABC" android:keyWidth="13.6%p" />
-    <Key android:codes="-1011" android:keyLabel="&#x1F60A;" android:keyWidth="11.2%p" />
-    <Key android:codes="32" android:keyLabel="space" android:keyWidth="45.0%p" />
-    <Key android:codes="46" android:keyLabel="." android:keyWidth="8.8%p" />
-    <Key android:codes="-4" android:keyLabel="return" android:keyWidth="19.6%p" />
+    <Key android:codes="-1012" android:keyLabel="ABC" android:keyWidth="12.4%p" />
+    <Key android:codes="-1015" android:keyLabel="EN" android:keyWidth="10.2%p" />
+    <Key android:codes="-1011" android:keyLabel="&#x1F60A;" android:keyWidth="10.2%p" />
+    <Key android:codes="32" android:keyLabel="space" android:keyWidth="40.0%p" />
+    <Key android:codes="46" android:keyLabel="." android:keyWidth="8.2%p" />
+    <Key android:codes="-4" android:keyLabel="return" android:keyWidth="16.8%p" />
   </Row>
 </Keyboard>

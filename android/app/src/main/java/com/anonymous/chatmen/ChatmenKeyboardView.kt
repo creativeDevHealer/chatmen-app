@@ -22,6 +22,7 @@ class ChatmenKeyboardView(
     private const val KEYCODE_ALPHA = -1012
     private const val KEYCODE_SYMBOLS_ALT = -1013
     private const val KEYCODE_SYMBOLS_PRIMARY = -1014
+    private const val KEYCODE_LANGUAGE = -1015
     private const val KEYCODE_SPACER = -1099
   }
 
@@ -94,10 +95,16 @@ class ChatmenKeyboardView(
       val centerX = keyRect.centerX()
       val centerY = keyRect.centerY() - ((textPaint.ascent() + textPaint.descent()) / 2f)
 
-      if (primaryCode == Keyboard.KEYCODE_DONE) {
-        drawReturnIcon(canvas, keyRect)
-      } else if (label.isNotEmpty()) {
-        canvas.drawText(label, centerX, centerY, textPaint)
+      when (primaryCode) {
+        Keyboard.KEYCODE_SHIFT -> drawShiftIcon(canvas, keyRect)
+        Keyboard.KEYCODE_DELETE -> drawBackspaceIcon(canvas, keyRect)
+        Keyboard.KEYCODE_DONE -> drawReturnIcon(canvas, keyRect)
+        KEYCODE_EMOJI -> drawEmojiIcon(canvas, keyRect)
+        else -> {
+          if (label.isNotEmpty()) {
+            canvas.drawText(label, centerX, centerY, textPaint)
+          }
+        }
       }
     }
   }
@@ -118,17 +125,18 @@ class ChatmenKeyboardView(
   private fun resolveTextSize(label: String, primaryCode: Int): Float {
     return when {
       primaryCode == Keyboard.KEYCODE_SHIFT ||
-        primaryCode == Keyboard.KEYCODE_DELETE -> sp(18f)
-      primaryCode == Keyboard.KEYCODE_DONE -> if (label.length > 1) sp(11.5f) else sp(18f)
+        primaryCode == Keyboard.KEYCODE_DELETE -> sp(22f)
+      primaryCode == Keyboard.KEYCODE_DONE -> if (label.length > 1) sp(15f) else sp(22f)
       primaryCode == Keyboard.KEYCODE_MODE_CHANGE ||
+        primaryCode == KEYCODE_LANGUAGE ||
         primaryCode == KEYCODE_ALPHA ||
         primaryCode == KEYCODE_SYMBOLS_ALT ||
-        primaryCode == KEYCODE_SYMBOLS_PRIMARY -> sp(14f)
-      primaryCode == KEYCODE_EMOJI -> sp(16f)
-      primaryCode == 32 -> sp(13f)
-      label.length > 3 -> sp(11.5f)
-      label.length > 1 -> sp(14f)
-      else -> sp(16.5f)
+        primaryCode == KEYCODE_SYMBOLS_PRIMARY -> sp(19f)
+      primaryCode == KEYCODE_EMOJI -> sp(20f)
+      primaryCode == 32 -> sp(17f)
+      label.length > 3 -> sp(15f)
+      label.length > 1 -> sp(18f)
+      else -> sp(22.5f)
     }
   }
 
@@ -138,6 +146,7 @@ class ChatmenKeyboardView(
 
   private fun isBottomRowKey(primaryCode: Int): Boolean {
     return primaryCode == Keyboard.KEYCODE_MODE_CHANGE ||
+      primaryCode == KEYCODE_LANGUAGE ||
       primaryCode == KEYCODE_ALPHA ||
       primaryCode == KEYCODE_SYMBOLS_ALT ||
       primaryCode == KEYCODE_SYMBOLS_PRIMARY ||
@@ -148,7 +157,13 @@ class ChatmenKeyboardView(
   }
 
   private fun resolveLabel(key: Keyboard.Key, primaryCode: Int): String {
-    if (primaryCode == 32 || primaryCode == Keyboard.KEYCODE_DONE) {
+    if (
+      primaryCode == 32 ||
+      primaryCode == Keyboard.KEYCODE_DONE ||
+      primaryCode == Keyboard.KEYCODE_SHIFT ||
+      primaryCode == Keyboard.KEYCODE_DELETE ||
+      primaryCode == KEYCODE_EMOJI
+    ) {
       return ""
     }
 
@@ -163,23 +178,103 @@ class ChatmenKeyboardView(
 
   private fun drawReturnIcon(canvas: Canvas, rect: RectF) {
     val size = min(rect.width(), rect.height())
-    val strokeWidth = size * 0.085f
-    val topX = rect.centerX() + rect.width() * 0.16f
-    val topY = rect.centerY() - rect.height() * 0.18f
-    val midY = rect.centerY() + rect.height() * 0.12f
-    val leftX = rect.centerX() - rect.width() * 0.18f
-    val head = size * 0.16f
+    val strokeWidth = size * 0.095f
+    val rightX = rect.centerX() + rect.width() * 0.19f
+    val topY = rect.centerY() - rect.height() * 0.2f
+    val midY = rect.centerY() + rect.height() * 0.13f
+    val leftX = rect.centerX() - rect.width() * 0.17f
+    val head = size * 0.17f
 
     iconPaint.strokeWidth = strokeWidth
     iconPath.reset()
-    iconPath.moveTo(topX, topY)
-    iconPath.lineTo(topX, midY)
-    iconPath.lineTo(leftX, midY)
-    iconPath.moveTo(leftX, midY)
-    iconPath.lineTo(leftX + head, midY - head)
-    iconPath.moveTo(leftX, midY)
-    iconPath.lineTo(leftX + head, midY + head)
+    iconPath.moveTo(rightX, topY)
+    iconPath.lineTo(rightX, midY)
+    iconPath.lineTo(leftX + head * 0.55f, midY)
+    iconPath.moveTo(leftX + head * 0.55f, midY)
+    iconPath.lineTo(leftX + head * 1.4f, midY - head)
+    iconPath.moveTo(leftX + head * 0.55f, midY)
+    iconPath.lineTo(leftX + head * 1.4f, midY + head)
     canvas.drawPath(iconPath, iconPaint)
+  }
+
+  private fun drawShiftIcon(canvas: Canvas, rect: RectF) {
+    val size = min(rect.width(), rect.height())
+    val strokeWidth = size * 0.085f
+    val centerX = rect.centerX()
+    val arrowTop = rect.centerY() - rect.height() * 0.22f
+    val shoulderY = rect.centerY() - rect.height() * 0.01f
+    val stemBottom = rect.centerY() + rect.height() * 0.2f
+    val wing = size * 0.18f
+    val stemHalf = size * 0.07f
+
+    iconPaint.strokeWidth = strokeWidth
+    iconPath.reset()
+    iconPath.moveTo(centerX, arrowTop)
+    iconPath.lineTo(centerX - wing, shoulderY)
+    iconPath.lineTo(centerX - stemHalf, shoulderY)
+    iconPath.lineTo(centerX - stemHalf, stemBottom)
+    iconPath.lineTo(centerX + stemHalf, stemBottom)
+    iconPath.lineTo(centerX + stemHalf, shoulderY)
+    iconPath.lineTo(centerX + wing, shoulderY)
+    iconPath.close()
+    canvas.drawPath(iconPath, iconPaint)
+  }
+
+  private fun drawBackspaceIcon(canvas: Canvas, rect: RectF) {
+    val size = min(rect.width(), rect.height())
+    val strokeWidth = size * 0.08f
+    val leftX = rect.centerX() - rect.width() * 0.19f
+    val tipX = rect.centerX() - rect.width() * 0.32f
+    val rightX = rect.centerX() + rect.width() * 0.22f
+    val topY = rect.centerY() - rect.height() * 0.18f
+    val bottomY = rect.centerY() + rect.height() * 0.18f
+    val crossInset = size * 0.08f
+
+    iconPaint.strokeWidth = strokeWidth
+    iconPath.reset()
+    iconPath.moveTo(leftX, topY)
+    iconPath.lineTo(rightX, topY)
+    iconPath.lineTo(rightX, bottomY)
+    iconPath.lineTo(leftX, bottomY)
+    iconPath.lineTo(tipX, rect.centerY())
+    iconPath.close()
+    canvas.drawPath(iconPath, iconPaint)
+
+    iconPath.reset()
+    iconPath.moveTo(leftX + crossInset, topY + crossInset)
+    iconPath.lineTo(rightX - crossInset * 1.2f, bottomY - crossInset)
+    iconPath.moveTo(leftX + crossInset, bottomY - crossInset)
+    iconPath.lineTo(rightX - crossInset * 1.2f, topY + crossInset)
+    canvas.drawPath(iconPath, iconPaint)
+  }
+
+  private fun drawEmojiIcon(canvas: Canvas, rect: RectF) {
+    val size = min(rect.width(), rect.height())
+    val strokeWidth = size * 0.075f
+    val radius = size * 0.26f
+    val eyeRadius = size * 0.03f
+    val eyeOffsetX = size * 0.11f
+    val eyeOffsetY = size * 0.06f
+    val smileRect =
+      RectF(
+        rect.centerX() - radius * 0.62f,
+        rect.centerY() - radius * 0.12f,
+        rect.centerX() + radius * 0.62f,
+        rect.centerY() + radius * 0.56f,
+      )
+
+    iconPaint.strokeWidth = strokeWidth
+    canvas.drawCircle(rect.centerX(), rect.centerY(), radius, iconPaint)
+
+    val eyePaint =
+      Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = iconPaint.color
+        style = Paint.Style.FILL
+      }
+
+    canvas.drawCircle(rect.centerX() - eyeOffsetX, rect.centerY() - eyeOffsetY, eyeRadius, eyePaint)
+    canvas.drawCircle(rect.centerX() + eyeOffsetX, rect.centerY() - eyeOffsetY, eyeRadius, eyePaint)
+    canvas.drawArc(smileRect, 20f, 140f, false, iconPaint)
   }
 
   fun updateShiftState(nextShiftState: Boolean) {

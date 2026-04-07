@@ -9,7 +9,6 @@
   <string name="chatmen_keyboard_thinking">Analyzing the screenshot...</string>
   <string name="chatmen_keyboard_say_this_instead">Say this instead</string>
   <string name="chatmen_keyboard_tap_to_paste">Tap to paste</string>
-  <string name="chatmen_keyboard_copy">Copy</string>
   <string name="chatmen_keyboard_need_chat_screenshot">Need a chat screenshot</string>
   <string name="chatmen_keyboard_analysis_error_title">Analysis error</string>
   <string name="chatmen_keyboard_context">+ Context</string>
@@ -21,7 +20,6 @@
   <string name="chatmen_keyboard_context_hint_same_vibe">Type context in the text field, then tap Same Vibe</string>
   <string name="chatmen_keyboard_context_hint_add_question">Type context in the text field, then tap Add Question</string>
   <string name="chatmen_keyboard_context_hint_longer">Type context in the text field, then tap Longer</string>
-  <string name="chatmen_keyboard_reply_copied">Reply copied</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">dark</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>

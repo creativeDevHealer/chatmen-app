@@ -13,6 +13,29 @@ private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 8
 private let screenshotDetectedBannerText = "\u{2190} Screenshot detected. Tap to start!"
 
+private enum ChatmenKeyboardLanguage: String {
+  case english = "en"
+  case hebrew = "he"
+
+  var displayTitle: String {
+    switch self {
+    case .english:
+      return "EN"
+    case .hebrew:
+      return "\u{05E2}\u{05D1}"
+    }
+  }
+
+  var alphaModeTitle: String {
+    switch self {
+    case .english:
+      return "ABC"
+    case .hebrew:
+      return "\u{05E2}\u{05D1}"
+    }
+  }
+}
+
 private enum ChatmenKeyboardMode {
   case alpha
   case symbols
@@ -288,6 +311,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let geminiModelKey = "keyboard.geminiModel"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
+  private let keyboardLanguageKey = "keyboard.language"
 
   private let rootStack = UIStackView()
   private let topBar = UIStackView()
@@ -313,6 +337,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let emojiNavRow = WeightedRowView()
 
   private var keyboardMode: ChatmenKeyboardMode = .alpha
+  private var keyboardLanguage: ChatmenKeyboardLanguage = .english
   private var shifted = false
   private var emojiCategory: ChatmenEmojiCategory = .smileys
   private var recentEmojis: [String] = []
@@ -492,7 +517,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     [rowOne, rowTwo, rowThree, rowFour].forEach { row in
       row.translatesAutoresizingMaskIntoConstraints = false
-      row.heightAnchor.constraint(equalToConstant: 46).isActive = true
+      row.heightAnchor.constraint(equalToConstant: 50).isActive = true
       keyboardContainer.addArrangedSubview(row)
     }
 
@@ -628,6 +653,12 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func refreshSharedState() {
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
     activePersonaLabel = defaults?.string(forKey: activePersonaKey)
+    if let storedLanguage = defaults?.string(forKey: keyboardLanguageKey),
+      let parsedLanguage = ChatmenKeyboardLanguage(rawValue: storedLanguage) {
+      keyboardLanguage = parsedLanguage
+    } else {
+      keyboardLanguage = .english
+    }
     updateTopLabel()
   }
 
@@ -831,22 +862,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     label.textColor = .white
     label.font = .systemFont(ofSize: 16, weight: .medium)
     label.numberOfLines = 0
-    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-    let copyButton = UIButton(type: .system)
-    copyButton.setTitle("Copy", for: .normal)
-    copyButton.setTitleColor(.white, for: .normal)
-    copyButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-    copyButton.backgroundColor = UIColor(red: 0.24, green: 0.23, blue: 0.26, alpha: 1)
-    copyButton.layer.cornerRadius = 14
-    copyButton.contentEdgeInsets = UIEdgeInsets(top: 7, left: 12, bottom: 7, right: 12)
-    copyButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-    copyButton.addAction(UIAction { [weak self] _ in
-      self?.copySuggestionToPasteboard(text)
-    }, for: .touchUpInside)
 
     contentRow.addArrangedSubview(label)
-    contentRow.addArrangedSubview(copyButton)
     card.addSubview(contentRow)
 
     NSLayoutConstraint.activate([
@@ -874,12 +891,6 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     assistantHeaderText = nil
     assistantState = .hidden
     renderAssistant()
-  }
-
-  private func copySuggestionToPasteboard(_ text: String) {
-    let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !cleaned.isEmpty else { return }
-    UIPasteboard.general.string = cleaned
   }
 
   private func makeLoadingBrandView() -> UIView {
@@ -930,24 +941,54 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func renderAlphaKeyboard() {
+    if keyboardLanguage == .hebrew {
+      renderHebrewAlphaKeyboard()
+    } else {
+      rowOne.contentInsets = .zero
+      rowOne.setItems(makeLetterRow(["q","w","e","r","t","y","u","i","o","p"]))
+      rowTwo.contentInsets = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
+      rowTwo.setItems(makeLetterRow(["a","s","d","f","g","h","j","k","l"]))
+      rowThree.contentInsets = .zero
+      rowThree.setItems([
+        .init(view: makeKeyButton(symbol: shifted ? "shift.fill" : "shift", action: #selector(handleShiftTap)), weight: 1.15),
+        .init(view: makeTextKey("z"), weight: 1),
+        .init(view: makeTextKey("x"), weight: 1),
+        .init(view: makeTextKey("c"), weight: 1),
+        .init(view: makeTextKey("v"), weight: 1),
+        .init(view: makeTextKey("b"), weight: 1),
+        .init(view: makeTextKey("n"), weight: 1),
+        .init(view: makeTextKey("m"), weight: 1),
+        .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
+      ])
+    }
+    rowFour.contentInsets = .zero
+    rowFour.setItems(bottomRowItems(modeLabel: "123", modeSelector: #selector(handleSymbolsTap)))
+  }
+
+  private func renderHebrewAlphaKeyboard() {
     rowOne.contentInsets = .zero
-    rowOne.setItems(makeLetterRow(["q","w","e","r","t","y","u","i","o","p"]))
-    rowTwo.contentInsets = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
-    rowTwo.setItems(makeLetterRow(["a","s","d","f","g","h","j","k","l"]))
+    rowOne.setItems(makeLetterRow([
+      "\u{05E7}", "\u{05E8}", "\u{05D0}", "\u{05D8}", "\u{05D5}",
+      "\u{05DF}", "\u{05DD}", "\u{05E4}", "\u{05E9}", "\u{05D3}",
+    ]))
+    rowTwo.contentInsets = UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 18)
+    rowTwo.setItems(makeLetterRow([
+      "\u{05D2}", "\u{05DB}", "\u{05E2}", "\u{05D9}", "\u{05D7}",
+      "\u{05DC}", "\u{05DA}", "\u{05E3}", "\u{05D6}",
+    ]))
     rowThree.contentInsets = .zero
     rowThree.setItems([
       .init(view: makeKeyButton(symbol: shifted ? "shift.fill" : "shift", action: #selector(handleShiftTap)), weight: 1.15),
-      .init(view: makeTextKey("z"), weight: 1),
-      .init(view: makeTextKey("x"), weight: 1),
-      .init(view: makeTextKey("c"), weight: 1),
-      .init(view: makeTextKey("v"), weight: 1),
-      .init(view: makeTextKey("b"), weight: 1),
-      .init(view: makeTextKey("n"), weight: 1),
-      .init(view: makeTextKey("m"), weight: 1),
+      .init(view: makeTextKey("\u{05E1}"), weight: 1),
+      .init(view: makeTextKey("\u{05D1}"), weight: 1),
+      .init(view: makeTextKey("\u{05D4}"), weight: 1),
+      .init(view: makeTextKey("\u{05E0}"), weight: 1),
+      .init(view: makeTextKey("\u{05DE}"), weight: 1),
+      .init(view: makeTextKey("\u{05E6}"), weight: 1),
+      .init(view: makeTextKey("\u{05EA}"), weight: 1),
+      .init(view: makeTextKey("\u{05E5}"), weight: 1),
       .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
     ])
-    rowFour.contentInsets = .zero
-    rowFour.setItems(bottomRowItems(modeLabel: "123", modeSelector: #selector(handleSymbolsTap)))
   }
 
   private func renderSymbolKeyboard() {
@@ -968,7 +1009,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
     ])
     rowFour.contentInsets = .zero
-    rowFour.setItems(bottomRowItems(modeLabel: "ABC", modeSelector: #selector(handleAlphaTap)))
+    rowFour.setItems(bottomRowItems(modeLabel: keyboardLanguage.alphaModeTitle, modeSelector: #selector(handleAlphaTap)))
   }
 
   private func renderAltSymbolKeyboard() {
@@ -989,7 +1030,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
     ])
     rowFour.contentInsets = .zero
-    rowFour.setItems(bottomRowItems(modeLabel: "abc", modeSelector: #selector(handleAlphaTap)))
+    rowFour.setItems(bottomRowItems(modeLabel: keyboardLanguage.alphaModeTitle, modeSelector: #selector(handleAlphaTap)))
   }
 
   private func renderEmojiGrid(animated: Bool) {
@@ -1032,7 +1073,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func makeEmojiNavItems() -> [WeightedRowView.Item] {
     var items: [WeightedRowView.Item] = [
-      .init(view: makeModeButton("ABC", action: #selector(handleAlphaTap)), weight: 1.2),
+      .init(view: makeModeButton(keyboardLanguage.alphaModeTitle, action: #selector(handleAlphaTap)), weight: 1.2),
     ]
 
     items.append(
@@ -1068,11 +1109,12 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     }
 
     items.append(contentsOf: [
-      .init(view: makeModeButton(modeLabel, action: modeSelector), weight: 1.1),
-      .init(view: makeKeyButton(symbol: "face.smiling", action: #selector(handleEmojiTap)), weight: 1),
-      .init(view: makeSpaceKey(), weight: 3.2),
-      .init(view: makeLiteralKey("."), weight: 1),
-      .init(view: makeReturnKey(), weight: 1.35),
+      .init(view: makeModeButton(modeLabel, action: modeSelector), weight: 1.05),
+      .init(view: makeLanguageToggleKey(), weight: 0.92),
+      .init(view: makeKeyButton(symbol: "face.smiling", action: #selector(handleEmojiTap)), weight: 0.92),
+      .init(view: makeSpaceKey(), weight: 2.95),
+      .init(view: makeLiteralKey("."), weight: 0.88),
+      .init(view: makeReturnKey(), weight: 1.28),
     ])
 
     return items
@@ -1093,6 +1135,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let title = shifted ? lower.uppercased() : lower
     let button = baseKeyButton()
     button.setTitle(title, for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 22.5, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
       self?.insertText(self?.shifted == true ? lower.uppercased() : lower)
       if self?.shifted == true {
@@ -1106,6 +1149,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func makeLiteralKey(_ value: String) -> UIButton {
     let button = baseKeyButton()
     button.setTitle(value, for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 22.5, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
       self?.insertText(value)
     }, for: .touchUpInside)
@@ -1115,9 +1159,18 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func makeModeButton(_ title: String, action: Selector? = nil) -> UIButton {
     let button = baseKeyButton()
     button.setTitle(title, for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 19, weight: .semibold)
     if let action {
       button.addTarget(self, action: action, for: .touchUpInside)
     }
+    return button
+  }
+
+  private func makeLanguageToggleKey() -> UIButton {
+    let button = baseKeyButton()
+    button.setTitle(keyboardLanguage.displayTitle, for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 18, weight: .semibold)
+    button.addTarget(self, action: #selector(handleLanguageTap), for: .touchUpInside)
     return button
   }
 
@@ -1125,6 +1178,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let button = baseKeyButton()
     button.setTitle("space", for: .normal)
     button.setTitleColor(UIColor(white: 0.86, alpha: 1), for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
       self?.insertText(" ")
     }, for: .touchUpInside)
@@ -1134,6 +1188,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func makeReturnKey() -> UIButton {
     let button = baseKeyButton()
     button.setTitle("return", for: .normal)
+    button.titleLabel?.font = .systemFont(ofSize: 19, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
       self?.textDocumentProxy.insertText("\n")
     }, for: .touchUpInside)
@@ -1182,7 +1237,9 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     button.backgroundColor = UIColor(red: 0.35, green: 0.35, blue: 0.37, alpha: 1)
     button.layer.cornerRadius = 7
     button.setTitleColor(.white, for: .normal)
-    button.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+    button.titleLabel?.font = .systemFont(ofSize: 22, weight: .semibold)
+    button.titleLabel?.adjustsFontSizeToFitWidth = true
+    button.titleLabel?.minimumScaleFactor = 0.8
     return button
   }
 
@@ -1226,6 +1283,20 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   @objc
   private func handleEmojiTap() {
     keyboardMode = .emoji
+    renderKeyboard()
+  }
+
+  @objc
+  private func handleLanguageTap() {
+    keyboardLanguage = keyboardLanguage == .english ? .hebrew : .english
+    sharedDefaults?.set(keyboardLanguage.rawValue, forKey: keyboardLanguageKey)
+    keyboardMode = .alpha
+    shifted = false
+    if assistantState != .hidden {
+      assistantState = .hidden
+      assistantHeaderText = nil
+      renderAssistant()
+    }
     renderKeyboard()
   }
 
