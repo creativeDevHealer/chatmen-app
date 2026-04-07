@@ -314,7 +314,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let keyboardLanguageKey = "keyboard.language"
 
   private let rootStack = UIStackView()
-  private let backgroundBlurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+  private let backgroundBlurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterialLight))
   private let topBar = UIStackView()
   private let brandButton = UIButton(type: .custom)
   private let topBarCenterContainer = UIView()
@@ -379,8 +379,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    view.backgroundColor = .clear
-    view.isOpaque = false
+    refreshKeyboardBackdropAppearance()
     setupRootLayout()
     setupTopBar()
     setupAssistantViews()
@@ -399,8 +398,14 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    refreshKeyboardBackdropAppearance()
     startScreenshotRefreshTimerIfNeeded()
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    refreshKeyboardBackdropAppearance()
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
@@ -419,6 +424,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func setupRootLayout() {
     backgroundBlurView.translatesAutoresizingMaskIntoConstraints = false
     backgroundBlurView.clipsToBounds = true
+    backgroundBlurView.alpha = 0.96
+    backgroundBlurView.contentView.backgroundColor = UIColor(white: 1, alpha: 0.03)
     view.addSubview(backgroundBlurView)
 
     rootStack.axis = .vertical
@@ -1007,6 +1014,15 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       .init(view: makeTextKey("\u{05E5}"), weight: 1),
       .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
     ])
+  }
+
+  private func refreshKeyboardBackdropAppearance() {
+    view.backgroundColor = .clear
+    view.isOpaque = false
+    inputView?.backgroundColor = .clear
+    inputView?.isOpaque = false
+    view.superview?.backgroundColor = .clear
+    view.superview?.isOpaque = false
   }
 
   private func renderSymbolKeyboard() {
