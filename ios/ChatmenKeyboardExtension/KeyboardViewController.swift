@@ -314,6 +314,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let keyboardLanguageKey = "keyboard.language"
 
   private let rootStack = UIStackView()
+  private let backgroundBlurView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
   private let topBar = UIStackView()
   private let brandButton = UIButton(type: .custom)
   private let topBarCenterContainer = UIView()
@@ -378,7 +379,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   override func viewDidLoad() {
     super.viewDidLoad()
 
-    view.backgroundColor = .black
+    view.backgroundColor = .clear
+    view.isOpaque = false
     setupRootLayout()
     setupTopBar()
     setupAssistantViews()
@@ -415,12 +417,21 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func setupRootLayout() {
+    backgroundBlurView.translatesAutoresizingMaskIntoConstraints = false
+    backgroundBlurView.clipsToBounds = true
+    view.addSubview(backgroundBlurView)
+
     rootStack.axis = .vertical
     rootStack.spacing = 8
+    rootStack.backgroundColor = .clear
     rootStack.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(rootStack)
 
     NSLayoutConstraint.activate([
+      backgroundBlurView.topAnchor.constraint(equalTo: view.topAnchor),
+      backgroundBlurView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      backgroundBlurView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      backgroundBlurView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
       rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
       rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
@@ -482,9 +493,11 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func setupAssistantViews() {
+    assistantContainer.backgroundColor = .clear
     assistantContainer.isHidden = true
 
     assistantScrollView.showsVerticalScrollIndicator = false
+    assistantScrollView.backgroundColor = .clear
     assistantScrollView.translatesAutoresizingMaskIntoConstraints = false
 
     assistantStack.axis = .vertical
@@ -514,8 +527,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func setupKeyboardRows() {
     keyboardContainer.axis = .vertical
     keyboardContainer.spacing = 6
+    keyboardContainer.backgroundColor = .clear
 
     [rowOne, rowTwo, rowThree, rowFour].forEach { row in
+      row.backgroundColor = .clear
       row.translatesAutoresizingMaskIntoConstraints = false
       row.heightAnchor.constraint(equalToConstant: 50).isActive = true
       keyboardContainer.addArrangedSubview(row)
@@ -528,13 +543,16 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     emojiContainer.axis = .vertical
     emojiContainer.spacing = 8
     emojiContainer.isHidden = true
+    emojiContainer.backgroundColor = .clear
 
     emojiScrollView.showsVerticalScrollIndicator = false
+    emojiScrollView.backgroundColor = .clear
     emojiScrollView.translatesAutoresizingMaskIntoConstraints = false
     emojiScrollView.heightAnchor.constraint(equalToConstant: 224).isActive = true
 
     emojiContent.axis = .vertical
     emojiContent.spacing = 6
+    emojiContent.backgroundColor = .clear
     emojiContent.translatesAutoresizingMaskIntoConstraints = false
 
     emojiScrollView.addSubview(emojiContent)
