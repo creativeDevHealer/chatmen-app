@@ -35,12 +35,43 @@ const fallbackStatus: ChatmenKeyboardStatus = {
   supported: false,
 };
 
+const IOS_KEYBOARD_SETUP_CONFIRMED_KEY = '@chatmen/ios-keyboard-setup-confirmed';
+const IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY = '@chatmen/ios-keyboard-settings-opened-at';
+const IOS_KEYBOARD_SETTINGS_PROMOTION_WINDOW_MS = 10 * 60 * 1000;
+
 export async function getChatmenKeyboardStatus(): Promise<ChatmenKeyboardStatus> {
   if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule) {
     return fallbackStatus;
   }
 
   const status = await nativeModule.getStatus();
+
+  if (Platform.OS === 'ios') {
+    const now = Date.now();
+    const settingsOpenedAt = readNumberFromLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY);
+    const hasRecentSettingsRoundTrip =
+      settingsOpenedAt > 0 && now - settingsOpenedAt <= IOS_KEYBOARD_SETTINGS_PROMOTION_WINDOW_MS;
+    const hasConfirmedSetup =
+      readBooleanFromLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY) ||
+      hasRecentSettingsRoundTrip ||
+      (Boolean(status.enabled) && Boolean(status.fullAccess));
+
+    if (hasConfirmedSetup) {
+      writeBooleanToLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY, true);
+    }
+
+    if (Boolean(status.enabled) && Boolean(status.fullAccess)) {
+      writeNumberToLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY, 0);
+    }
+
+    return {
+      active: Boolean(status.active),
+      enabled: Boolean(status.enabled) || hasConfirmedSetup,
+      fullAccess: Boolean(status.fullAccess) || hasConfirmedSetup,
+      id: status.id ?? null,
+      supported: true,
+    };
+  }
 
   return {
     active: Boolean(status.active),
@@ -54,6 +85,10 @@ export async function getChatmenKeyboardStatus(): Promise<ChatmenKeyboardStatus>
 export async function openChatmenKeyboardSettings(): Promise<void> {
   if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule) {
     return;
+  }
+
+  if (Platform.OS === 'ios') {
+    writeNumberToLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY, Date.now());
   }
 
   await nativeModule.openInputMethodSettings();
@@ -86,4 +121,42 @@ export async function syncChatmenKeyboardRuntimeConfig(
   }
 
   await nativeModule.setRuntimeConfig(apiKey, model);
+}
+
+function readBooleanFromLocalStorage(key: string) {
+  try {
+    return globalThis.localStorage?.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeBooleanToLocalStorage(key: string, value: boolean) {
+  try {
+    globalThis.localStorage?.setItem(key, value ? '1' : '0');
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function readNumberFromLocalStorage(key: string) {
+  try {
+    const rawValue = globalThis.localStorage?.getItem(key);
+    if (!rawValue) {
+      return 0;
+    }
+
+    const parsed = Number(rawValue);
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeNumberToLocalStorage(key: string, value: number) {
+  try {
+    globalThis.localStorage?.setItem(key, String(value));
+  } catch {
+    // Ignore storage failures.
+  }
 }
