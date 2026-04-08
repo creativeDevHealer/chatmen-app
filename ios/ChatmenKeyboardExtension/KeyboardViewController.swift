@@ -765,9 +765,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let hasRecentScreenshotAsset = latestScreenshotCandidate.map {
       Date().timeIntervalSince($0.createdAt) <= screenshotRecencyWindow
     } ?? false
-    let hasFreshDetectedScreenshot = hasRecentDetectionSignal || hasRecentScreenshotAsset
+    let hasFreshDetectedScreenshot =
+      hasPendingDetectedScreenshot || hasRecentDetectionSignal || hasRecentScreenshotAsset
 
-    guard hasPendingDetectedScreenshot, hasFreshDetectedScreenshot else {
+    guard hasFreshDetectedScreenshot else {
       return false
     }
 
