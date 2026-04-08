@@ -399,6 +399,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    refreshSharedState()
+    markKeyboardAsUsed()
     refreshKeyboardBackdropAppearance()
     startScreenshotRefreshTimerIfNeeded()
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
@@ -799,6 +801,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
     defaults?.set(Date().timeIntervalSince1970, forKey: lastUsedAtKey)
     defaults?.set(hasFullAccess, forKey: hasFullAccessKey)
+    defaults?.synchronize()
   }
 
   private func renderAssistant() {
@@ -1231,8 +1234,9 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func makeReturnKey() -> UIButton {
     let button = baseKeyButton()
+    let symbolName = keyboardLanguage == .hebrew ? "arrow.turn.down.right" : "arrow.turn.down.left"
     let image = UIImage(
-      systemName: "arrow.turn.down.right",
+      systemName: symbolName,
       withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
     )
     button.setImage(image, for: .normal)
@@ -1244,7 +1248,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func makeBackspaceKey() -> UIButton {
-    return makeKeyButton(symbol: "delete.right", action: #selector(handleBackspaceTap))
+    let symbolName = keyboardLanguage == .hebrew ? "delete.right" : "delete.left"
+    return makeKeyButton(symbol: symbolName, action: #selector(handleBackspaceTap))
   }
 
   private func makeNextKeyboardButton() -> UIButton {

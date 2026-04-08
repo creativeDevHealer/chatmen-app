@@ -323,7 +323,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
     shifted = !shifted
     keyboardView.updateShiftState(shifted)
-    keyboardView.updateDirectionalLanguage(true)
+    keyboardView.updateDirectionalLanguage(keyboardLanguage == KeyboardLanguage.HEBREW)
   }
 
   private fun switchToPrimarySymbols() {
@@ -1148,6 +1148,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         keyboardWidth,
       )
     keyboardView.updateShiftState(shifted)
+    keyboardView.updateDirectionalLanguage(keyboardLanguage == KeyboardLanguage.HEBREW)
   }
 
   private fun createKeyboard(
