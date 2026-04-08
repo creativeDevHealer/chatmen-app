@@ -305,7 +305,11 @@ foreach ($publicEnvKey in @(
   "EXPO_PUBLIC_SUPABASE_URL",
   "EXPO_PUBLIC_SUPABASE_KEY",
   "EXPO_PUBLIC_GEMINI_API_KEY",
-  "EXPO_PUBLIC_GEMINI_MODEL"
+  "EXPO_PUBLIC_GEMINI_MODEL",
+  "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY",
+  "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY",
+  "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID",
+  "EXPO_PUBLIC_REVENUECAT_OFFERING_ID"
 )) {
   if ($dotEnvValues.ContainsKey($publicEnvKey) -and -not [string]::IsNullOrWhiteSpace([string]$dotEnvValues[$publicEnvKey])) {
     Set-ObjectProperty -Object $buildProductionEnv -Name $publicEnvKey -Value ([string]$dotEnvValues[$publicEnvKey])

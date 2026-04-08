@@ -191,10 +191,13 @@ export default function SubscribeScreen() {
       ) : null}
 
       <ScalePressable
-        disabled={!selectedPackage || isPurchasing}
+        disabled={!selectedPackage || isPurchasing || !!configurationError}
         onPress={handleSubscribe}
         scaleTo={0.985}
-        style={[styles.primaryButton, (!selectedPackage || isPurchasing) && styles.buttonDisabled]}>
+        style={[
+          styles.primaryButton,
+          (!selectedPackage || isPurchasing || configurationError) && styles.buttonDisabled,
+        ]}>
         {isPurchasing ? (
           <ActivityIndicator color={Palette.text} size="small" />
         ) : (
@@ -203,10 +206,10 @@ export default function SubscribeScreen() {
       </ScalePressable>
 
       <ScalePressable
-        disabled={isRestoring}
+        disabled={isRestoring || !!configurationError}
         onPress={handleRestore}
         scaleTo={0.985}
-        style={[styles.secondaryButton, isRestoring && styles.buttonDisabled]}>
+        style={[styles.secondaryButton, (isRestoring || configurationError) && styles.buttonDisabled]}>
         {isRestoring ? (
           <ActivityIndicator color={Palette.text} size="small" />
         ) : (

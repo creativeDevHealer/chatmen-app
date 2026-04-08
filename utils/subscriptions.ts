@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import Purchases, {
   CustomerInfo,
   LOG_LEVEL,
@@ -33,6 +33,14 @@ let hasConfiguredRevenueCat = false;
 let configuredRevenueCatUserId: string | null = null;
 let hasAppliedRevenueCatLogLevel = false;
 
+function hasRevenueCatNativeModule() {
+  if (!isNativeSubscriptionPlatform()) {
+    return false;
+  }
+
+  return Boolean(NativeModules.RNPurchases);
+}
+
 export function isNativeSubscriptionPlatform() {
   return Platform.OS === 'ios' || Platform.OS === 'android';
 }
@@ -50,6 +58,14 @@ export function getRevenueCatConfigurationError() {
     return 'Missing RevenueCat API key. Add the iOS and Android public SDK keys to your env.';
   }
 
+  if (!hasRevenueCatNativeModule()) {
+    if (Platform.OS === 'ios') {
+      return 'RevenueCat is not included in this iOS build. Reinstall pods on your Mac with `npx pod-install`, then rebuild the iOS app. Expo Go will not work for purchases.';
+    }
+
+    return 'RevenueCat is not included in this Android build. Rebuild the native app after installing react-native-purchases.';
+  }
+
   return null;
 }
 
@@ -63,7 +79,7 @@ export async function ensureRevenueCatConfigured(
 
   const apiKey = getRevenueCatApiKey();
 
-  if (!apiKey) {
+  if (!apiKey || !hasRevenueCatNativeModule()) {
     return false;
   }
 
