@@ -310,6 +310,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let geminiApiKeyKey = "keyboard.geminiApiKey"
   private let geminiModelKey = "keyboard.geminiModel"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
+  private let hasFullAccessKey = "keyboard.hasFullAccess"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
   private let keyboardLanguageKey = "keyboard.language"
 
@@ -797,6 +798,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func markKeyboardAsUsed() {
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
     defaults?.set(Date().timeIntervalSince1970, forKey: lastUsedAtKey)
+    defaults?.set(hasFullAccess, forKey: hasFullAccessKey)
   }
 
   private func renderAssistant() {
@@ -985,7 +987,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
         .init(view: makeTextKey("b"), weight: 1),
         .init(view: makeTextKey("n"), weight: 1),
         .init(view: makeTextKey("m"), weight: 1),
-        .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
+        .init(view: makeBackspaceKey(), weight: 1.15),
       ])
     }
     rowFour.contentInsets = .zero
@@ -994,28 +996,34 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func renderHebrewAlphaKeyboard() {
     rowOne.contentInsets = .zero
-    rowOne.setItems(makeLetterRow([
-      "\u{05E7}", "\u{05E8}", "\u{05D0}", "\u{05D8}", "\u{05D5}",
-      "\u{05DF}", "\u{05DD}", "\u{05E4}", "\u{05E9}", "\u{05D3}",
-    ]))
-    rowTwo.contentInsets = UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 18)
-    rowTwo.setItems(makeLetterRow([
-      "\u{05D2}", "\u{05DB}", "\u{05E2}", "\u{05D9}", "\u{05D7}",
-      "\u{05DC}", "\u{05DA}", "\u{05E3}", "\u{05D6}",
-    ]))
-    rowThree.contentInsets = .zero
-    rowThree.setItems([
-      .init(view: makeKeyButton(symbol: shifted ? "shift.fill" : "shift", action: #selector(handleShiftTap)), weight: 1.15),
-      .init(view: makeTextKey("\u{05E1}"), weight: 1),
-      .init(view: makeTextKey("\u{05D1}"), weight: 1),
-      .init(view: makeTextKey("\u{05D4}"), weight: 1),
-      .init(view: makeTextKey("\u{05E0}"), weight: 1),
-      .init(view: makeTextKey("\u{05DE}"), weight: 1),
-      .init(view: makeTextKey("\u{05E6}"), weight: 1),
-      .init(view: makeTextKey("\u{05EA}"), weight: 1),
-      .init(view: makeTextKey("\u{05E5}"), weight: 1),
-      .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
+    rowOne.setItems([
+      .init(view: makeTextKey("\u{05E7}"), weight: 1),
+      .init(view: makeTextKey("\u{05E8}"), weight: 1),
+      .init(view: makeTextKey("\u{05D0}"), weight: 1),
+      .init(view: makeTextKey("\u{05D8}"), weight: 1),
+      .init(view: makeTextKey("\u{05D5}"), weight: 1),
+      .init(view: makeTextKey("\u{05DF}"), weight: 1),
+      .init(view: makeTextKey("\u{05DD}"), weight: 1),
+      .init(view: makeTextKey("\u{05E4}"), weight: 1),
+      .init(view: makeBackspaceKey(), weight: 1.15),
     ])
+    rowTwo.contentInsets = .zero
+    rowTwo.setItems(makeLetterRow([
+      "\u{05E9}", "\u{05D3}", "\u{05D2}", "\u{05DB}", "\u{05E2}",
+      "\u{05D9}", "\u{05D7}", "\u{05DC}", "\u{05DA}", "\u{05E3}",
+    ]))
+    rowThree.contentInsets = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
+    rowThree.setItems(makeLetterRow([
+      "\u{05D6}",
+      "\u{05E1}",
+      "\u{05D1}",
+      "\u{05D4}",
+      "\u{05E0}",
+      "\u{05DE}",
+      "\u{05E6}",
+      "\u{05EA}",
+      "\u{05E5}",
+    ]))
   }
 
   private func refreshKeyboardBackdropAppearance() {
@@ -1042,7 +1050,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       .init(view: makeLiteralKey(";"), weight: 1),
       .init(view: makeLiteralKey("!"), weight: 1),
       .init(view: makeLiteralKey("?"), weight: 1),
-      .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
+      .init(view: makeBackspaceKey(), weight: 1.15),
     ])
     rowFour.contentInsets = .zero
     rowFour.setItems(bottomRowItems(modeLabel: keyboardLanguage.alphaModeTitle, modeSelector: #selector(handleAlphaTap)))
@@ -1063,7 +1071,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       .init(view: makeLiteralKey("|"), weight: 1),
       .init(view: makeLiteralKey("ÃƒÂ·"), weight: 1),
       .init(view: makeLiteralKey("Ãƒâ€”"), weight: 1),
-      .init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15),
+      .init(view: makeBackspaceKey(), weight: 1.15),
     ])
     rowFour.contentInsets = .zero
     rowFour.setItems(bottomRowItems(modeLabel: keyboardLanguage.alphaModeTitle, modeSelector: #selector(handleAlphaTap)))
@@ -1118,7 +1126,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       }
     )
 
-    items.append(.init(view: makeKeyButton(symbol: "delete.left", action: #selector(handleBackspaceTap)), weight: 1.15))
+    items.append(.init(view: makeBackspaceKey(), weight: 1.15))
     return items
   }
 
@@ -1223,12 +1231,20 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func makeReturnKey() -> UIButton {
     let button = baseKeyButton()
-    button.setTitle("return", for: .normal)
-    button.titleLabel?.font = .systemFont(ofSize: 19, weight: .semibold)
+    let image = UIImage(
+      systemName: "arrow.turn.down.right",
+      withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+    )
+    button.setImage(image, for: .normal)
+    button.tintColor = .white
     button.addAction(UIAction { [weak self] _ in
       self?.textDocumentProxy.insertText("\n")
     }, for: .touchUpInside)
     return button
+  }
+
+  private func makeBackspaceKey() -> UIButton {
+    return makeKeyButton(symbol: "delete.right", action: #selector(handleBackspaceTap))
   }
 
   private func makeNextKeyboardButton() -> UIButton {

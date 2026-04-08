@@ -7,6 +7,7 @@ static NSString * const ChatmenKeyboardActivePersonaKey = @"keyboard.activePerso
 static NSString * const ChatmenKeyboardGeminiApiKeyKey = @"keyboard.geminiApiKey";
 static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
 static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
+static NSString * const ChatmenKeyboardHasFullAccessKey = @"keyboard.hasFullAccess";
 static NSString * const ChatmenKeyboardIdentifier = @"com.dply.chatmen.keyboard";
 
 @interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
@@ -41,8 +42,10 @@ RCT_REMAP_METHOD(getStatus,
   }
 
   NSTimeInterval lastUsedAt = [defaults doubleForKey:ChatmenKeyboardLastUsedAtKey];
+  BOOL hasFullAccess = [defaults boolForKey:ChatmenKeyboardHasFullAccessKey];
   resolve(@{
     @"enabled": @(lastUsedAt > 0),
+    @"fullAccess": @(hasFullAccess),
     @"active": @NO,
     @"id": ChatmenKeyboardIdentifier,
   });
@@ -58,6 +61,7 @@ RCT_REMAP_METHOD(openInputMethodSettings,
     NSURL *legacyKeyboardSettingsURL = [NSURL URLWithString:@"prefs:root=General&path=Keyboard"];
     NSURL *settingsURL = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
 
+#if TARGET_OS_SIMULATOR
     if (keyboardSettingsURL != nil && [application canOpenURL:keyboardSettingsURL]) {
       [application openURL:keyboardSettingsURL
                    options:@{}
@@ -75,6 +79,7 @@ RCT_REMAP_METHOD(openInputMethodSettings,
          }];
       return;
     }
+#endif
 
     if (settingsURL != nil && [application canOpenURL:settingsURL]) {
       [application openURL:settingsURL

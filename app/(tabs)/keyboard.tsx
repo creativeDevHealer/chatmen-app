@@ -41,6 +41,7 @@ const iosTips = [
 const initialKeyboardStatus: ChatmenKeyboardStatus = {
   active: false,
   enabled: false,
+  fullAccess: false,
   id: null,
   supported: false,
 };
@@ -70,16 +71,22 @@ export default function KeyboardScreen() {
 
   const statusTitle =
     Platform.OS === 'ios'
-      ? keyboardStatus.enabled
-        ? 'Ready to switch'
-        : 'Not confirmed yet'
+      ? !keyboardStatus.enabled
+        ? 'Not confirmed yet'
+        : !keyboardStatus.fullAccess
+          ? 'Full Access required'
+          : 'Ready to switch'
       : keyboardStatus.enabled
         ? 'Enabled'
         : 'Not enabled';
   const statusCopy = useMemo(() => {
     if (Platform.OS === 'ios') {
-      if (keyboardStatus.enabled) {
+      if (keyboardStatus.enabled && keyboardStatus.fullAccess) {
         return 'Chatmen keyboard was used recently. Open any text field, then touch and hold the globe key to switch back to Chatmen.';
+      }
+
+      if (keyboardStatus.enabled && !keyboardStatus.fullAccess) {
+        return 'Chatmen keyboard was opened once, but Allow Full Access is still off. Open iPhone Settings, enable Full Access for Chatmen, then return here.';
       }
 
       return 'On iPhone, Chatmen is confirmed after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch with the globe key, then return here.';
@@ -98,7 +105,7 @@ export default function KeyboardScreen() {
     }
 
     return 'Enable Chatmen in Settings > Language & input > On-screen keyboard.';
-  }, [keyboardStatus.active, keyboardStatus.enabled]);
+  }, [keyboardStatus.active, keyboardStatus.enabled, keyboardStatus.fullAccess]);
 
   const actionLabel =
     Platform.OS === 'ios'

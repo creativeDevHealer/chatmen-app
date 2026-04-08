@@ -52,6 +52,7 @@ class ChatmenKeyboardView(
     }
   private val iconPath = Path()
   private var shiftState = false
+  private var rtlDirectionalIcons = false
 
   init {
     setBackgroundColor(Color.TRANSPARENT)
@@ -177,6 +178,11 @@ class ChatmenKeyboardView(
   }
 
   private fun drawReturnIcon(canvas: Canvas, rect: RectF) {
+    if (rtlDirectionalIcons) {
+      canvas.save()
+      canvas.scale(-1f, 1f, rect.centerX(), rect.centerY())
+    }
+
     val size = min(rect.width(), rect.height())
     val strokeWidth = size * 0.095f
     val rightX = rect.centerX() + rect.width() * 0.19f
@@ -195,6 +201,10 @@ class ChatmenKeyboardView(
     iconPath.moveTo(leftX + head * 0.55f, midY)
     iconPath.lineTo(leftX + head * 1.4f, midY + head)
     canvas.drawPath(iconPath, iconPaint)
+
+    if (rtlDirectionalIcons) {
+      canvas.restore()
+    }
   }
 
   private fun drawShiftIcon(canvas: Canvas, rect: RectF) {
@@ -221,6 +231,11 @@ class ChatmenKeyboardView(
   }
 
   private fun drawBackspaceIcon(canvas: Canvas, rect: RectF) {
+    if (rtlDirectionalIcons) {
+      canvas.save()
+      canvas.scale(-1f, 1f, rect.centerX(), rect.centerY())
+    }
+
     val size = min(rect.width(), rect.height())
     val strokeWidth = size * 0.08f
     val leftX = rect.centerX() - rect.width() * 0.19f
@@ -246,6 +261,10 @@ class ChatmenKeyboardView(
     iconPath.moveTo(leftX + crossInset, bottomY - crossInset)
     iconPath.lineTo(rightX - crossInset * 1.2f, topY + crossInset)
     canvas.drawPath(iconPath, iconPaint)
+
+    if (rtlDirectionalIcons) {
+      canvas.restore()
+    }
   }
 
   private fun drawEmojiIcon(canvas: Canvas, rect: RectF) {
@@ -279,6 +298,11 @@ class ChatmenKeyboardView(
 
   fun updateShiftState(nextShiftState: Boolean) {
     shiftState = nextShiftState
+    invalidateAllKeys()
+  }
+
+  fun updateDirectionalLanguage(useRtlIcons: Boolean) {
+    rtlDirectionalIcons = useRtlIcons
     invalidateAllKeys()
   }
 

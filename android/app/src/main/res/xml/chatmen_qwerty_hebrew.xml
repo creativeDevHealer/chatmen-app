@@ -14,11 +14,12 @@
     <Key android:codes="1503" android:keyLabel="&#x05DF;" />
     <Key android:codes="1501" android:keyLabel="&#x05DD;" />
     <Key android:codes="1508" android:keyLabel="&#x05E4;" />
-    <Key android:codes="1513" android:keyLabel="&#x05E9;" />
-    <Key android:codes="1491" android:keyLabel="&#x05D3;" />
+    <Key android:codes="-5" android:keyLabel="&#x232B;" android:keyWidth="14.1%p" />
   </Row>
 
   <Row>
+    <Key android:codes="1513" android:keyLabel="&#x05E9;" />
+    <Key android:codes="1491" android:keyLabel="&#x05D3;" />
     <Key android:codes="1490" android:keyLabel="&#x05D2;" />
     <Key android:codes="1499" android:keyLabel="&#x05DB;" />
     <Key android:codes="1506" android:keyLabel="&#x05E2;" />
@@ -27,11 +28,10 @@
     <Key android:codes="1500" android:keyLabel="&#x05DC;" />
     <Key android:codes="1498" android:keyLabel="&#x05DA;" />
     <Key android:codes="1507" android:keyLabel="&#x05E3;" />
-    <Key android:codes="1494" android:keyLabel="&#x05D6;" />
   </Row>
 
   <Row>
-    <Key android:codes="-1" android:keyLabel="&#x21E7;" android:keyWidth="14.1%p" />
+    <Key android:codes="1494" android:keyLabel="&#x05D6;" android:keyWidth="9.55%p" />
     <Key android:codes="1505" android:keyLabel="&#x05E1;" android:keyWidth="9.55%p" />
     <Key android:codes="1489" android:keyLabel="&#x05D1;" android:keyWidth="9.55%p" />
     <Key android:codes="1492" android:keyLabel="&#x05D4;" android:keyWidth="9.55%p" />
@@ -40,7 +40,6 @@
     <Key android:codes="1510" android:keyLabel="&#x05E6;" android:keyWidth="9.55%p" />
     <Key android:codes="1514" android:keyLabel="&#x05EA;" android:keyWidth="9.55%p" />
     <Key android:codes="1509" android:keyLabel="&#x05E5;" android:keyWidth="9.55%p" />
-    <Key android:codes="-5" android:keyLabel="&#x232B;" android:keyWidth="14.1%p" />
   </Row>
 
   <Row>

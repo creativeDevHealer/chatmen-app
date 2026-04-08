@@ -12,7 +12,6 @@ import {
 } from 'react';
 
 import {
-  confirmChatmenKeyboardSetup,
   getChatmenKeyboardStatus,
   openChatmenKeyboardSettings,
   showChatmenKeyboardPicker,
@@ -33,6 +32,7 @@ type KeyboardStatusContextValue = {
 const initialStatus: ChatmenKeyboardStatus = {
   active: false,
   enabled: false,
+  fullAccess: false,
   id: null,
   supported: false,
 };
@@ -74,9 +74,6 @@ export function KeyboardStatusProvider({ children }: PropsWithChildren) {
   }, [refreshStatus]);
 
   const openSettings = useCallback(async () => {
-    if (Platform.OS === 'ios') {
-      confirmChatmenKeyboardSetup();
-    }
     await openChatmenKeyboardSettings();
   }, []);
 
@@ -90,11 +87,16 @@ export function KeyboardStatusProvider({ children }: PropsWithChildren) {
   }, []);
 
   const requiresSetup =
-    Platform.OS === 'android' && status.supported && !status.enabled;
+    status.supported &&
+    (
+      Platform.OS === 'android'
+        ? !status.enabled
+        : !status.enabled || !status.fullAccess
+    );
   const shouldShowSetupIntro =
     Platform.OS === 'ios' &&
     status.supported &&
-    !status.enabled &&
+    (!status.enabled || !status.fullAccess) &&
     !hasDismissedSetupIntro;
 
   const value = useMemo<KeyboardStatusContextValue>(

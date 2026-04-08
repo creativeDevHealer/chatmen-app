@@ -323,6 +323,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
     shifted = !shifted
     keyboardView.updateShiftState(shifted)
+    keyboardView.updateDirectionalLanguage(true)
   }
 
   private fun switchToPrimarySymbols() {
@@ -1760,27 +1761,27 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 9 || row3.size != 10 || row4.size != 6) {
+    if (row1.size != 9 || row2.size != 10 || row3.size != 9 || row4.size != 6) {
       return false
     }
 
-    layoutEqualRow(row1, left, right, gap)
-    val letterWidth = row1.firstOrNull()?.width ?: return false
-
-    layoutCenteredExplicitWidthRow(
-      row2,
+    layoutWeightedRow(
+      row1,
       left,
       right,
       gap,
-      List(row2.size) { letterWidth },
+      List(8) { 1f } + listOf(1.15f),
     )
+    val letterWidth = row1.firstOrNull()?.width ?: return false
 
-    layoutWeightedRow(
+    layoutEqualRow(row2, left, right, gap)
+
+    layoutCenteredExplicitWidthRow(
       row3,
       left,
       right,
       gap,
-      listOf(1.38f) + List(8) { 1f } + listOf(1.38f),
+      List(row3.size) { letterWidth },
     )
 
     layoutWeightedRow(

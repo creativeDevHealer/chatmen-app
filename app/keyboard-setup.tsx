@@ -7,7 +7,6 @@ import { StartupScreen } from '@/components/startup-screen';
 import { useKeyboardStatus } from '@/components/keyboard-status-context';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
-import { confirmChatmenKeyboardSetup } from '@/utils/chatmen-keyboard';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 const androidSetupSteps = [
@@ -17,9 +16,10 @@ const androidSetupSteps = [
 ] as const;
 
 const iosSetupSteps = [
-  'Open iPhone Settings',
+  'Tap Open Settings to open iPhone Settings',
   'Go to General > Keyboard > Keyboards > Add New Keyboard',
-  'Add Chatmen Keyboard and allow Full Access',
+  'Add Chatmen Keyboard',
+  'Open Chatmen Keyboard and turn on Allow Full Access',
   'Open any text field once and switch to Chatmen with the globe key',
 ] as const;
 
@@ -73,9 +73,6 @@ export default function KeyboardSetupScreen() {
     setIsRefreshing(true);
 
     try {
-      if (isIos) {
-        confirmChatmenKeyboardSetup();
-      }
       await refreshStatus();
       if (isIntroOnly) {
         dismissSetupIntro();
@@ -83,14 +80,23 @@ export default function KeyboardSetupScreen() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [dismissSetupIntro, isIntroOnly, isIos, refreshStatus]);
+  }, [dismissSetupIntro, isIntroOnly, refreshStatus]);
 
   const isEnabled = status.enabled;
+  const hasFullAccess = status.fullAccess;
   const statusTitle =
-    isIos && !isEnabled ? 'Keyboard not confirmed yet' : isEnabled ? 'Keyboard enabled' : 'Keyboard not enabled';
+    isIos && !isEnabled
+      ? 'Keyboard not confirmed yet'
+      : isIos && !hasFullAccess
+        ? 'Full Access not enabled'
+        : isEnabled
+          ? 'Keyboard enabled'
+          : 'Keyboard not enabled';
   const statusCopy = isEnabled
     ? isIos
-      ? 'Chatmen was used recently. You can now switch to it with the globe key in any text field.'
+      ? hasFullAccess
+        ? 'Chatmen was used recently with Full Access enabled. You can now switch to it with the globe key in any text field.'
+        : 'Chatmen was opened once, but Full Access is still off. Turn on Allow Full Access in iPhone Settings and return here.'
       : 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
     : isIos
       ? 'On iPhone, Chatmen is confirmed only after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch to Chatmen with the globe key, then return here.'
@@ -103,15 +109,15 @@ export default function KeyboardSetupScreen() {
         isIntroOnly
           ? 'Set up the iPhone keyboard first, then continue into sign in. You can always finish the switch later from the Keyboard tab.'
           : isIos
-          ? 'Chatmen needs to be added in iPhone keyboard settings before you can switch to it inside any text field.'
+          ? 'Chatmen needs to be added in iPhone keyboard settings and Allow Full Access must be enabled before the rest of the app can open.'
           : 'Chatmen needs its keyboard enabled in Android settings before the rest of the app can open.'
       }
       footer={
         <View style={styles.footerNote}>
           <Text style={styles.footerNoteText}>
             {isIntroOnly
-              ? 'The app can open Settings for you once here so you can add the keyboard before auth.'
-              : 'The settings page opens automatically the first time this screen appears.'}
+              ? 'On a real iPhone, the app opens the Settings app first. From there, continue to General > Keyboard to add Chatmen and enable Full Access.'
+              : 'On iPhone, the app opens Settings automatically the first time this screen appears, then you complete the Keyboard steps there.'}
           </Text>
         </View>
       }>
@@ -163,7 +169,7 @@ export default function KeyboardSetupScreen() {
             <ActivityIndicator color={Palette.text} size="small" />
           ) : (
             <Text style={styles.secondaryButtonText}>
-              {isIntroOnly ? 'Continue to Sign In' : 'I Enabled It'}
+              {isIntroOnly ? 'I Finished Setup' : 'Refresh Status'}
             </Text>
           )}
         </ScalePressable>
