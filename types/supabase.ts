@@ -113,6 +113,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      billing_subscriptions: {
+        Row: {
+          access_level: 'active' | 'inactive' | 'trial';
+          created_at: string;
+          entitlement_id: string;
+          expires_at: string | null;
+          is_active: boolean;
+          latest_purchase_at: string | null;
+          original_purchase_at: string | null;
+          period_type: string | null;
+          product_identifier: string | null;
+          revenuecat_original_app_user_id: string | null;
+          store: string | null;
+          sync_payload: Json;
+          sync_source: 'app' | 'manual' | 'webhook';
+          trial_active: boolean;
+          trial_ends_at: string | null;
+          updated_at: string;
+          user_id: string;
+          will_renew: boolean;
+        };
+        Insert: {
+          access_level?: 'active' | 'inactive' | 'trial';
+          created_at?: string;
+          entitlement_id: string;
+          expires_at?: string | null;
+          is_active?: boolean;
+          latest_purchase_at?: string | null;
+          original_purchase_at?: string | null;
+          period_type?: string | null;
+          product_identifier?: string | null;
+          revenuecat_original_app_user_id?: string | null;
+          store?: string | null;
+          sync_payload?: Json;
+          sync_source?: 'app' | 'manual' | 'webhook';
+          trial_active?: boolean;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+          user_id: string;
+          will_renew?: boolean;
+        };
+        Update: {
+          access_level?: 'active' | 'inactive' | 'trial';
+          created_at?: string;
+          entitlement_id?: string;
+          expires_at?: string | null;
+          is_active?: boolean;
+          latest_purchase_at?: string | null;
+          original_purchase_at?: string | null;
+          period_type?: string | null;
+          product_identifier?: string | null;
+          revenuecat_original_app_user_id?: string | null;
+          store?: string | null;
+          sync_payload?: Json;
+          sync_source?: 'app' | 'manual' | 'webhook';
+          trial_active?: boolean;
+          trial_ends_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          will_renew?: boolean;
+        };
+        Relationships: [];
+      };
       roster_people: {
         Row: {
           created_at: string;

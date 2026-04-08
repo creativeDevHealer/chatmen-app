@@ -96,6 +96,58 @@ to authenticated
 using (auth.uid() = id)
 with check (auth.uid() = id);
 
+create table if not exists public.billing_subscriptions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  entitlement_id text not null,
+  access_level text not null default 'inactive' check (access_level in ('inactive', 'trial', 'active')),
+  is_active boolean not null default false,
+  trial_active boolean not null default false,
+  will_renew boolean not null default false,
+  product_identifier text,
+  store text,
+  period_type text,
+  expires_at timestamptz,
+  trial_ends_at timestamptz,
+  latest_purchase_at timestamptz,
+  original_purchase_at timestamptz,
+  revenuecat_original_app_user_id text,
+  sync_source text not null default 'app' check (sync_source in ('app', 'webhook', 'manual')),
+  sync_payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default timezone('utc', now()),
+  updated_at timestamptz not null default timezone('utc', now())
+);
+
+alter table public.billing_subscriptions enable row level security;
+
+drop trigger if exists set_billing_subscriptions_updated_at on public.billing_subscriptions;
+
+create trigger set_billing_subscriptions_updated_at
+before update on public.billing_subscriptions
+for each row
+execute function public.set_current_timestamp_updated_at();
+
+drop policy if exists "billing_subscriptions_select_own" on public.billing_subscriptions;
+create policy "billing_subscriptions_select_own"
+on public.billing_subscriptions
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "billing_subscriptions_insert_own" on public.billing_subscriptions;
+create policy "billing_subscriptions_insert_own"
+on public.billing_subscriptions
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+drop policy if exists "billing_subscriptions_update_own" on public.billing_subscriptions;
+create policy "billing_subscriptions_update_own"
+on public.billing_subscriptions
+for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
 create extension if not exists pgcrypto;
 
 create table if not exists public.chat_threads (

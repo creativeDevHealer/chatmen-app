@@ -17,8 +17,8 @@ import { useResponsiveMetrics } from '@/utils/responsive';
 const placeholderColor = 'rgba(255,255,255,0.28)';
 
 export default function SignInScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ email?: string; notice?: string }>();
+  const router = useRouter();
   const { signIn } = useSession();
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
@@ -73,7 +73,7 @@ export default function SignInScreen() {
         <View style={styles.footerRow}>
           <Text style={styles.footerCopy}>Need a new account?</Text>
           <ScalePressable
-            onPress={() => router.replace('/sign-up')}
+            onPress={() => router.push('/sign-up')}
             scaleTo={0.97}
             style={styles.footerButton}>
             <Text style={styles.footerButtonText}>Create one</Text>

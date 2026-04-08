@@ -14,6 +14,7 @@ import { KeyboardStatusProvider, useKeyboardStatus } from '@/components/keyboard
 import { PersonaProvider } from '@/components/persona-context';
 import { RosterProfileProvider } from '@/components/roster-profile-context';
 import { SessionProvider, useSession } from '@/components/session-context';
+import { SubscriptionProvider, useSubscription } from '@/components/subscription-context';
 import { Colors } from '@/constants/theme';
 import { syncChatmenKeyboardRuntimeConfig } from '@/utils/chatmen-keyboard';
 
@@ -46,27 +47,30 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <SessionProvider>
           <KeyboardStatusProvider>
-            <ChatIntentProvider>
-              <RosterProfileProvider>
-                <PersonaProvider>
-                  <AppShellProvider>
-                    <SplashVisibilityController appAssetsReady={appAssetsReady} />
-                    <KeyboardRuntimeSync />
-                    <RootGate />
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="keyboard-setup" />
-                      <Stack.Screen name="sign-in" />
-                      <Stack.Screen name="sign-up" />
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen name="new-chat" />
-                      <Stack.Screen name="chat/[threadId]" />
-                      <Stack.Screen name="roster-profile" />
-                      <Stack.Screen name="roster-person/[personId]" />
-                    </Stack>
-                  </AppShellProvider>
-                </PersonaProvider>
-              </RosterProfileProvider>
-            </ChatIntentProvider>
+            <SubscriptionProvider>
+              <ChatIntentProvider>
+                <RosterProfileProvider>
+                  <PersonaProvider>
+                    <AppShellProvider>
+                      <SplashVisibilityController appAssetsReady={appAssetsReady} />
+                      <KeyboardRuntimeSync />
+                      <RootGate />
+                      <Stack screenOptions={{ headerShown: false }}>
+                        <Stack.Screen name="keyboard-setup" />
+                        <Stack.Screen name="sign-in" />
+                        <Stack.Screen name="sign-up" />
+                        <Stack.Screen name="subscribe" />
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen name="new-chat" />
+                        <Stack.Screen name="chat/[threadId]" />
+                        <Stack.Screen name="roster-profile" />
+                        <Stack.Screen name="roster-person/[personId]" />
+                      </Stack>
+                    </AppShellProvider>
+                  </PersonaProvider>
+                </RosterProfileProvider>
+              </ChatIntentProvider>
+            </SubscriptionProvider>
           </KeyboardStatusProvider>
         </SessionProvider>
         <StatusBar style="light" />
@@ -98,6 +102,7 @@ function SplashVisibilityController({ appAssetsReady }: { appAssetsReady: boolea
   const segments = useSegments();
   const { isReady: isSessionReady } = useSession();
   const { isReady: isKeyboardReady } = useKeyboardStatus();
+  const { isReady: isSubscriptionReady } = useSubscription();
   const hasHiddenSplashRef = useRef(false);
   const hasResolvedRoute = segments.length > 0;
 
@@ -107,6 +112,7 @@ function SplashVisibilityController({ appAssetsReady }: { appAssetsReady: boolea
       !appAssetsReady ||
       !isSessionReady ||
       !isKeyboardReady ||
+      !isSubscriptionReady ||
       !hasResolvedRoute
     ) {
       return;
@@ -121,7 +127,7 @@ function SplashVisibilityController({ appAssetsReady }: { appAssetsReady: boolea
     return () => {
       clearTimeout(timeout);
     };
-  }, [appAssetsReady, hasResolvedRoute, isKeyboardReady, isSessionReady]);
+  }, [appAssetsReady, hasResolvedRoute, isKeyboardReady, isSessionReady, isSubscriptionReady]);
 
   return null;
 }
@@ -135,11 +141,16 @@ function RootGate() {
     requiresSetup,
     shouldShowSetupIntro,
   } = useKeyboardStatus();
+  const {
+    isReady: isSubscriptionReady,
+    requiresSubscription,
+  } = useSubscription();
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
   const isSignUpRoute = firstSegment === 'sign-up';
-  const isReady = isSessionReady && isKeyboardReady;
+  const isSubscribeRoute = firstSegment === 'subscribe';
+  const isReady = isSessionReady && isKeyboardReady && isSubscriptionReady;
   const shouldRouteToKeyboardSetup = requiresSetup || (!user && shouldShowSetupIntro);
 
   useEffect(() => {
@@ -156,7 +167,15 @@ function RootGate() {
     }
 
     if (user) {
-      if (isKeyboardSetupRoute || isSignInRoute || isSignUpRoute) {
+      if (requiresSubscription) {
+        if (!isSubscribeRoute) {
+          router.replace('/subscribe');
+        }
+
+        return;
+      }
+
+      if (isKeyboardSetupRoute || isSignInRoute || isSignUpRoute || isSubscribeRoute) {
         router.replace('/(tabs)');
       }
 
@@ -175,7 +194,9 @@ function RootGate() {
     isSessionReady,
     isSignInRoute,
     isSignUpRoute,
+    isSubscribeRoute,
     requiresSetup,
+    requiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,
