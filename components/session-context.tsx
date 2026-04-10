@@ -9,6 +9,9 @@ import {
   useState,
 } from 'react';
 import { Session } from '@supabase/supabase-js';
+import * as AuthSession from 'expo-auth-session';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 
 import { UserProfile, ensureProfileForUser, getProfileDisplayName } from '@/utils/profiles';
 import { supabase } from '@/utils/supabase';
@@ -26,6 +29,7 @@ type SessionContextValue = {
   isReady: boolean;
   profile: UserProfile | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithProvider: (provider: 'google' | 'apple') => Promise<void>;
   signOut: () => Promise<void>;
   signUp: (
     name: string,
@@ -161,6 +165,87 @@ export function SessionProvider({ children }: PropsWithChildren) {
     await syncSession(data.session);
   }, [syncSession]);
 
+  const signInWithProvider = useCallback(
+    async (provider: 'google' | 'apple') => {
+      if (Platform.OS === 'web') {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: globalThis.location?.origin,
+          },
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        return;
+      }
+
+      const redirectTo = AuthSession.makeRedirectUri({
+        scheme: 'chatmen',
+        path: 'auth/callback',
+      });
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error || !data?.url) {
+        throw new Error(error?.message ?? 'Unable to start sign in.');
+      }
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+
+      if (result.type !== 'success' || !('url' in result)) {
+        throw new Error('Sign in was cancelled.');
+      }
+
+      const resultUrl = new URL(result.url);
+      const searchParams = resultUrl.searchParams;
+      const hashParams = new URLSearchParams(resultUrl.hash.replace('#', ''));
+      const code = searchParams.get('code') ?? hashParams.get('code');
+
+      if (code) {
+        const { data: sessionData, error: exchangeError } =
+          await supabase.auth.exchangeCodeForSession(code);
+
+        if (exchangeError) {
+          throw new Error(exchangeError.message);
+        }
+
+        await syncSession(sessionData.session);
+        return;
+      }
+
+      const accessToken =
+        searchParams.get('access_token') ?? hashParams.get('access_token');
+      const refreshToken =
+        searchParams.get('refresh_token') ?? hashParams.get('refresh_token');
+
+      if (accessToken && refreshToken) {
+        const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+
+        if (sessionError) {
+          throw new Error(sessionError.message);
+        }
+
+        await syncSession(sessionData.session);
+        return;
+      }
+
+      throw new Error('Unable to complete sign in.');
+    },
+    [syncSession]
+  );
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
 
@@ -179,11 +264,12 @@ export function SessionProvider({ children }: PropsWithChildren) {
       isReady,
       profile,
       signIn,
+      signInWithProvider,
       signOut,
       signUp,
       user,
     }),
-    [hasAccount, isReady, profile, signIn, signOut, signUp, user]
+    [hasAccount, isReady, profile, signIn, signInWithProvider, signOut, signUp, user]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

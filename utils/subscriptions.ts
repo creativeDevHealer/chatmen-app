@@ -236,6 +236,23 @@ export async function restoreRevenueCatSubscription(
   return syncRevenueCatSubscription(userId, customerInfo);
 }
 
+export async function showManageSubscriptions(): Promise<boolean> {
+  if (!isNativeSubscriptionPlatform()) {
+    return false;
+  }
+
+  if (!hasRevenueCatNativeModule()) {
+    return false;
+  }
+
+  try {
+    await Purchases.showManageSubscriptions();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getRevenueCatOfferingOptions() {
   if (!isNativeSubscriptionPlatform()) {
     return {

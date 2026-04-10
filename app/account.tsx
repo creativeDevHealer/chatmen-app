@@ -1,0 +1,319 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Constants from 'expo-constants';
+import { useMemo } from 'react';
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { AppScreen } from '@/components/app-screen';
+import { useSession } from '@/components/session-context';
+import { useSubscription } from '@/components/subscription-context';
+import { Reveal } from '@/components/ui/reveal';
+import { ScalePressable } from '@/components/ui/scale-pressable';
+import { Fonts, Palette } from '@/constants/theme';
+import { useResponsiveMetrics } from '@/utils/responsive';
+
+const FALLBACK_ANDROID_PACKAGE = 'com.dply.chatmen';
+
+export default function AccountScreen() {
+  const ui = useResponsiveMetrics();
+  const styles = getStyles(ui.scale, ui.vertical);
+  const router = useRouter();
+  const { signOut, profile, user } = useSession();
+  const {
+    configurationError,
+    error,
+    hasActiveSubscription,
+    isRefreshing,
+    isRestoring,
+    isTrialActive,
+    refresh,
+    restorePurchases,
+    subscription,
+  } = useSubscription();
+
+  const subscriptionStatus = useMemo(() => {
+    if (configurationError) {
+      return 'Subscription not configured';
+    }
+
+    if (hasActiveSubscription) {
+      return isTrialActive ? 'Trial active' : 'Active';
+    }
+
+    return 'Inactive';
+  }, [configurationError, hasActiveSubscription, isTrialActive]);
+
+  const manageUrl = useMemo(() => {
+    if (Platform.OS === 'ios') {
+      return 'https://apps.apple.com/account/subscriptions';
+    }
+
+    if (Platform.OS === 'android') {
+      const packageName =
+        Constants.expoConfig?.android?.package ?? FALLBACK_ANDROID_PACKAGE;
+      return `https://play.google.com/store/account/subscriptions?package=${packageName}`;
+    }
+
+    return null;
+  }, []);
+
+  const handleManagePress = async () => {
+    if (!manageUrl) {
+      return;
+    }
+
+    await Linking.openURL(manageUrl);
+  };
+
+  const handleRestorePress = async () => {
+    await restorePurchases();
+  };
+
+  const handleRefreshPress = async () => {
+    await refresh();
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+  };
+
+  const statusDetail = subscription?.expires_at
+    ? `Renews until ${new Date(subscription.expires_at).toLocaleDateString()}`
+    : subscription?.product_identifier
+      ? `Plan: ${subscription.product_identifier}`
+      : 'No active plan';
+
+  const accountEmail = profile?.email ?? user?.email ?? 'No email on file';
+
+  return (
+    <AppScreen scroll showBack onBack={() => router.back()}>
+
+      <Reveal delay={40} duration={360} from="left">
+        <View style={styles.header}>
+          <Text style={styles.title}>Account</Text>
+          <Text style={styles.subtitle}>Manage your subscription and account status.</Text>
+        </View>
+      </Reveal>
+
+      <Reveal delay={80} duration={360} from="bottom">
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <MaterialIcons
+              name="account-circle"
+              size={ui.scale(22)}
+              color={Palette.text}
+            />
+            <View style={styles.rowContent}>
+              <Text style={styles.label}>Signed in as</Text>
+              <Text style={styles.value}>{accountEmail}</Text>
+            </View>
+          </View>
+
+          <View style={styles.separator} />
+
+          <View style={styles.row}>
+            <MaterialIcons
+              name="workspace-premium"
+              size={ui.scale(22)}
+              color={Palette.accent}
+            />
+            <View style={styles.rowContent}>
+              <Text style={styles.label}>Subscription status</Text>
+              <Text style={styles.value}>{subscriptionStatus}</Text>
+              <Text style={styles.meta}>{statusDetail}</Text>
+            </View>
+          </View>
+        </View>
+      </Reveal>
+
+      {(error || configurationError) && (
+        <Reveal delay={110} duration={320} from="bottom">
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{error ?? configurationError}</Text>
+          </View>
+        </Reveal>
+      )}
+
+      <Reveal delay={130} duration={340} from="bottom">
+        <View style={styles.actions}>
+          <ScalePressable
+            onPress={handleManagePress}
+            disabled={!manageUrl}
+            scaleTo={0.985}
+            style={[styles.primaryButton, !manageUrl && styles.buttonDisabled]}>
+            <Text style={styles.primaryButtonText}>Manage subscription</Text>
+          </ScalePressable>
+
+          <ScalePressable
+            onPress={handleRestorePress}
+            disabled={isRestoring}
+            scaleTo={0.985}
+            style={[styles.secondaryButton, isRestoring && styles.buttonDisabled]}>
+            {isRestoring ? (
+              <ActivityIndicator color={Palette.text} size="small" />
+            ) : (
+              <Text style={styles.secondaryButtonText}>Restore purchases</Text>
+            )}
+          </ScalePressable>
+
+          <ScalePressable
+            onPress={handleRefreshPress}
+            disabled={isRefreshing}
+            scaleTo={0.985}
+            style={[styles.secondaryButton, isRefreshing && styles.buttonDisabled]}>
+            {isRefreshing ? (
+              <ActivityIndicator color={Palette.text} size="small" />
+            ) : (
+              <Text style={styles.secondaryButtonText}>Refresh status</Text>
+            )}
+          </ScalePressable>
+
+          <ScalePressable onPress={handleSignOut} scaleTo={0.985} style={styles.linkButton}>
+            <Text style={styles.linkButtonText}>Sign out</Text>
+          </ScalePressable>
+        </View>
+      </Reveal>
+    </AppScreen>
+  );
+}
+
+function getStyles(
+  scale: (size: number, minFactor?: number, maxFactor?: number) => number,
+  vertical: (size: number, minFactor?: number, maxFactor?: number) => number
+) {
+  return StyleSheet.create({
+    header: {
+      gap: vertical(6),
+      marginBottom: vertical(18),
+    },
+    title: {
+      color: Palette.text,
+      fontSize: scale(28, 0.92, 1.02),
+      lineHeight: scale(34, 0.92, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    subtitle: {
+      color: Palette.textMuted,
+      fontSize: scale(15, 0.94, 1.02),
+      lineHeight: scale(21, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+    },
+    card: {
+      borderRadius: scale(18),
+      backgroundColor: Palette.surfaceElevated,
+      borderWidth: 1,
+      borderColor: Palette.line,
+      paddingHorizontal: scale(16),
+      paddingVertical: vertical(16),
+      gap: vertical(16),
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: scale(12),
+    },
+    rowContent: {
+      flex: 1,
+      minWidth: 0,
+      gap: vertical(4),
+    },
+    label: {
+      color: Palette.textMuted,
+      fontSize: scale(12, 0.94, 1.02),
+      letterSpacing: scale(0.8, 0.92, 1.04),
+      textTransform: 'uppercase',
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    value: {
+      color: Palette.text,
+      fontSize: scale(16, 0.94, 1.02),
+      lineHeight: scale(22, 0.94, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    meta: {
+      color: Palette.textMuted,
+      fontSize: scale(13, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+    },
+    separator: {
+      height: 1,
+      backgroundColor: Palette.line,
+      opacity: 0.6,
+    },
+    errorBanner: {
+      borderRadius: scale(14),
+      backgroundColor: 'rgba(255,69,58,0.1)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,69,58,0.24)',
+      paddingHorizontal: scale(14),
+      paddingVertical: vertical(12),
+      marginTop: vertical(16),
+    },
+    errorText: {
+      color: Palette.accentStrong,
+      fontSize: scale(14, 0.94, 1.02),
+      lineHeight: scale(20, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+    },
+    actions: {
+      marginTop: vertical(20),
+      gap: vertical(12),
+    },
+    primaryButton: {
+      minHeight: vertical(54, 0.94, 1.02),
+      borderRadius: scale(18),
+      backgroundColor: Palette.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryButtonText: {
+      color: Palette.text,
+      fontSize: scale(16, 0.94, 1.02),
+      lineHeight: scale(20, 0.94, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    secondaryButton: {
+      minHeight: vertical(50, 0.94, 1.02),
+      borderRadius: scale(16),
+      borderWidth: 1,
+      borderColor: Palette.line,
+      backgroundColor: Palette.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    secondaryButtonText: {
+      color: Palette.text,
+      fontSize: scale(15, 0.94, 1.02),
+      lineHeight: scale(19, 0.94, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    linkButton: {
+      minHeight: vertical(44, 0.94, 1.02),
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    linkButtonText: {
+      color: Palette.textMuted,
+      fontSize: scale(14, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+    },
+    buttonDisabled: {
+      opacity: 0.7,
+    },
+  });
+}

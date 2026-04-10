@@ -57,8 +57,9 @@ export default function RootLayout() {
                       <RootGate />
                       <Stack screenOptions={{ headerShown: false }}>
                         <Stack.Screen name="keyboard-setup" />
+                        <Stack.Screen name="auth/callback" />
                         <Stack.Screen name="sign-in" />
-                        <Stack.Screen name="sign-up" />
+                        <Stack.Screen name="account" />
                         <Stack.Screen name="subscribe" />
                         <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="new-chat" />
@@ -145,10 +146,13 @@ function RootGate() {
     isReady: isSubscriptionReady,
     requiresSubscription,
   } = useSubscription();
+  // Temporarily skip the subscription gate while keeping the screen/routes intact.
+  const shouldSkipSubscription = true;
+  const effectiveRequiresSubscription = shouldSkipSubscription ? false : requiresSubscription;
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
-  const isSignUpRoute = firstSegment === 'sign-up';
+  const isAuthCallbackRoute = firstSegment === 'auth';
   const isSubscribeRoute = firstSegment === 'subscribe';
   const isReady = isSessionReady && isKeyboardReady && isSubscriptionReady;
   const shouldRouteToKeyboardSetup = requiresSetup || (!user && shouldShowSetupIntro);
@@ -167,22 +171,23 @@ function RootGate() {
     }
 
     if (user) {
-      if (requiresSubscription) {
-        if (!isSubscribeRoute) {
-          router.replace('/subscribe');
-        }
+      // Subscription gate is disabled for now.
+      // if (effectiveRequiresSubscription) {
+      //   if (!isSubscribeRoute) {
+      //     router.replace('/subscribe');
+      //   }
+      //
+      //   return;
+      // }
 
-        return;
-      }
-
-      if (isKeyboardSetupRoute || isSignInRoute || isSignUpRoute || isSubscribeRoute) {
+      if (isKeyboardSetupRoute || isSignInRoute || isAuthCallbackRoute || isSubscribeRoute) {
         router.replace('/(tabs)');
       }
 
       return;
     }
 
-    if (isSignInRoute || isSignUpRoute) {
+    if (isSignInRoute || isAuthCallbackRoute) {
       return;
     }
 
@@ -193,10 +198,9 @@ function RootGate() {
     isReady,
     isSessionReady,
     isSignInRoute,
-    isSignUpRoute,
     isSubscribeRoute,
     requiresSetup,
-    requiresSubscription,
+    effectiveRequiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,

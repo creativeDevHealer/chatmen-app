@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Animated, {
   Easing,
   interpolate,
@@ -25,6 +26,7 @@ const AppShellContext = createContext<AppShellContextValue | null>(null);
 export function AppShellProvider({ children }: PropsWithChildren) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { signOut, user } = useSession();
+  const router = useRouter();
   const ui = useResponsiveMetrics();
   const drawerWidth = Math.min(ui.width * 0.78, ui.scale(336, 0.88, 1));
   const styles = getStyles(drawerWidth, ui.scale);
@@ -41,6 +43,11 @@ export function AppShellProvider({ children }: PropsWithChildren) {
 
   const handleDrawerLinkPress = async (label: string) => {
     setMenuOpen(false);
+
+    if (label === 'Account') {
+      router.push('/account');
+      return;
+    }
 
     if (label === 'Logout') {
       await signOut();

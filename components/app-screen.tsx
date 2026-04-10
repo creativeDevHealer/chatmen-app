@@ -1,8 +1,8 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useAppShell } from '@/components/app-shell';
 import { BrandLogo } from '@/components/brand-logo';
@@ -14,10 +14,18 @@ import { useResponsiveMetrics } from '@/utils/responsive';
 
 type AppScreenProps = PropsWithChildren<{
   contentStyle?: ViewStyle;
+  onBack?: () => void;
   scroll?: boolean;
+  showBack?: boolean;
 }>;
 
-export function AppScreen({ children, contentStyle, scroll = true }: AppScreenProps) {
+export function AppScreen({
+  children,
+  contentStyle,
+  onBack,
+  scroll = true,
+  showBack = false,
+}: AppScreenProps) {
   const { openMenu } = useAppShell();
   const isFocused = useIsFocused();
   const ui = useResponsiveMetrics();
@@ -30,6 +38,15 @@ export function AppScreen({ children, contentStyle, scroll = true }: AppScreenPr
         <View style={styles.header}>
           <Reveal delay={30} duration={420} from="left" style={styles.brandReveal}>
             <View style={styles.brandRow}>
+              {showBack ? (
+                <ScalePressable
+                  onPress={onBack}
+                  hitSlop={8}
+                  scaleTo={0.92}
+                  style={styles.backButton}>
+                  <MaterialIcons name="arrow-back-ios" size={ui.scale(18)} color={Palette.text} />
+                </ScalePressable>
+              ) : null}
               <BrandLogo
                 width={ui.scale(ui.isCompact ? 154 : 188, 0.88, 1.04)}
                 height={ui.vertical(ui.isCompact ? 26 : 30, 0.92, 1.04)}
@@ -103,9 +120,16 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
+      gap: scale(8),
     },
     brandReveal: {
       flex: 1,
+    },
+    backButton: {
+      width: scale(32),
+      height: scale(32),
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     headerRight: {
       flexDirection: 'row',

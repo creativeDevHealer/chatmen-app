@@ -60,3 +60,6 @@ pnpm-debug.log*
 # Optional generated starter folder
 app-example/
 .env
+onboarding-web
+chatemen_web-main
+chatmen_frontend-main

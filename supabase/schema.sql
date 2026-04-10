@@ -148,6 +148,68 @@ to authenticated
 using (auth.uid() = user_id)
 with check (auth.uid() = user_id);
 
+create table if not exists public.web_onboarding_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  current_step integer not null default 1 check (current_step >= 1 and current_step <= 20),
+  primary_pain text,
+  loss_count_band text,
+  typed_opener text not null default '',
+  goal text,
+  silence_style text,
+  overthinking_level text,
+  texting_style text,
+  selected_plan text check (selected_plan in ('monthly', 'yearly')),
+  auth_provider text check (auth_provider in ('google', 'apple')),
+  answers jsonb not null default '{}'::jsonb,
+  completed_funnel boolean not null default false,
+  completed_payment_flow boolean not null default false,
+  is_subscribed boolean not null default false,
+  reached_auth_at timestamptz,
+  reached_paywall_at timestamptz,
+  store_redirected_at timestamptz,
+  last_store_target text check (last_store_target in ('ios', 'android', 'desktop')),
+  created_at timestamptz not null default timezone('utc', now()),
+  updated_at timestamptz not null default timezone('utc', now())
+);
+
+alter table public.web_onboarding_profiles enable row level security;
+
+drop trigger if exists set_web_onboarding_profiles_updated_at on public.web_onboarding_profiles;
+
+create trigger set_web_onboarding_profiles_updated_at
+before update on public.web_onboarding_profiles
+for each row
+execute function public.set_current_timestamp_updated_at();
+
+drop policy if exists "web_onboarding_profiles_select_own" on public.web_onboarding_profiles;
+create policy "web_onboarding_profiles_select_own"
+on public.web_onboarding_profiles
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "web_onboarding_profiles_insert_own" on public.web_onboarding_profiles;
+create policy "web_onboarding_profiles_insert_own"
+on public.web_onboarding_profiles
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+drop policy if exists "web_onboarding_profiles_update_own" on public.web_onboarding_profiles;
+create policy "web_onboarding_profiles_update_own"
+on public.web_onboarding_profiles
+for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+drop policy if exists "web_onboarding_profiles_delete_own" on public.web_onboarding_profiles;
+create policy "web_onboarding_profiles_delete_own"
+on public.web_onboarding_profiles
+for delete
+to authenticated
+using (auth.uid() = user_id);
+
 create extension if not exists pgcrypto;
 
 create table if not exists public.chat_threads (

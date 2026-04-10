@@ -12,20 +12,21 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "17"
+                             "buildNumber":  "20"
                          },
                  "android":  {
+                                 "icon":  "./android/icon.png",
                                  "adaptiveIcon":  {
-                                                      "backgroundColor":  "#E6F4FE",
-                                                      "foregroundImage":  "./assets/images/android-icon-foreground.png",
-                                                      "backgroundImage":  "./assets/images/android-icon-background.png",
-                                                      "monochromeImage":  "./assets/images/android-icon-monochrome.png"
+                                                      "backgroundColor":  "#07111B",
+                                                      "foregroundImage":  "./android/icon.png",
+                                                      "monochromeImage":  "./android/icon.png"
                                                   },
                                  "edgeToEdgeEnabled":  true,
                                  "predictiveBackGestureEnabled":  false,
                                  "package":  "com.anonymous.chatmen",
                                  "permissions":  [
-                                                     "android.permission.RECORD_AUDIO"
+                                                     "android.permission.RECORD_AUDIO",
+                                                     "android.permission.WAKE_LOCK"
                                                  ]
                              },
                  "web":  {

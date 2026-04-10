@@ -86,11 +86,6 @@ export const drawerTopLinks: Array<{
     label: 'Account',
     icon: 'person-outline',
   },
-  {
-    label: 'Talk to Founder',
-    icon: 'chat-bubble-outline',
-    highlight: true,
-  },
 ] as const;
 
 export const drawerBottomLinks: Array<{
@@ -98,10 +93,6 @@ export const drawerBottomLinks: Array<{
   icon: ComponentProps<typeof MaterialIcons>['name'];
   highlight?: boolean;
 }> = [
-  {
-    label: 'Join our Community',
-    icon: 'forum',
-  },
   {
     label: 'Logout',
     icon: 'logout',
