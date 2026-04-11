@@ -5,15 +5,15 @@
   android:background="@drawable/chatmen_keyboard_surface"
   android:orientation="vertical"
   android:paddingTop="4dp"
-  android:paddingBottom="6dp">
+  android:paddingBottom="6dp"
+  android:paddingStart="12dp"
+  android:paddingEnd="12dp">
 
   <LinearLayout
     android:id="@+id/keyboard_top_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp"
     android:visibility="visible">
 
     <ImageButton
@@ -43,7 +43,9 @@
         android:id="@+id/screenshot_banner_text"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
+        android:gravity="center_vertical|end"
+        android:layoutDirection="rtl"
+        android:textDirection="rtl"
         android:paddingStart="2dp"
         android:paddingEnd="8dp"
         android:text="@string/chatmen_keyboard_screenshot_detected"

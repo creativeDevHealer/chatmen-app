@@ -205,6 +205,7 @@ object ChatmenKeyboardGeminiClient {
       "Make the options materially different from each other and avoid generic stock replies.",
       "Do not use markdown. Do not number the choices. Do not add explanations outside the JSON.",
       personaInstruction,
+      "IMPORTANT: All reply options and messages must be written entirely in Hebrew.",
       when (mode) {
         ScreenshotAssistantMode.REPHRASE ->
           "Produce polished rewrites that improve the situation while staying natural."

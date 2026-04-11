@@ -411,7 +411,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         try {
           val inlineImage = prepareScreenshotForGemini(record)
           if (inlineImage == null) {
-            buildAnalysisFailureResult("Could not read the screenshot for Gemini analysis.")
+            buildAnalysisFailureResult("לא ניתן לקרוא את צילום המסך לניתוח.")
           } else {
             val payload =
               ChatmenKeyboardGeminiClient.requestScreenshotReplyOptions(
@@ -487,7 +487,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     suppressDetectedBanner = true
     showStaticHeader(getString(R.string.chatmen_keyboard_need_chat_screenshot).uppercase())
     renderAssistantNotice(
-      result.message.ifEmpty { "This screenshot does not look like a conversation I can reply to." },
+      result.message.ifEmpty { "צילום מסך זה לא נראה כמו שיחה שניתן להגיב עליה." },
     )
   }
 
@@ -543,6 +543,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     return LinearLayout(this).apply {
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
+      layoutDirection = View.LAYOUT_DIRECTION_RTL
       minimumHeight = dpInt(56f)
       background = ContextCompat.getDrawable(context, R.drawable.chatmen_keyboard_reply_card)
       setPadding(dpInt(14f), dpInt(12f), dpInt(14f), dpInt(12f))
@@ -566,7 +567,8 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       addView(
         TextView(context).apply {
           this.text = text
-          gravity = Gravity.CENTER_VERTICAL
+          gravity = Gravity.CENTER_VERTICAL or Gravity.START
+          textDirection = View.TEXT_DIRECTION_RTL
           setLineSpacing(dpInt(2f).toFloat(), 1f)
           setTextColor(ContextCompat.getColor(context, R.color.chatmen_keyboard_text))
           textSize = 14f
@@ -586,6 +588,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     return TextView(this).apply {
       this.text = text
       gravity = Gravity.CENTER
+      textDirection = View.TEXT_DIRECTION_RTL
       minHeight = dpInt(180f)
       setPadding(dpInt(16f), dpInt(8f), dpInt(16f), dpInt(8f))
       setLineSpacing(dpInt(6f).toFloat(), 1f)

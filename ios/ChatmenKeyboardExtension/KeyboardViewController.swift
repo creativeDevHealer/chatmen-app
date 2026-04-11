@@ -11,7 +11,7 @@ private let geminiResourceTimeout: TimeInterval = 120
 private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
 private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 8
-private let screenshotDetectedBannerText = "\u{2190} Screenshot detected. Tap to start!"
+private let screenshotDetectedBannerText = "זוהה צילום מסך. הקישו להתחלה! \u{2190}"
 
 private enum ChatmenKeyboardLanguage: String {
   case english = "en"
@@ -55,14 +55,14 @@ private enum ChatmenEmojiCategory: CaseIterable {
 
   var icon: String {
     switch self {
-    case .recent: return "Ã°Å¸â€¢Ëœ"
-    case .smileys: return "Ã°Å¸â„¢â€š"
-    case .animals: return "Ã°Å¸ÂÂ»"
-    case .food: return "Ã°Å¸Ââ€"
-    case .travel: return "Ã°Å¸Å¡â€”"
-    case .activities: return "Ã°Å¸Ââ€ "
-    case .objects: return "Ã°Å¸â€™Â¡"
-    case .symbols: return "Ã¢Å“Â¨"
+    case .recent: return "🕘"
+    case .smileys: return "🙂"
+    case .animals: return "🐻"
+    case .food: return "🍔"
+    case .travel: return "🚗"
+    case .activities: return "🏆"
+    case .objects: return "💡"
+    case .symbols: return "✨"
     }
   }
 }
@@ -152,6 +152,7 @@ private final class GradientWaveLabel: UIView {
     fallbackLabel.lineBreakMode = .byTruncatingTail
     fallbackLabel.layer.contentsScale = UIScreen.main.scale
     fallbackLabel.backgroundColor = .clear
+    fallbackLabel.semanticContentAttribute = .forceRightToLeft
 
     gradientHostView.isUserInteractionEnabled = false
     gradientHostView.backgroundColor = .clear
@@ -180,6 +181,7 @@ private final class GradientWaveLabel: UIView {
     maskLabel.minimumScaleFactor = 0.72
     maskLabel.lineBreakMode = .byTruncatingTail
     maskLabel.layer.contentsScale = UIScreen.main.scale
+    maskLabel.semanticContentAttribute = .forceRightToLeft
 
     addSubview(fallbackLabel)
     addSubview(gradientHostView)
@@ -444,8 +446,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       backgroundBlurView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       backgroundBlurView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
-      rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
-      rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
+      rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 12),
+      rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
       rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6),
     ])
   }
@@ -473,7 +475,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     screenshotBannerLabel.font = .systemFont(ofSize: 13, weight: .semibold)
     screenshotBannerLabel.minimumScaleFactor = 0.7
-    screenshotBannerLabel.textAlignment = .left
+    screenshotBannerLabel.textAlignment = .right
     screenshotBannerLabel.isHidden = true
     screenshotBannerLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -594,19 +596,19 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func configureUtilityButton(_ button: UIButton, symbolName: String) {
     button.translatesAutoresizingMaskIntoConstraints = false
-    button.widthAnchor.constraint(equalToConstant: 34).isActive = true
-    button.heightAnchor.constraint(equalToConstant: 34).isActive = true
+    button.widthAnchor.constraint(equalToConstant: 40).isActive = true
+    button.heightAnchor.constraint(equalToConstant: 40).isActive = true
     button.backgroundColor = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
     button.tintColor = .white
-    button.layer.cornerRadius = 17
-    let image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold))
+    button.layer.cornerRadius = 20
+    let image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
     button.setImage(image, for: .normal)
   }
 
   private func configureBrandButton(_ button: UIButton) {
     configureUtilityButton(button, symbolName: "sparkles")
     button.tintColor = .white
-    button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 6, bottom: 6, right: 6)
+    button.contentEdgeInsets = UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
     button.imageView?.contentMode = .scaleAspectFit
     button.adjustsImageWhenHighlighted = false
 
@@ -894,6 +896,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     label.textColor = .white
     label.font = .systemFont(ofSize: 16, weight: .medium)
     label.numberOfLines = 0
+    label.textAlignment = .right
+    label.semanticContentAttribute = .forceRightToLeft
+
+    contentRow.semanticContentAttribute = .forceRightToLeft
 
     contentRow.addArrangedSubview(label)
     card.addSubview(contentRow)
@@ -1061,7 +1067,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func renderAltSymbolKeyboard() {
     rowOne.contentInsets = .zero
-    rowOne.setItems(makeLiteralRow(["Ã‚Â£","Ã¢â€šÂ¬","Ã‚Â¥","Ã‚Â¢","Ã‚Â©","Ã‚Â®","Ã¢â€žÂ¢","~","Ã‚Â¿","Ã‚Â¡"]))
+    rowOne.setItems(makeLiteralRow(["Ã‚Â£","â‚¬","Ã‚Â¥","Ã‚Â¢","Ã‚Â©","Ã‚Â®","â„¢","~","Ã‚Â¿","Ã‚Â¡"]))
     rowTwo.contentInsets = .zero
     rowTwo.setItems(makeLiteralRow(["[","]","{","}","<",">","^","`","Ã‚Â§","Ã‚Â¶"]))
     rowThree.contentInsets = .zero
@@ -1139,8 +1145,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     button.titleLabel?.font = .systemFont(ofSize: 22)
     button.layer.cornerRadius = 8
     button.backgroundColor = category == emojiCategory
-      ? UIColor(red: 0.39, green: 0.39, blue: 0.42, alpha: 1)
-      : UIColor(red: 0.17, green: 0.16, blue: 0.18, alpha: 1)
+      ? UIColor(white: 1.0, alpha: 0.28)
+      : UIColor(white: 1.0, alpha: 0.12)
     button.addAction(UIAction { [weak self] _ in
       self?.emojiCategory = category
       self?.renderEmojiGrid(animated: true)
@@ -1223,7 +1229,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func makeSpaceKey() -> UIButton {
     let button = baseKeyButton()
-    button.setTitle("space", for: .normal)
+    button.setTitle("רווח", for: .normal)
     button.setTitleColor(UIColor(white: 0.86, alpha: 1), for: .normal)
     button.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
@@ -1291,7 +1297,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func baseKeyButton() -> UIButton {
     let button = UIButton(type: .system)
-    button.backgroundColor = UIColor(red: 0.35, green: 0.35, blue: 0.37, alpha: 1)
+    button.backgroundColor = UIColor(white: 1.0, alpha: 0.18)
     button.layer.cornerRadius = 7
     button.setTitleColor(.white, for: .normal)
     button.titleLabel?.font = .systemFont(ofSize: 22, weight: .semibold)
@@ -1364,14 +1370,14 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func requestSuggestions() {
     guard hasFullAccess else {
-      let message = "Allow Full Access in iOS keyboard settings to use Chatmen replies."
+      let message = "אפשרו גישה מלאה בהגדרות המקלדת ב-iOS כדי להשתמש בתשובות של Chatmen."
       cachedNotice = message
       showAssistantNotice(message)
       return
     }
 
     guard let context = currentConversationContext() else {
-      let notice = "Type or paste a conversation, then tap Chatmen for reply suggestions."
+      let notice = "הקלידו או הדביקו שיחה, ואז הקישו על Chatmen לקבלת הצעות תגובה."
       cachedNotice = notice
       showAssistantNotice(notice)
       return
@@ -1391,7 +1397,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func requestConversationSuggestions(for context: String, signature: String) {
-    showAssistantLoading("Thinking up replies...")
+    showAssistantLoading("מחשב תגובות...")
     suggestionTask?.cancel()
     suggestionTask = Task { [weak self] in
       guard let self else { return }
@@ -1409,7 +1415,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     signature: String
   ) {
     pendingDetectedScreenshotIdentifier = nil
-    showAssistantLoading("Analyzing screenshot...")
+    showAssistantLoading("מנתח צילום מסך...")
     suggestionTask?.cancel()
     suggestionTask = Task { [weak self] in
       guard let self else { return }
@@ -1441,11 +1447,11 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     if signature.hasPrefix("screenshot::") {
       suppressDetectedBanner = true
-      cachedNoticeTitle = "NEED A CHAT SCREENSHOT"
+      cachedNoticeTitle = "נדרש צילום מסך של שיחה"
     }
 
     let message = result.message.isEmpty
-      ? "This screenshot does not look like a conversation I can reply to."
+      ? "צילום מסך זה לא נראה כמו שיחה שניתן להגיב עליה."
       : result.message
     showAssistantNotice(message, title: cachedNoticeTitle)
   }
@@ -1466,13 +1472,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       switch urlErrorCode {
       case .timedOut:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis timed out. Check your connection and try again."
+          "שגיאת ניתוח",
+          "הניתוח לא הושלם בזמן. בדקו את החיבור ונסו שוב."
         )
       case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis could not reach Gemini. Check your internet connection and try again."
+          "שגיאת ניתוח",
+          "לא ניתן להתחבר ל-Gemini. בדקו את חיבור האינטרנט ונסו שוב."
         )
       default:
         break
@@ -1485,31 +1491,31 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
         normalizedMessage.localizedCaseInsensitiveContains("Unable to process input image")
       {
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis could not process this screenshot image. Take a clearer screenshot and try again."
+          "שגיאת ניתוח",
+          "לא ניתן לעבד את צילום המסך. צלמו מסך ברור יותר ונסו שוב."
         )
       }
 
       switch nsError.code {
       case 400, 401, 403:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis was rejected by Gemini. Check the shared API key and model configuration."
+          "שגיאת ניתוח",
+          "הניתוח נדחה על ידי Gemini. בדקו את מפתח ה-API."
         )
       case 408, 504:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis timed out. Try again in a moment."
+          "שגיאת ניתוח",
+          "הניתוח לא הושלם. נסו שוב בעוד רגע."
         )
       case 429:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis is rate-limited right now. Wait a moment and try again."
+          "שגיאת ניתוח",
+          "חרגתם ממגבלת הבקשות. המתינו רגע ונסו שוב."
         )
       case 500...599:
         return (
-          "LIVE ANALYSIS ERROR",
-          "Live analysis is temporarily unavailable. Try again in a moment."
+          "שגיאת ניתוח",
+          "הניתוח אינו זמין כרגע. נסו שוב בעוד רגע."
         )
       default:
         break
@@ -1518,14 +1524,14 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     let message = nsError.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
     return (
-      "LIVE ANALYSIS ERROR",
-      message.isEmpty ? "Live analysis failed. Try again." : message
+      "שגיאת ניתוח",
+      message.isEmpty ? "הניתוח נכשל. נסו שוב." : message
     )
   }
 
   private func requestRecentScreenshotSuggestionsIfNeeded() async -> Bool {
     guard hasFullAccess else {
-      let message = "Allow Full Access in iOS keyboard settings so Chatmen can analyze screenshots."
+      let message = "אפשרו גישה מלאה בהגדרות המקלדת ב-iOS כדי ש-Chatmen יוכל לנתח צילומי מסך."
       cachedNotice = message
       showAssistantNotice(message)
       return true
@@ -1533,7 +1539,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     let hasPhotoAccess = await ensurePhotoLibraryAccessForScreenshot()
     guard hasPhotoAccess else {
-      let message = "Allow Photos access in iPhone Settings so Chatmen can analyze your latest screenshot."
+      let message = "אפשרו גישה לתמונות בהגדרות ה-iPhone כדי ש-Chatmen יוכל לנתח את צילום המסך האחרון."
       cachedNotice = message
       showAssistantNotice(message)
       return true
@@ -1647,11 +1653,11 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let message: String
 
     if isRunningInSimulator {
-      title = "NO SCREENSHOT FOUND"
-      message = "No screenshot was found in Simulator Photos yet. If it is visible there, tap Chatmen again and Chatmen will use the latest image from the simulator photo library."
+      title = "לא נמצא צילום מסך"
+      message = "לא נמצא צילום מסך בספרייה של הסימולטור עדיין. אם הוא גלוי שם, הקישו שוב על Chatmen ויעשה שימוש בתמונה האחרונה."
     } else {
-      title = "TAKE A SCREENSHOT TO START"
-      message = "Take a screenshot, then tap Chatmen to analyze it."
+      title = "צלמו מסך להתחלה"
+      message = "צלמו מסך ואז הקישו על Chatmen לניתוח."
     }
 
     cachedNotice = message
@@ -1774,13 +1780,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func showAssistantLoading(_ message: String) {
-    assistantHeaderText = "ANALYZING..."
+    assistantHeaderText = "מנתח..."
     assistantState = .loading(message)
     renderAssistant()
   }
 
   private func showAssistantSuggestions(_ suggestions: [String]) {
-    assistantHeaderText = "SAY THIS INSTEAD"
+    assistantHeaderText = "אמרו במקום זה"
     assistantState = .suggestions(suggestions)
     renderAssistant()
   }
@@ -1982,6 +1988,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       "If relevant, return between 6 and 8 concise reply options.",
       "Every option must be natural, text-ready, different from the others, and under 160 characters.",
       "No markdown. No numbering. No extra prose outside JSON.",
+      "IMPORTANT: All reply options and messages must be written entirely in Hebrew.",
       personaInstruction
     ].joined(separator: " ")
   }
@@ -2004,6 +2011,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       "Every option must be natural, message-ready, different from the others, and under 160 characters.",
       "Base each option on the actual screenshot details, names, tone, and topic when visible.",
       "No markdown. No numbering. No extra prose outside JSON.",
+      "IMPORTANT: All reply options and messages must be written entirely in Hebrew.",
       personaInstruction
     ].joined(separator: " ")
   }
@@ -2223,19 +2231,19 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     case .recent:
       return recentEmojis
     case .smileys:
-      return ["Ã°Å¸Ëœâ‚¬","Ã°Å¸Ëœâ€ž","Ã°Å¸ËœÂ","Ã°Å¸Ëœâ€ ","Ã°Å¸Ëœâ€¦","Ã°Å¸Ëœâ€š","Ã°Å¸â„¢â€š","Ã°Å¸Ëœâ€°","Ã°Å¸ËœÅ ","Ã°Å¸ËœÂ","Ã°Å¸ËœËœ","Ã°Å¸ËœÅ½","Ã°Å¸Â¤â€","Ã°Å¸ËœÂ´","Ã°Å¸ËœÂ­","Ã°Å¸Â¥Â¹","Ã°Å¸ËœÂ¤","Ã°Å¸â„¢Æ’","Ã°Å¸Â¤Â­","Ã°Å¸Ëœâ€¡","Ã°Å¸ËœÂ","Ã°Å¸ËœÅ’","Ã°Å¸Â¥Â°","Ã°Å¸ËœÅ“","Ã°Å¸Â¤Â","Ã°Å¸â€Â¥","Ã¢Å“Â¨","Ã°Å¸â€˜â‚¬","Ã°Å¸â„¢Å’","Ã°Å¸Â¥Â³","Ã°Å¸Â¤Â","Ã°Å¸â€™Â¯","Ã°Å¸ËœÂ®","Ã°Å¸ËœÂ¬","Ã°Å¸ËœÂ³","Ã°Å¸Â¥Â²","Ã°Å¸Â¤Â·","Ã°Å¸Â¤â€”","Ã°Å¸ËœÂµ","Ã°Å¸Â«Â¶","Ã°Å¸ËœÂ¶","Ã°Å¸ËœÂ","Ã°Å¸Ëœâ€","Ã°Å¸ËœÂ¢","Ã°Å¸Â¤Â¨","Ã°Å¸ËœÂ¡","Ã°Å¸Â¤Â¯","Ã°Å¸Â¥Â¶"]
+      return ["😀","😄","😁","😆","😅","😂","🙂","😉","😊","😍","😘","😎","🤔","😴","😭","🥹","😤","🙃","🤭","😇","😏","😌","🥰","😜","🤍","🔥","✨","👀","🙌","🥳","🤝","💯","😮","😬","😳","🥲","🤷","🤗","😵","🫶","😶","😐","😔","😢","🤨","😡","🤯","🥶"]
     case .animals:
-      return ["Ã°Å¸ÂÂ¶","Ã°Å¸ÂÂ±","Ã°Å¸ÂÂ­","Ã°Å¸ÂÂ¹","Ã°Å¸ÂÂ°","Ã°Å¸Â¦Å ","Ã°Å¸ÂÂ»","Ã°Å¸ÂÂ¼","Ã°Å¸ÂÂ¨","Ã°Å¸ÂÂ¯","Ã°Å¸Â¦Â","Ã°Å¸ÂÂ®","Ã°Å¸ÂÂ·","Ã°Å¸ÂÂ¸","Ã°Å¸ÂÂµ","Ã°Å¸Ââ€","Ã°Å¸ÂÂ§","Ã°Å¸ÂÂ¦","Ã°Å¸ÂÂ¤","Ã°Å¸Â¦â€ž","Ã°Å¸ÂÂº","Ã°Å¸Ââ€”","Ã°Å¸ÂÂ´","Ã°Å¸Â¦â€¹","Ã°Å¸ÂÂ","Ã°Å¸ÂÂ¢","Ã°Å¸ÂÂ¬","Ã°Å¸Ââ„¢","Ã°Å¸Â¦â€“","Ã°Å¸ÂÂ","Ã°Å¸Â¦â€œ","Ã°Å¸Â¦Â¬","Ã°Å¸Â¦â€™","Ã°Å¸ÂËœ","Ã°Å¸ÂÂ«","Ã°Å¸ÂÂª","Ã°Å¸Â¦Â¥","Ã°Å¸Â¦Â¦","Ã°Å¸Ââ€¡","Ã°Å¸ÂªÂ¿","Ã°Å¸ÂªÂ¼","Ã°Å¸Â¦Å¡","Ã°Å¸Â¦Â©","Ã°Å¸ÂÂ¿Ã¯Â¸Â","Ã°Å¸Â¦â€","Ã°Å¸ÂÂ¾","Ã°Å¸ÂÅ¸","Ã°Å¸ÂÂ "]
+      return ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🐦","🐤","🦄","🐺","🐗","🐴","🦋","🐝","🐢","🐬","🐙","🦖","🐍","🦓","🦬","🦒","🐘","🐫","🐪","🦥","🦦","🐇","🪿","🪼","🦚","🦩","🐿️","🦔","🐾","🐟","🐠"]
     case .food:
-      return ["Ã°Å¸ÂÂ","Ã°Å¸ÂÅ½","Ã°Å¸ÂÂ","Ã°Å¸ÂÅ ","Ã°Å¸Ââ€¹","Ã°Å¸ÂÅ’","Ã°Å¸Ââ€°","Ã°Å¸Ââ€¡","Ã°Å¸Ââ€œ","Ã°Å¸Â«Â","Ã°Å¸Ââ€™","Ã°Å¸Ââ€˜","Ã°Å¸Â¥Â­","Ã°Å¸ÂÂ","Ã°Å¸Â¥Â¥","Ã°Å¸Â¥Â","Ã°Å¸Ââ€¦","Ã°Å¸Â¥â€˜","Ã°Å¸Â¥Â¦","Ã°Å¸Å’Â½","Ã°Å¸Â¥â€¢","Ã°Å¸Â«â€˜","Ã°Å¸Ââ€","Ã°Å¸ÂÅ¸","Ã°Å¸Ââ€¢","Ã°Å¸Å’Â®","Ã°Å¸Å’Â¯","Ã°Å¸Â¥Âª","Ã°Å¸ÂÂ","Ã°Å¸ÂÂ£","Ã°Å¸ÂÅ“","Ã°Å¸ÂÂ©","Ã°Å¸ÂÂª","Ã°Å¸Å½â€š","Ã°Å¸ÂÂ«","Ã°Å¸ÂÂ¿","Ã°Å¸Â¥Â¤","Ã¢Ëœâ€¢Ã¯Â¸Â","Ã°Å¸ÂÂµ","Ã°Å¸Â¥â€š","Ã°Å¸ÂÂº","Ã°Å¸ÂÂ·","Ã°Å¸Â¥â€º","Ã°Å¸Â§Æ’","Ã°Å¸ÂÂ³","Ã°Å¸Â¥Å¾","Ã°Å¸Â§Â","Ã°Å¸Ââ€œ"]
+      return ["🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🥑","🥦","🌽","🥕","🫑","🍔","🍟","🍕","🌮","🌯","🥪","🍝","🍣","🍜","🍩","🍪","🎂","🍫","🍿","🥤","☕️","🍵","🥂","🍺","🍷","🥛","🧃","🍳","🥞","🧁","🍓"]
     case .travel:
-      return ["Ã°Å¸Å¡â€”","Ã°Å¸Å¡â€¢","Ã°Å¸Å¡â„¢","Ã°Å¸Å¡Å’","Ã°Å¸Å¡Å½","Ã°Å¸ÂÅ½Ã¯Â¸Â","Ã°Å¸Å¡â€œ","Ã°Å¸Å¡â€˜","Ã°Å¸Å¡â€™","Ã°Å¸Å¡Â","Ã°Å¸â€ºÂ»","Ã°Å¸Å¡Å¡","Ã¢Å“Ë†Ã¯Â¸Â","Ã°Å¸â€ºÂ«","Ã°Å¸â€ºÂ¬","Ã°Å¸Å¡Â","Ã¢â€ºÂµÃ¯Â¸Â","Ã°Å¸Å¡Â¤","Ã°Å¸â€ºÂ³Ã¯Â¸Â","Ã°Å¸Å¡â‚¬","Ã°Å¸Å’Â","Ã°Å¸Å’Å½","Ã°Å¸Å’Â","Ã°Å¸Ââ€“Ã¯Â¸Â","Ã°Å¸ÂÂÃ¯Â¸Â","Ã°Å¸Ââ€¢Ã¯Â¸Â","Ã°Å¸ÂÅ“Ã¯Â¸Â","Ã°Å¸Ââ€Ã¯Â¸Â","Ã°Å¸â€”Â½","Ã°Å¸â€”Â¼","Ã°Å¸ÂÂ°","Ã°Å¸ÂÅ¸Ã¯Â¸Â","Ã°Å¸Ââ„¢Ã¯Â¸Â","Ã°Å¸Å’â€ ","Ã°Å¸Å’Æ’","Ã°Å¸Å’Â","Ã°Å¸Å½Â¡","Ã°Å¸Å½Â¢","Ã°Å¸Å¡Â","Ã°Å¸Å¡Â¦","Ã°Å¸â€ºÂ£Ã¯Â¸Â","Ã¢â€ºÂ½Ã¯Â¸Â","Ã°Å¸Â§Â­","Ã°Å¸â€”ÂºÃ¯Â¸Â","Ã°Å¸ÂÂ ","Ã°Å¸ÂÂ¡","Ã°Å¸ÂÂ¨","Ã°Å¸â€ºÅ½Ã¯Â¸Â"]
+      return ["🚗","🚕","🚙","🚌","🚎","🏎️","🚓","🚑","🚒","🚐","🛻","🚚","✈️","🛫","🛬","🚁","⛵️","🚤","🛳️","🚀","🌍","🌎","🌏","🏖️","🏝️","🏕️","🏜️","🏔️","🗽","🗼","🏰","🏟️","🏙️","🌆","🌃","🌁","🎡","🎢","🚏","🚦","🛣️","⛽️","🧭","🗺️","🏠","🏡","🏨","🛎️"]
     case .activities:
-      return ["Ã°Å¸Ââ€ ","Ã°Å¸Â¥â€¡","Ã°Å¸Â¥Ë†","Ã°Å¸Â¥â€°","Ã¢Å¡Â½Ã¯Â¸Â","Ã°Å¸Ââ‚¬","Ã°Å¸ÂË†","Ã¢Å¡Â¾Ã¯Â¸Â","Ã°Å¸Å½Â¾","Ã°Å¸ÂÂ","Ã°Å¸Å½Â±","Ã°Å¸Ââ€œ","Ã°Å¸ÂÂ¸","Ã°Å¸Â¥Å ","Ã°Å¸Â¥â€¹","Ã°Å¸Å½Â¯","Ã°Å¸Å½Â®","Ã°Å¸Å½Â²","Ã°Å¸Â§Â©","Ã°Å¸Å½Â³","Ã°Å¸Å½Â¤","Ã°Å¸Å½Â§","Ã°Å¸Å½Â¸","Ã°Å¸Å½Â¹","Ã°Å¸Â¥Â","Ã°Å¸Å½Â»","Ã°Å¸Å½Â¬","Ã°Å¸â€œÂ¸","Ã°Å¸â€œÅ¡","Ã°Å¸Â§Ëœ","Ã°Å¸Ââ€¹Ã¯Â¸Â","Ã°Å¸Â¤Â¸","Ã°Å¸Ââ€ž","Ã°Å¸Å¡Â´","Ã°Å¸Å½Â¨","Ã°Å¸ÂªÂ©","Ã°Å¸Å½Å¸Ã¯Â¸Â","Ã°Å¸Å½Â­","Ã°Å¸Å½Âª","Ã°Å¸â€¢Â¹Ã¯Â¸Â","Ã°Å¸Æ’Â","Ã°Å¸Å½Â°","Ã°Å¸Âªâ€ž","Ã°Å¸Â¥Â","Ã°Å¸ÂÂ¹","Ã°Å¸Å½Â£","Ã°Å¸Â¥Â¾","Ã°Å¸â€ºÂ¹"]
+      return ["🏆","🥇","🥈","🥉","⚽️","🏀","🏈","⚾️","🎾","🏐","🎱","🏓","🏸","🥊","🥋","🎯","🎮","🎲","🧩","🎳","🎤","🎧","🎸","🎹","🥁","🎻","🎬","📸","📚","🧘","🏋️","🤸","🏄","🚴","🎨","🪩","🎟️","🎭","🎪","🕹️","🃏","🎰","🪄","🥏","🏹","🎣","🥾","🛹"]
     case .objects:
-      return ["Ã°Å¸â€™Â¡","Ã°Å¸â€œÂ±","Ã°Å¸â€™Â»","Ã¢Å’Å¡Ã¯Â¸Â","Ã°Å¸Å½Â§","Ã°Å¸â€œÂ·","Ã°Å¸â€œÂ¹","Ã°Å¸â€“Â¨Ã¯Â¸Â","Ã°Å¸â€¢Â¹Ã¯Â¸Â","Ã¢Å’Â¨Ã¯Â¸Â","Ã°Å¸â€“Â±Ã¯Â¸Â","Ã°Å¸â€™Â¿","Ã°Å¸â€œâ‚¬","Ã°Å¸â€œÅ½","Ã°Å¸â€œÅ’","Ã°Å¸â€œÂ","Ã°Å¸â€œâ€œ","Ã°Å¸â€œâ€","Ã°Å¸â€œâ€¢","Ã°Å¸â€œâ€”","Ã°Å¸â€œËœ","Ã°Å¸â€œâ„¢","Ã°Å¸Â§Â ","Ã°Å¸Â«â‚¬","Ã°Å¸â€™Â¼","Ã°Å¸Â§Â³","Ã°Å¸â€â€˜","Ã°Å¸ÂªÂª","Ã°Å¸â€™Â³","Ã°Å¸Âªâ„¢","Ã°Å¸Â§Â¸","Ã°Å¸â€ºÂÃ¯Â¸Â","Ã°Å¸ÂªÅ¾","Ã°Å¸â€ºâ€¹Ã¯Â¸Â","Ã°Å¸Å¡Â¿","Ã°Å¸ÂªÂ¥","Ã°Å¸Â§Â´","Ã°Å¸ÂªÂ®","Ã°Å¸â€™â€ž","Ã°Å¸â€™Â","Ã°Å¸â€™Å½","Ã°Å¸â€Â®","Ã°Å¸Â§Â¿","Ã°Å¸â€¢Â¯Ã¯Â¸Â","Ã°Å¸Â§Â¯","Ã°Å¸ÂªÂ«","Ã°Å¸â€â€¹","Ã°Å¸â€œÂ¡"]
+      return ["💡","📱","💻","⌚️","🎧","📷","📹","🖨️","🕹️","⌨️","🖱️","💿","📀","📎","📌","📍","📓","📔","📕","📗","📘","📙","🧠","🫀","💼","🧳","🔑","🪪","💳","🪙","🧸","🛏️","🪞","🛋️","🚿","🪥","🧴","🪮","💄","💍","💎","🔮","🧿","🕯️","🧯","🪫","🔋","📡"]
     case .symbols:
-      return ["Ã¢Å“Â¨","Ã¢ÂÂ¤Ã¯Â¸Â","Ã°Å¸Â§Â¡","Ã°Å¸â€™â€º","Ã°Å¸â€™Å¡","Ã°Å¸â€™â„¢","Ã°Å¸â€™Å“","Ã°Å¸â€“Â¤","Ã°Å¸Â¤Â","Ã°Å¸Â¤Å½","Ã°Å¸â€™â€","Ã¢ÂÂ£Ã¯Â¸Â","Ã°Å¸â€™â€¢","Ã°Å¸â€™Å¾","Ã°Å¸â€™â€œ","Ã°Å¸â€™â€”","Ã°Å¸â€™â€“","Ã°Å¸â€™Ëœ","Ã°Å¸â€™Â","Ã°Å¸â€Â¥","Ã¢Â­ÂÃ¯Â¸Â","Ã°Å¸Å’Å¸","Ã°Å¸â€™Â«","Ã¢Å¡Â¡Ã¯Â¸Â","Ã¢Ëœâ‚¬Ã¯Â¸Â","Ã°Å¸Å’â„¢","Ã¢ËœÂÃ¯Â¸Â","Ã¢Ââ€žÃ¯Â¸Â","Ã¢Ëœâ€Ã¯Â¸Â","Ã¢Å“â€¦","Ã¢ÂÅ’","Ã¢Â­â€¢Ã¯Â¸Â","Ã¢Ââ€”Ã¯Â¸Â","Ã¢Ââ€œ","Ã¢â‚¬Â¼Ã¯Â¸Â","Ã°Å¸â€™Â¯","Ã°Å¸â€Â","Ã°Å¸â€â€ž","Ã°Å¸â€â€™","Ã°Å¸â€â€œ","Ã°Å¸â€œÂ","Ã°Å¸â€â€”","Ã¢Å¾â€¢","Ã¢Å¾â€“","Ã¢Å¾â€”","Ã¢Å“â€“Ã¯Â¸Â","Ã¢â€ â€”Ã¯Â¸Â","Ã¢â€ Â©Ã¯Â¸Â"]
+      return ["✨","❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❣️","💕","💞","💓","💗","💖","💘","💝","🔥","⭐️","🌟","💫","⚡️","☀️","🌙","☁️","❄️","☔️","✅","❌","⭕️","❗️","❓","‼️","💯","🔁","🔄","🔒","🔓","📍","🔗","➕","➖","➗","✖️","↗️","↩️"]
     }
   }
 }

@@ -3,23 +3,23 @@
   <string name="chatmen_keyboard_name">Chatmen</string>
   <string name="chatmen_keyboard_subtype_en_us">English (US)</string>
   <string name="chatmen_keyboard_footer_label">Chatmen</string>
-  <string name="chatmen_keyboard_screenshot_detected">&#x2190; Screenshot detected. Tap to start!</string>
-  <string name="chatmen_keyboard_take_screenshot_prompt">Take a screenshot to start</string>
-  <string name="chatmen_keyboard_header_analyzing">Analyzing...</string>
-  <string name="chatmen_keyboard_thinking">Analyzing the screenshot...</string>
-  <string name="chatmen_keyboard_say_this_instead">Say this instead</string>
-  <string name="chatmen_keyboard_tap_to_paste">Tap to paste</string>
-  <string name="chatmen_keyboard_need_chat_screenshot">Need a chat screenshot</string>
-  <string name="chatmen_keyboard_analysis_error_title">Analysis error</string>
-  <string name="chatmen_keyboard_context">+ Context</string>
-  <string name="chatmen_keyboard_action_rephrase">&#x1F504; Rephrase</string>
-  <string name="chatmen_keyboard_action_same_vibe">&#x2728; Same Vibe</string>
-  <string name="chatmen_keyboard_action_add_question">&#x2753; Add Question</string>
-  <string name="chatmen_keyboard_action_longer">&#x2197; Longer</string>
-  <string name="chatmen_keyboard_context_hint_rephrase">Type context in the text field, then tap Rephrase</string>
-  <string name="chatmen_keyboard_context_hint_same_vibe">Type context in the text field, then tap Same Vibe</string>
-  <string name="chatmen_keyboard_context_hint_add_question">Type context in the text field, then tap Add Question</string>
-  <string name="chatmen_keyboard_context_hint_longer">Type context in the text field, then tap Longer</string>
+  <string name="chatmen_keyboard_screenshot_detected">זוהה צילום מסך. הקישו להתחלה! &#x2190;</string>
+  <string name="chatmen_keyboard_take_screenshot_prompt">צלמו מסך להתחלה</string>
+  <string name="chatmen_keyboard_header_analyzing">מנתח...</string>
+  <string name="chatmen_keyboard_thinking">מנתח את צילום המסך...</string>
+  <string name="chatmen_keyboard_say_this_instead">אמרו במקום זה</string>
+  <string name="chatmen_keyboard_tap_to_paste">הקישו להדבקה</string>
+  <string name="chatmen_keyboard_need_chat_screenshot">נדרש צילום מסך של שיחה</string>
+  <string name="chatmen_keyboard_analysis_error_title">שגיאת ניתוח</string>
+  <string name="chatmen_keyboard_context">+ הקשר</string>
+  <string name="chatmen_keyboard_action_rephrase">&#x1F504; ניסוח מחדש</string>
+  <string name="chatmen_keyboard_action_same_vibe">&#x2728; אותה אווירה</string>
+  <string name="chatmen_keyboard_action_add_question">&#x2753; הוסף שאלה</string>
+  <string name="chatmen_keyboard_action_longer">&#x2197; ארוך יותר</string>
+  <string name="chatmen_keyboard_context_hint_rephrase">הקלידו הקשר בשדה הטקסט, ואז הקישו על ניסוח מחדש</string>
+  <string name="chatmen_keyboard_context_hint_same_vibe">הקלידו הקשר בשדה הטקסט, ואז הקישו על אותה אווירה</string>
+  <string name="chatmen_keyboard_context_hint_add_question">הקלידו הקשר בשדה הטקסט, ואז הקישו על הוסף שאלה</string>
+  <string name="chatmen_keyboard_context_hint_longer">הקלידו הקשר בשדה הטקסט, ואז הקישו על ארוך יותר</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">dark</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>
