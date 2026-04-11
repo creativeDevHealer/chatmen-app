@@ -60,12 +60,12 @@ export default function NewChatRoute() {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerWrap}>
           <ActivityIndicator color={Palette.accent} size="small" />
-          <Text style={styles.title}>Starting a new chat...</Text>
+          <Text style={styles.title}>פותח צ׳אט חדש...</Text>
           {errorMessage ? (
             <>
               <Text style={styles.errorText}>{errorMessage}</Text>
               <ScalePressable onPress={() => void bootstrapThread()} style={styles.retryButton}>
-                <Text style={styles.retryText}>Try again</Text>
+                <Text style={styles.retryText}>לנסות שוב</Text>
               </ScalePressable>
             </>
           ) : null}
@@ -126,5 +126,5 @@ function getErrorMessage(error: unknown) {
     return error.message;
   }
 
-  return 'Could not create a new chat.';
+  return "לא ניתן ליצור צ'אט חדש.";
 }

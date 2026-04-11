@@ -71,13 +71,13 @@ export default function ChatThreadScreen() {
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
   const safeThreadId = typeof threadId === 'string' ? threadId : '';
   const canSend = draftText.trim().length > 0 || draftAttachments.length > 0;
-  const headerTitle = thread?.title || 'New Chat';
+  const headerTitle = thread?.title || "צ'אט חדש";
   const visibleMessages = useMemo(
     () => (optimisticMessage ? [...messages, optimisticMessage] : messages),
     [messages, optimisticMessage]
   );
   const emptyCopy = useMemo(
-    () => (!isLoading && !visibleMessages.length ? 'This chat is empty right now.' : null),
+    () => (!isLoading && !visibleMessages.length ? "הצ'אט הזה ריק כרגע." : null),
     [isLoading, visibleMessages.length]
   );
 
@@ -102,7 +102,7 @@ export default function ChatThreadScreen() {
         setThread(null);
         setMessages([]);
         setOptimisticMessage(null);
-        setErrorMessage('That chat could not be found.');
+        setErrorMessage("לא נמצא צ'אט כזה.");
         return;
       }
 
@@ -110,7 +110,7 @@ export default function ChatThreadScreen() {
       setMessages(nextMessages);
       setOptimisticMessage(null);
     } catch (error) {
-      setErrorMessage(getErrorMessage(error, 'Could not load this chat.'));
+      setErrorMessage(getErrorMessage(error, "לא ניתן לטעון את הצ'אט הזה."));
     } finally {
       if (showLoader) {
         setIsLoading(false);
@@ -163,9 +163,9 @@ export default function ChatThreadScreen() {
         setDraftText(textToSend);
         setDraftAttachments(attachmentsToSend);
 
-        const message = getErrorMessage(error, 'Could not send that message.');
+        const message = getErrorMessage(error, 'לא ניתן לשלוח את ההודעה הזו.');
         setErrorMessage(message);
-        Alert.alert('Chatmen', message);
+        Alert.alert('צאטמן', message);
       } finally {
         setIsSending(false);
       }
@@ -285,7 +285,7 @@ export default function ChatThreadScreen() {
       const nextAttachments = [...current, ...pickedImages.slice(0, remainingSlots)];
 
       if (current.length + pickedImages.length > 5) {
-        Alert.alert('Only 5 screenshots', 'You can attach up to 5 screenshots at a time.');
+        Alert.alert('עד 5 צילומי מסך', 'אפשר לצרף עד 5 צילומי מסך בכל פעם.');
       }
 
       return nextAttachments;
@@ -309,7 +309,7 @@ export default function ChatThreadScreen() {
                   onPress={() => router.back()}
                   scaleTo={0.9}
                   style={styles.headerIconButton}>
-                  <MaterialIcons name="arrow-back-ios" size={ui.scale(22)} color={Palette.text} />
+                  <MaterialIcons name="arrow-forward-ios" size={ui.scale(22)} color={Palette.text} />
                 </ScalePressable>
                 <Text numberOfLines={1} style={styles.headerTitle}>
                   {headerTitle}
@@ -363,7 +363,7 @@ export default function ChatThreadScreen() {
                     <View style={styles.typingRow}>
                       <View style={styles.typingBubble}>
                         <ActivityIndicator color={Palette.accent} size="small" />
-                        <Text style={styles.typingText}>Chatmen is thinking...</Text>
+                        <Text style={styles.typingText}>Chatmen חושב...</Text>
                       </View>
                     </View>
                   ) : null}
@@ -448,7 +448,7 @@ export default function ChatThreadScreen() {
                       }}
                       multiline
                       blurOnSubmit={false}
-                      placeholder="Send a message"
+                      placeholder="הקלד/י הודעה"
                       placeholderTextColor={Palette.textMuted}
                       selectionColor={Palette.accent}
                       style={[styles.input, { height: inputHeight }]}
@@ -566,6 +566,7 @@ function getStyles(
       fontSize: scale(18, 0.92, 1.04),
       fontFamily: Fonts.display,
       flexShrink: 1,
+      textAlign: 'right',
     },
     content: {
       flexGrow: 1,
@@ -618,6 +619,7 @@ function getStyles(
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(24, 0.92, 1.04),
       fontFamily: Fonts.sans,
+      writingDirection: 'rtl',
     },
     attachmentGrid: {
       flexDirection: 'row',
@@ -780,6 +782,7 @@ function getStyles(
       paddingVertical: 0,
       textAlignVertical: Platform.OS === 'android' ? 'top' : 'center',
       includeFontPadding: false,
+      writingDirection: 'rtl',
     },
     sendButton: {
       width: scale(34, 0.92, 1.02),

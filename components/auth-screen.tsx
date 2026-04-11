@@ -29,7 +29,7 @@ export function AuthScreen({
   title,
 }: AuthScreenProps) {
   const ui = useResponsiveMetrics();
-  const styles = getStyles(ui.scale, ui.vertical);
+  const styles = getStyles(ui.width, ui.scale, ui.vertical);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -43,6 +43,7 @@ export function AuthScreen({
         style={styles.keyboardAvoiding}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
@@ -55,13 +56,11 @@ export function AuthScreen({
             </View>
           </Reveal>
 
-          <Reveal delay={90} duration={380} from="left">
-            <View style={styles.copyBlock}>
-              <Text style={styles.eyebrow}>{eyebrow}</Text>
-              <Text style={styles.title}>{title}</Text>
-              <Text style={styles.subtitle}>{subtitle}</Text>
-            </View>
-          </Reveal>
+          <View style={styles.copyBlock}>
+            <Text style={styles.eyebrow}>{eyebrow}</Text>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          </View>
 
           <Reveal delay={130} duration={420} from="bottom">
             <View style={styles.form}>{children}</View>
@@ -79,9 +78,12 @@ export function AuthScreen({
 }
 
 function getStyles(
+  width: number,
   scale: (size: number, minFactor?: number, maxFactor?: number) => number,
   vertical: (size: number, minFactor?: number, maxFactor?: number) => number
 ) {
+  const horizontalPadding = scale(24);
+
   return StyleSheet.create({
     safeArea: {
       flex: 1,
@@ -118,14 +120,18 @@ function getStyles(
     keyboardAvoiding: {
       flex: 1,
     },
+    scroll: {
+      flex: 1,
+      width: width,
+    },
     content: {
       flexGrow: 1,
-      paddingHorizontal: scale(24),
+      paddingHorizontal: horizontalPadding,
       paddingTop: vertical(20),
       paddingBottom: vertical(28),
     },
     logoWrap: {
-      alignItems: 'flex-start',
+      alignItems: 'flex-end',
     },
     copyBlock: {
       marginTop: vertical(34),
@@ -137,20 +143,24 @@ function getStyles(
       letterSpacing: scale(1.1, 0.92, 1.04),
       textTransform: 'uppercase',
       fontFamily: Fonts.display,
+      textAlign: 'left',
+      writingDirection: 'rtl',
     },
     title: {
       color: Palette.text,
       fontSize: scale(38, 0.84, 1.02),
       lineHeight: scale(43, 0.84, 1.02),
       fontFamily: Fonts.display,
-      maxWidth: '88%',
+      textAlign: 'left',
+      writingDirection: 'rtl',
     },
     subtitle: {
       color: Palette.textMuted,
       fontSize: scale(16.5, 0.92, 1.02),
       lineHeight: scale(25, 0.92, 1.02),
       fontFamily: Fonts.sans,
-      maxWidth: '94%',
+      textAlign: 'left',
+      writingDirection: 'rtl',
     },
     form: {
       marginTop: vertical(34),

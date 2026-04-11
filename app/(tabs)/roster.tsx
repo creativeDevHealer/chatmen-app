@@ -13,19 +13,19 @@ import {
 import { Swipeable } from 'react-native-gesture-handler';
 
 import { AppScreen } from '@/components/app-screen';
+import { useRosterProfile } from '@/components/roster-profile-context';
+import { useSession } from '@/components/session-context';
+import { CircularScoreRing } from '@/components/ui/circular-score-ring';
 import { FloatingLoop } from '@/components/ui/floating-loop';
 import { Reveal } from '@/components/ui/reveal';
-import { CircularScoreRing } from '@/components/ui/circular-score-ring';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { rosterFeatures } from '@/constants/mock-data';
 import { Fonts, Palette } from '@/constants/theme';
-import { useRosterProfile } from '@/components/roster-profile-context';
-import { useSession } from '@/components/session-context';
-import { Image } from 'expo-image';
 import { PickedDeviceImage, pickImagesFromDevice } from '@/utils/device-gallery';
+import { useResponsiveMetrics } from '@/utils/responsive';
 import {
-  RosterAnalysisResult,
   requestRosterAnalysis,
+  RosterAnalysisResult,
 } from '@/utils/roster-analysis';
 import { buildRosterProfileDetail } from '@/utils/roster-profile';
 import {
@@ -35,13 +35,13 @@ import {
   PersistedRosterRun,
   saveRosterRun,
 } from '@/utils/roster-service';
-import { useResponsiveMetrics } from '@/utils/responsive';
+import { Image } from 'expo-image';
 
 const ANALYSIS_STEPS = [
-  { key: 'upload', label: 'Upload', progress: 16, status: 'Uploading screenshots...' },
-  { key: 'process', label: 'Process', progress: 46, status: 'Processing your screenshots...' },
-  { key: 'analyze', label: 'Analyze', progress: 74, status: 'Analyzing your style...' },
-  { key: 'score', label: 'Score', progress: 100, status: 'Calculating your Rizz Score...' },
+  { key: 'upload', label: 'העלאה', progress: 16, status: 'מעלה צילומי מסך...' },
+  { key: 'process', label: 'עיבוד', progress: 46, status: 'מעבד את צילומי המסך שלך...' },
+  { key: 'analyze', label: 'ניתוח', progress: 74, status: 'מנתח את הסגנון שלך...' },
+  { key: 'score', label: 'ציון', progress: 100, status: 'מחשב את ציון הריז שלך...' },
 ] as const;
 
 type AnalysisStepKey = (typeof ANALYSIS_STEPS)[number]['key'];
@@ -134,7 +134,7 @@ export default function RosterScreen() {
         }
 
         applyPersistedRun(null);
-        setAnalysisError('Could not load your saved roster right now.');
+        setAnalysisError('לא ניתן לטעון את הרוסטר השמור כרגע.');
       } finally {
         if (isMounted) {
           setIsLoadingStoredRun(false);
@@ -163,7 +163,7 @@ export default function RosterScreen() {
 
       const analysisPromise = requestRosterAnalysis({
         screenshots: pickedImages,
-        userName: user?.name || 'there',
+        userName: user?.name || 'שם',
       });
 
       await delay(760);
@@ -215,7 +215,7 @@ export default function RosterScreen() {
           const fallbackPeople = pickedImages.map((image, index) => ({
             id: result.people[index]?.id ?? image.id,
             insight: result.people[index]?.insight ?? '',
-            name: result.people[index]?.name ?? `Person ${index + 1}`,
+            name: result.people[index]?.name ?? `אדם ${index + 1}`,
             orderIndex: index,
             screenshot: {
               ...image,
@@ -242,7 +242,7 @@ export default function RosterScreen() {
         setIsAnalyzing(false);
         setAnalysisStep(null);
         setAnalysisProgress(0);
-        setAnalysisError('Could not save your roster analysis right now.');
+        setAnalysisError('לא ניתן לשמור את ניתוח הרוסטר כרגע.');
       }
     },
     [applyPersistedRun, user?.id, user?.name]
@@ -269,10 +269,10 @@ export default function RosterScreen() {
 
     try {
       await Share.share({
-        message: `My Chatmen Rizz score is ${analysisResult.score}. ${analysisResult.archetype}. ${analysisResult.summary}`,
+        message: `ציון הריז שלי ב-Chatmen הוא ${analysisResult.score}. ${analysisResult.archetype}. ${analysisResult.summary}`,
       });
     } catch {
-      Alert.alert('Chatmen', 'Could not open the share sheet.');
+      Alert.alert('צאטמן', 'לא ניתן לפתוח את חלון השיתוף.');
     }
   }
 
@@ -346,7 +346,7 @@ export default function RosterScreen() {
           ),
           screenshots: previousItems.map((item) => item.screenshot),
         });
-        Alert.alert('Chatmen', 'Could not delete this roster item right now.');
+        Alert.alert('צאטמן', 'לא ניתן למחוק את פריט הרוסטר כרגע.');
       } finally {
         setDeletingPersonId(null);
       }
@@ -362,8 +362,8 @@ export default function RosterScreen() {
 
   return (
     <AppScreen contentStyle={styles.screenContent}>
-      <Text style={styles.pageTitle}>Roster</Text>
-      <Text style={styles.pageSubtitle}>Your conversation analysis</Text>
+      <Text style={styles.pageTitle}>רוסטר</Text>
+      <Text style={styles.pageSubtitle}>ניתוח השיחות שלך</Text>
 
       {analysisError ? <Text style={styles.errorText}>{analysisError}</Text> : null}
 
@@ -411,7 +411,7 @@ export default function RosterScreen() {
 
             {currentStepIndex >= 1 ? (
               <View style={styles.progressRosterBlock}>
-                <Text style={styles.progressRosterText}>Analyzing ({thumbnailItems.length})</Text>
+                <Text style={styles.progressRosterText}>מנתח ({thumbnailItems.length})</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -423,7 +423,7 @@ export default function RosterScreen() {
                         contentFit="cover"
                         style={styles.progressRosterThumb}
                       />
-                      <Text style={styles.progressRosterChipLabel}>{`Person ${index + 1}`}</Text>
+                      <Text style={styles.progressRosterChipLabel}>{`אדם ${index + 1}`}</Text>
                       <View style={styles.progressRosterCheck}>
                         <MaterialIcons name="check" size={ui.scale(12)} color={Palette.text} />
                       </View>
@@ -439,17 +439,17 @@ export default function RosterScreen() {
           <Reveal delay={80} duration={360} from="bottom">
             <ScalePressable onPress={handlePickScreenshots} style={styles.addMoreButton}>
               <MaterialIcons name="add-photo-alternate" size={ui.scale(22)} color={Palette.accent} />
-              <Text style={styles.addMoreButtonText}>Add More Screenshots</Text>
+              <Text style={styles.addMoreButtonText}>הוספת צילומי מסך</Text>
             </ScalePressable>
           </Reveal>
 
           <Reveal delay={130} duration={380} from="bottom">
             <View style={styles.scoreCard}>
               <View style={styles.scoreCardHeader}>
-                <Text style={styles.scoreCardTitle}>Your Rizz</Text>
+                <Text style={styles.scoreCardTitle}>ציון הריז שלך</Text>
                 <ScalePressable onPress={handleShare} style={styles.shareButton}>
                   <MaterialIcons name="share" size={ui.scale(16)} color={Palette.text} />
-                  <Text style={styles.shareButtonText}>Share</Text>
+                  <Text style={styles.shareButtonText}>שיתוף</Text>
                 </ScalePressable>
               </View>
 
@@ -474,8 +474,8 @@ export default function RosterScreen() {
               <ScalePressable
                 onPress={handleOpenFullProfile}
                 style={styles.fullProfileButton}>
-                <Text style={styles.fullProfileText}>View full profile</Text>
-                <MaterialIcons name="chevron-right" size={ui.scale(18)} color={Palette.textMuted} />
+                <Text style={styles.fullProfileText}>לצפייה בפרופיל המלא</Text>
+                <MaterialIcons name="chevron-left" size={ui.scale(18)} color={Palette.textMuted} />
               </ScalePressable>
             </View>
           </Reveal>
@@ -521,24 +521,24 @@ export default function RosterScreen() {
           </Reveal>
 
           <Reveal delay={90} duration={360} from="bottom">
-            <Text style={styles.idleTitle}>Analyze Your Conversations</Text>
+            <Text style={styles.idleTitle}>ניתוח השיחות שלך</Text>
           </Reveal>
 
           <Reveal delay={130} duration={360} from="bottom">
             <Text style={styles.idleSubtitle}>
-              Upload conversation screenshots to get your Rizz score and personalized insights.
+              העלו צילומי מסך של שיחות כדי לקבל ציון ריז ותובנות מותאמות אישית.
             </Text>
           </Reveal>
 
           <Reveal delay={190} duration={360} from="bottom" style={styles.primaryButtonReveal}>
             <ScalePressable onPress={handlePickScreenshots} style={styles.primaryButton}>
               <MaterialIcons name="photo-library" size={ui.scale(22)} color={Palette.text} />
-              <Text style={styles.primaryButtonText}>Select Screenshots</Text>
+              <Text style={styles.primaryButtonText}>בחירת צילומי מסך</Text>
             </ScalePressable>
           </Reveal>
 
           <Reveal delay={240} duration={360} from="bottom">
-            <Text style={styles.helperText}>Up to 10 screenshots</Text>
+            <Text style={styles.helperText}>עד 10 צילומי מסך</Text>
           </Reveal>
 
           <View style={styles.featureRow}>
@@ -585,9 +585,9 @@ function SwipeableRosterPersonCard({
     <Swipeable
       ref={swipeableRef}
       friction={1.8}
-      overshootRight={false}
-      rightThreshold={44}
-      renderRightActions={() => (
+      overshootLeft={false}
+      leftThreshold={44}
+      renderLeftActions={() => (
         <ScalePressable
           disabled={deleting}
           onPress={() => {
@@ -600,7 +600,7 @@ function SwipeableRosterPersonCard({
           ) : (
             <>
               <MaterialIcons name="delete-outline" size={uiScale(24)} color={Palette.text} />
-              <Text style={styles.personDeleteActionText}>Delete</Text>
+              <Text style={styles.personDeleteActionText}>מחיקה</Text>
             </>
           )}
         </ScalePressable>
@@ -611,7 +611,7 @@ function SwipeableRosterPersonCard({
           <Text style={styles.personName}>{item.name}</Text>
           <Text style={styles.personInsight}>{item.insight}</Text>
         </View>
-        <MaterialIcons name="chevron-right" size={uiScale(18)} color={Palette.textMuted} />
+        <MaterialIcons name="chevron-left" size={uiScale(18)} color={Palette.textMuted} />
       </ScalePressable>
     </Swipeable>
   );
@@ -974,6 +974,7 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: scale(12, 0.84, 1),
+      direction: 'rtl',
     },
     personDeleteAction: {
       width: scale(86, 0.88, 1),
@@ -983,7 +984,7 @@ function getStyles(
       alignItems: 'center',
       justifyContent: 'center',
       gap: vertical(8, 0.92, 1.02),
-      marginLeft: scale(10, 0.84, 1),
+      marginRight: scale(10, 0.84, 1),
     },
     personDeleteActionDisabled: {
       opacity: 0.72,

@@ -30,7 +30,7 @@ export default function ChatScreen() {
   const { activePersonaLabel } = usePersona();
   const { user } = useSession();
   const [threads, setThreads] = useState<ChatThread[]>([]);
-  const [selectedFilter, setSelectedFilter] = useState<(typeof chatFilters)[number]>('All');
+  const [selectedFilter, setSelectedFilter] = useState<(typeof chatFilters)[number]>('הכל');
   const [search, setSearch] = useState('');
   const [screenshotCount, setScreenshotCount] = useState(0);
   const [deletingThreadId, setDeletingThreadId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function ChatScreen() {
       const nextThreads = await listChatThreads(user.id);
       setThreads(nextThreads);
     } catch (error) {
-      setErrorMessage(getErrorMessage(error, 'Could not load your chats.'));
+      setErrorMessage(getErrorMessage(error, "לא ניתן לטעון את הצ'אטים שלך."));
     } finally {
       setIsLoading(false);
       setHasResolvedInitialLoad(true);
@@ -112,9 +112,9 @@ export default function ChatScreen() {
         params: { threadId: thread.id },
       });
     } catch (error) {
-      const message = getErrorMessage(error, 'Could not start screenshot analysis.');
+      const message = getErrorMessage(error, 'לא ניתן להתחיל ניתוח צילום מסך.');
       setErrorMessage(message);
-      Alert.alert('Chatmen', message);
+      Alert.alert('צאטמן', message);
     }
   }
 
@@ -133,9 +133,9 @@ export default function ChatScreen() {
         await deleteChatThread(thread.id, user.id);
       } catch (error) {
         setThreads(previousThreads);
-        const message = getErrorMessage(error, 'Could not delete that chat.');
+        const message = getErrorMessage(error, "לא ניתן למחוק את הצ'אט הזה.");
         setErrorMessage(message);
-        Alert.alert('Chatmen', message);
+        Alert.alert('צאטמן', message);
       } finally {
         setDeletingThreadId(null);
       }
@@ -146,14 +146,14 @@ export default function ChatScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.screenContent}>
       <View style={styles.fixedSection}>
-        <Text style={styles.title}>Chats</Text>
-        <Text style={styles.subtitle}>Start fresh or upload a screenshot</Text>
+        <Text style={styles.title}>צ׳אטים</Text>
+        <Text style={styles.subtitle}>אפשר להתחיל חדש או להעלות צילום מסך</Text>
 
         <View style={styles.actionsRow}>
           {chatActions.map((action) => {
             const actionSubtitle =
               action.id === 'screenshot' && screenshotCount > 0
-                ? `${screenshotCount} selected`
+                ? `${screenshotCount} נבחרו`
                 : action.subtitle;
 
             return (
@@ -194,7 +194,7 @@ export default function ChatScreen() {
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="Search chats..."
+                placeholder="חיפוש בצ׳אטים..."
                 placeholderTextColor={Palette.textMuted}
                 style={styles.searchInput}
               />
@@ -256,7 +256,7 @@ export default function ChatScreen() {
                 ))}
               </View>
             ) : (
-              <Text style={styles.emptySearch}>No chats matched that search.</Text>
+              <Text style={styles.emptySearch}>לא נמצאו צ׳אטים שמתאימים לחיפוש.</Text>
             )}
           </ScrollView>
         </View>
@@ -278,9 +278,9 @@ export default function ChatScreen() {
                   style={styles.emptyIcon}
                 />
               </FloatingLoop>
-              <Text style={styles.emptyTitle}>No chats yet</Text>
+              <Text style={styles.emptyTitle}>עדיין אין צ׳אטים</Text>
               <Text style={styles.emptySubtitle}>
-                Create a new chat or upload a screenshot to get started
+                צרו צ׳אט חדש או העלו צילום מסך כדי להתחיל
               </Text>
             </View>
           </Reveal>
@@ -309,9 +309,9 @@ function SwipeableThreadCard({
     <Swipeable
       ref={swipeableRef}
       friction={1.8}
-      overshootRight={false}
-      rightThreshold={44}
-      renderRightActions={() => (
+      overshootLeft={false}
+      leftThreshold={44}
+      renderLeftActions={() => (
         <ScalePressable
           disabled={deleting}
           onPress={() => {
@@ -324,7 +324,7 @@ function SwipeableThreadCard({
           ) : (
             <>
               <MaterialIcons name="delete-outline" size={24} color={Palette.text} />
-              <Text style={styles.deleteActionText}>Delete</Text>
+              <Text style={styles.deleteActionText}>מחיקה</Text>
             </>
           )}
         </ScalePressable>
@@ -344,12 +344,12 @@ function SwipeableThreadCard({
             <Text style={styles.threadTime}>{formatChatThreadTime(thread.last_message_at)}</Text>
           </View>
           <Text numberOfLines={2} style={styles.threadSubtitle}>
-            {thread.last_message_preview || 'New chat'}
+            {thread.last_message_preview || 'צ׳אט חדש'}
           </Text>
         </View>
 
         <MaterialIcons
-          name="chevron-right"
+          name="chevron-left"
           size={18}
           color={Palette.textMuted}
           style={styles.threadChevron}
@@ -367,11 +367,11 @@ function filterThreads(
   const normalizedSearch = search.trim().toLowerCase();
 
   return threads.filter((thread) => {
-    if (filter === 'Person' && thread.source !== 'manual') {
+    if (filter === 'אדם' && thread.source !== 'manual') {
       return false;
     }
 
-    if (filter === 'Other' && thread.source !== 'screenshot') {
+    if (filter === 'אחר' && thread.source !== 'screenshot') {
       return false;
     }
 
@@ -387,9 +387,8 @@ function filterThreads(
 function getStyles(
   scale: (size: number, minFactor?: number, maxFactor?: number) => number,
   vertical: (size: number, minFactor?: number, maxFactor?: number) => number,
-  isCompact: boolean
+  _isCompact: boolean
 ) {
-  const filterWidth = scale(isCompact ? 152 : 166, 0.78, 1);
 
   return StyleSheet.create({
     screenContent: {
@@ -473,11 +472,11 @@ function getStyles(
     },
     searchFilterRow: {
       marginTop: vertical(22, 0.88, 1.02),
-      flexDirection: isCompact ? 'column' : 'row',
-      gap: scale(12),
+      flexDirection: 'row',
+      gap: scale(8),
     },
     searchBox: {
-      flex: 1,
+      flex: 3,
       height: scale(48, 0.84, 1),
       borderRadius: scale(14),
       backgroundColor: Palette.surface,
@@ -493,9 +492,10 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(15, 0.84, 1.02),
       fontFamily: Fonts.sans,
+      writingDirection: 'rtl',
     },
     filterGroup: {
-      width: isCompact ? '100%' : filterWidth,
+      flex: 2,
       height: vertical(48, 0.84, 1),
       borderRadius: scale(14),
       backgroundColor: Palette.surface,
@@ -544,11 +544,12 @@ function getStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: scale(12, 0.84, 1),
+      direction: 'rtl',
     },
     deleteAction: {
       width: scale(86, 0.88, 1),
       borderRadius: scale(16),
-      marginLeft: scale(10, 0.84, 1),
+      marginRight: scale(10, 0.84, 1),
       backgroundColor: Palette.accent,
       alignItems: 'center',
       justifyContent: 'center',
@@ -603,7 +604,7 @@ function getStyles(
       fontFamily: Fonts.sans,
     },
     threadChevron: {
-      marginLeft: scale(2, 0.8, 1),
+      marginRight: scale(2, 0.8, 1),
     },
     emptySearch: {
       marginTop: scale(24),

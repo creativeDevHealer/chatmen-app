@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useRouter } from 'expo-router';
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import Animated, {
   Easing,
   interpolate,
@@ -10,9 +10,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { useSession } from '@/components/session-context';
 import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
-import { useSession } from '@/components/session-context';
 import { drawerBottomLinks, drawerTopLinks } from '@/constants/mock-data';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
@@ -25,13 +25,15 @@ const AppShellContext = createContext<AppShellContextValue | null>(null);
 
 export function AppShellProvider({ children }: PropsWithChildren) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const { signOut, user } = useSession();
   const router = useRouter();
   const ui = useResponsiveMetrics();
   const drawerWidth = Math.min(ui.width * 0.78, ui.scale(336, 0.88, 1));
+  const drawerHiddenOffset = -(drawerWidth + ui.scale(28, 0.88, 1.02));
   const styles = getStyles(drawerWidth, ui.scale);
   const drawerProgress = useSharedValue(0);
-  const profileName = user?.name?.trim() || 'Guest';
+  const profileName = user?.name?.trim() || 'אורח/ת';
   const profileInitial = profileName.charAt(0).toUpperCase() || 'G';
   const openMenu = () => {
     Keyboard.dismiss();
@@ -44,12 +46,12 @@ export function AppShellProvider({ children }: PropsWithChildren) {
   const handleDrawerLinkPress = async (label: string) => {
     setMenuOpen(false);
 
-    if (label === 'Account') {
+    if (label === 'חשבון') {
       router.push('/account');
       return;
     }
 
-    if (label === 'Logout') {
+    if (label === 'התנתקות') {
       await signOut();
     }
   };
@@ -61,6 +63,21 @@ export function AppShellProvider({ children }: PropsWithChildren) {
     });
   }, [drawerProgress, menuOpen]);
 
+  useEffect(() => {
+    if (menuOpen) {
+      setDrawerMounted(true);
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setDrawerMounted(false);
+    }, 240);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [menuOpen]);
+
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
     opacity: drawerProgress.value,
   }));
@@ -68,45 +85,77 @@ export function AppShellProvider({ children }: PropsWithChildren) {
   const panelAnimatedStyle = useAnimatedStyle(() => ({
     transform: [
       {
-        translateX: interpolate(drawerProgress.value, [0, 1], [drawerWidth, 0]),
+        translateX: interpolate(drawerProgress.value, [0, 1], [drawerHiddenOffset, 0]),
       },
     ],
-  }), [drawerWidth]);
+  }), [drawerHiddenOffset]);
 
   return (
     <AppShellContext.Provider value={{ openMenu }}>
       <View style={styles.shellRoot}>
         {children}
-        <View pointerEvents="box-none" style={styles.drawerLayer}>
-          <View pointerEvents="box-none" style={styles.drawerOverlay}>
-            <Animated.View
-              pointerEvents={menuOpen ? 'auto' : 'none'}
-              style={[styles.drawerBackdrop, backdropAnimatedStyle]}>
-              <Pressable
-                style={styles.drawerBackdropPressable}
-                onPress={() => setMenuOpen(false)}
-              />
-            </Animated.View>
-            <Animated.View
-              pointerEvents={menuOpen ? 'auto' : 'none'}
-              style={[styles.drawerPanel, panelAnimatedStyle]}>
-              <View key={menuOpen ? 'menu-open' : 'menu-closed'} style={styles.drawerTop}>
-                <Reveal delay={30} duration={360} from="right">
-                  <View style={styles.profileRow}>
-                    <View style={styles.profileAvatar}>
-                      <Text style={styles.profileAvatarText}>{profileInitial}</Text>
+        {drawerMounted ? (
+          <View pointerEvents="box-none" style={styles.drawerLayer}>
+            <View pointerEvents="box-none" style={styles.drawerOverlay}>
+              <Animated.View
+                pointerEvents={menuOpen ? 'auto' : 'none'}
+                style={[styles.drawerBackdrop, backdropAnimatedStyle]}>
+                <Pressable
+                  style={styles.drawerBackdropPressable}
+                  onPress={() => setMenuOpen(false)}
+                />
+              </Animated.View>
+              <Animated.View
+                pointerEvents={menuOpen ? 'auto' : 'none'}
+                style={[styles.drawerPanel, panelAnimatedStyle]}>
+                <View key={menuOpen ? 'menu-open' : 'menu-closed'} style={styles.drawerTop}>
+                  <Reveal delay={30} duration={360} from="left">
+                    <View style={styles.profileRow}>
+                      <View style={styles.profileAvatar}>
+                        <Text style={styles.profileAvatarText}>{profileInitial}</Text>
+                      </View>
+                      <Text style={styles.profileName}>{profileName}</Text>
                     </View>
-                    <Text style={styles.profileName}>{profileName}</Text>
-                  </View>
-                </Reveal>
+                  </Reveal>
 
-                <View style={styles.drawerLinks}>
-                  {drawerTopLinks.map((link, index) => (
+                  <View style={styles.drawerLinks}>
+                    {drawerTopLinks.map((link, index) => (
+                      <Reveal
+                        key={`${menuOpen ? 'open' : 'closed'}-${link.label}`}
+                        delay={80 + index * 45}
+                        duration={360}
+                        from="left">
+                        <ScalePressable
+                          onPress={() => {
+                            void handleDrawerLinkPress(link.label);
+                          }}
+                          scaleTo={0.98}
+                          style={styles.drawerLink}>
+                          <MaterialIcons
+                            name={link.icon}
+                            size={ui.scale(24)}
+                            color={link.highlight ? Palette.accent : Palette.textMuted}
+                          />
+                          <Text
+                            style={[
+                              styles.drawerLinkText,
+                              link.highlight && styles.drawerLinkTextHighlight,
+                            ]}>
+                            {link.label}
+                          </Text>
+                        </ScalePressable>
+                      </Reveal>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={styles.drawerBottom}>
+                  {drawerBottomLinks.map((link, index) => (
                     <Reveal
                       key={`${menuOpen ? 'open' : 'closed'}-${link.label}`}
-                      delay={80 + index * 45}
-                      duration={360}
-                      from="right">
+                        delay={220 + index * 45}
+                        duration={360}
+                        from="left">
                       <ScalePressable
                         onPress={() => {
                           void handleDrawerLinkPress(link.label);
@@ -129,40 +178,10 @@ export function AppShellProvider({ children }: PropsWithChildren) {
                     </Reveal>
                   ))}
                 </View>
-              </View>
-
-              <View style={styles.drawerBottom}>
-                {drawerBottomLinks.map((link, index) => (
-                  <Reveal
-                    key={`${menuOpen ? 'open' : 'closed'}-${link.label}`}
-                    delay={220 + index * 45}
-                    duration={360}
-                    from="right">
-                    <ScalePressable
-                      onPress={() => {
-                        void handleDrawerLinkPress(link.label);
-                      }}
-                      scaleTo={0.98}
-                      style={styles.drawerLink}>
-                      <MaterialIcons
-                        name={link.icon}
-                        size={ui.scale(24)}
-                        color={link.highlight ? Palette.accent : Palette.textMuted}
-                      />
-                      <Text
-                        style={[
-                          styles.drawerLinkText,
-                          link.highlight && styles.drawerLinkTextHighlight,
-                        ]}>
-                        {link.label}
-                      </Text>
-                    </ScalePressable>
-                  </Reveal>
-                ))}
-              </View>
-            </Animated.View>
+              </Animated.View>
+            </View>
           </View>
-        </View>
+        ) : null}
       </View>
     </AppShellContext.Provider>
   );
@@ -190,20 +209,25 @@ function getStyles(
       ...StyleSheet.absoluteFillObject,
       zIndex: 200,
       elevation: 200,
+      direction: 'ltr',
     },
     drawerOverlay: {
       ...StyleSheet.absoluteFillObject,
-      flexDirection: 'row',
     },
     drawerBackdrop: {
-      flex: 1,
+      ...StyleSheet.absoluteFillObject,
       backgroundColor: 'rgba(0,0,0,0.42)',
     },
     drawerBackdropPressable: {
       ...StyleSheet.absoluteFillObject,
     },
     drawerPanel: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
       width: drawerWidth,
+      direction: 'rtl',
       backgroundColor: Palette.surface,
       paddingHorizontal: scale(24),
       paddingTop: scale(44),

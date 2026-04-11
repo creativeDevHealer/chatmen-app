@@ -7,7 +7,7 @@ import { requestChatmenReply } from '@/utils/gemini';
 import { supabase } from '@/utils/supabase';
 
 const CHAT_SCREENSHOT_BUCKET = 'chat-screenshots';
-const DEFAULT_NEW_CHAT_TITLE = 'New Chat';
+const DEFAULT_NEW_CHAT_TITLE = 'צ\'אט חדש';
 const DEFAULT_SCREENSHOT_PROMPT =
   'Analyze these screenshots and tell me what I should say next. Give me a quick read on the situation and 3 reply options.';
 const MAX_GEMINI_HISTORY_MESSAGES = 12;
@@ -310,7 +310,7 @@ export function formatChatThreadTime(value: string | null) {
 export function buildAssistantGreeting(userName: string) {
   const firstName = userName.trim().split(/\s+/)[0] || 'there';
 
-  return `\u{1F44B} Hey ${firstName}! I'm your personal dating coach. Send me screenshots of a conversation or a dating/social media profile and I'll tell you what to say. You can also ask me for dating advice or dope date ideas!`;
+  return `\u{1F44B} היי ${firstName}! אני המאמן האישי שלך לדייטינג. שלח לי צילומי מסך של שיחה או פרופיל היכרויות/רשתות חברתיות ואני אגיד לך מה לכתוב. אתה גם יכול לשאול אותי לעצות לדייטינג או רעיונות לדייטים מגניבים!`;
 }
 
 function buildPrompt(text: string, attachmentCount: number) {

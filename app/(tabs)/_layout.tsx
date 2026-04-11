@@ -30,14 +30,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Chat',
+            title: 'צ׳אט',
             tabBarLabel: ({ color }) => (
               <Text
                 style={[styles.tabBarLabel, { color }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.76}>
-                Chat
+                צ׳אט
               </Text>
             ),
             tabBarIcon: ({ color, focused }) => (
@@ -54,14 +54,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="roster"
           options={{
-            title: 'Roster',
+            title: 'רוסטר',
             tabBarLabel: ({ color }) => (
               <Text
                 style={[styles.tabBarLabel, { color }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.76}>
-                Roster
+                רוסטר
               </Text>
             ),
             tabBarIcon: ({ color, focused }) => (
@@ -77,14 +77,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="keyboard"
           options={{
-            title: 'Keyboard',
+            title: 'מקלדת',
             tabBarLabel: ({ color }) => (
               <Text
                 style={[styles.tabBarLabel, { color }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.72}>
-                Keyboard
+                מקלדת
               </Text>
             ),
             tabBarIcon: ({ color, focused }) => (
@@ -100,14 +100,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="personas"
           options={{
-            title: 'Personas',
+            title: 'פרסונות',
             tabBarLabel: ({ color }) => (
               <Text
                 style={[styles.tabBarLabel, { color }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.72}>
-                Personas
+                פרסונות
               </Text>
             ),
             tabBarIcon: ({ color, focused }) => (

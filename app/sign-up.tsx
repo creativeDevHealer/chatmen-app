@@ -29,7 +29,7 @@ export default function SignUpScreen() {
     try {
       await signInWithProvider(provider);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Unable to sign in.');
+      setError(nextError instanceof Error ? nextError.message : 'לא ניתן להתחבר כרגע.');
     } finally {
       setIsSubmitting(false);
     }
@@ -37,17 +37,17 @@ export default function SignUpScreen() {
 
   return (
     <AuthScreen
-      eyebrow="Get Started"
-      title="Create account"
-      subtitle="Continue with Google or Apple to set up your Chatmen profile."
+      eyebrow="בוא/י נתחיל"
+      title="יצירת חשבון"
+      subtitle="המשך/י עם Google או Apple כדי להגדיר את פרופיל Chatmen שלך."
       footer={
         <View style={styles.footerRow}>
-          <Text style={styles.footerCopy}>Already created one?</Text>
+          <Text style={styles.footerCopy}>כבר יש לך חשבון?</Text>
           <ScalePressable
             onPress={() => router.replace('/sign-in')}
             scaleTo={0.97}
             style={styles.footerButton}>
-            <Text style={styles.footerButtonText}>Sign in</Text>
+            <Text style={styles.footerButtonText}>התחברות</Text>
           </ScalePressable>
         </View>
       }>
@@ -67,7 +67,7 @@ export default function SignUpScreen() {
         ) : (
           <View style={styles.buttonContent}>
             <AntDesign name="google" size={ui.scale(18)} color={Palette.text} />
-            <Text style={styles.primaryButtonText}>Continue with Google</Text>
+            <Text style={styles.primaryButtonText}>המשך/י עם Google</Text>
           </View>
         )}
       </ScalePressable>
@@ -82,7 +82,7 @@ export default function SignUpScreen() {
         ) : (
           <View style={styles.buttonContent}>
             <FontAwesome name="apple" size={ui.scale(20)} color={Palette.text} />
-            <Text style={styles.secondaryButtonText}>Continue with Apple</Text>
+            <Text style={styles.secondaryButtonText}>המשך/י עם Apple</Text>
           </View>
         )}
       </ScalePressable>
@@ -139,7 +139,7 @@ function getStyles(
       opacity: 0.72,
     },
     buttonContent: {
-      flexDirection: 'row',
+      flexDirection: 'row-reverse',
       alignItems: 'center',
       gap: scale(10),
     },
@@ -158,7 +158,7 @@ function getStyles(
       includeFontPadding: false,
     },
     footerRow: {
-      flexDirection: 'row',
+      flexDirection: 'row-reverse',
       alignItems: 'center',
       justifyContent: 'center',
       gap: scale(10),

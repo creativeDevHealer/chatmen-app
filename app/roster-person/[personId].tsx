@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ScalePressable } from '@/components/ui/scale-pressable';
-import { CircularScoreRing } from '@/components/ui/circular-score-ring';
 import { useSession } from '@/components/session-context';
+import { CircularScoreRing } from '@/components/ui/circular-score-ring';
+import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
-import { getRosterPersonDetail, PersistedRosterPersonDetail } from '@/utils/roster-service';
 import { useResponsiveMetrics } from '@/utils/responsive';
+import { getRosterPersonDetail, PersistedRosterPersonDetail } from '@/utils/roster-service';
 
 export default function RosterPersonScreen() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export default function RosterPersonScreen() {
     async function loadDetail() {
       if (!personId || !user?.id) {
         if (isMounted) {
-          setError('Roster item could not be loaded.');
+          setError('לא ניתן לטעון את פריט הרוסטר.');
           setIsLoading(false);
         }
         return;
@@ -46,14 +46,14 @@ export default function RosterPersonScreen() {
         }
 
         if (!nextDetail) {
-          setError('This roster item no longer exists.');
+          setError('פריט הרוסטר הזה כבר לא קיים.');
           setDetail(null);
         } else {
           setDetail(nextDetail);
         }
       } catch {
         if (isMounted) {
-          setError('Could not load this roster item right now.');
+          setError('לא ניתן לטעון את פריט הרוסטר כרגע.');
           setDetail(null);
         }
       } finally {
@@ -80,23 +80,23 @@ export default function RosterPersonScreen() {
     return [
       {
         body: detail.person.insight,
-        title: 'Chatmen Take',
+        title: 'התובנה של Chatmen',
       },
       {
         body: run.analysis.summary,
-        title: 'Overall Read',
+        title: 'תמונה כללית',
       },
       {
         body: run.detail.strongest.description,
-        title: run.detail.strongest.title || 'What Is Working',
+        title: run.detail.strongest.title || 'מה עובד טוב',
       },
       {
         body: run.detail.roomToGrow.description,
-        title: run.detail.roomToGrow.title || 'What To Improve',
+        title: run.detail.roomToGrow.title || 'מה לשפר',
       },
       {
         body: run.detail.focus,
-        title: 'Focus Next',
+        title: 'פוקוס להמשך',
       },
     ].filter((section) => section.body.trim());
   }, [detail]);
@@ -108,10 +108,10 @@ export default function RosterPersonScreen() {
         <View style={styles.screen}>
           <View style={styles.header}>
             <ScalePressable onPress={() => router.back()} scaleTo={0.92} style={styles.headerButton}>
-              <MaterialIcons name="arrow-back" size={ui.scale(24)} color={Palette.text} />
+              <MaterialIcons name="arrow-forward" size={ui.scale(24)} color={Palette.text} />
             </ScalePressable>
             <Text numberOfLines={1} style={styles.headerTitle}>
-              Roster Detail
+              פרטי רוסטר
             </Text>
             <View style={styles.headerSpacer} />
           </View>
@@ -122,8 +122,8 @@ export default function RosterPersonScreen() {
             </View>
           ) : error || !detail ? (
             <View style={styles.stateWrap}>
-              <Text style={styles.stateTitle}>Roster item unavailable</Text>
-              <Text style={styles.stateText}>{error || 'This item could not be found.'}</Text>
+              <Text style={styles.stateTitle}>פריט הרוסטר לא זמין</Text>
+              <Text style={styles.stateText}>{error || 'לא נמצא פריט כזה.'}</Text>
             </View>
           ) : (
             <>
@@ -150,7 +150,7 @@ export default function RosterPersonScreen() {
                   <View style={styles.identityCopy}>
                     <Text style={styles.name}>{detail.person.name}</Text>
                     <Text style={styles.subtitle}>
-                      {`Image ${detail.person.orderIndex + 1} of ${detail.run.people.length}`}
+                      {`תמונה ${detail.person.orderIndex + 1} מתוך ${detail.run.people.length}`}
                     </Text>
                   </View>
 
@@ -187,13 +187,13 @@ export default function RosterPersonScreen() {
                 ]}>
                 <View style={styles.footerBar}>
                   <View style={styles.footerCopy}>
-                    <Text style={styles.footerTitle}>Back to roster</Text>
+                    <Text style={styles.footerTitle}>חזרה לרוסטר</Text>
                     <Text style={styles.footerText}>
-                      Review the rest of your screenshot breakdown.
+                      אפשר להמשיך לעבור על שאר הניתוחים מהצילומים.
                     </Text>
                   </View>
                   <ScalePressable onPress={() => router.back()} scaleTo={0.92} style={styles.footerFab}>
-                    <MaterialIcons name="chevron-right" size={ui.scale(24)} color={Palette.text} />
+                    <MaterialIcons name="chevron-left" size={ui.scale(24)} color={Palette.text} />
                   </ScalePressable>
                 </View>
               </View>

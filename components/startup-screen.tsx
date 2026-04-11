@@ -77,6 +77,7 @@ function getStyles(
     safeArea: {
       flex: 1,
       backgroundColor: Palette.background,
+      direction: 'rtl',
     },
     keyboardAvoiding: {
       flex: 1,
@@ -88,7 +89,7 @@ function getStyles(
       paddingBottom: vertical(28),
     },
     logoWrap: {
-      alignItems: 'flex-start',
+      alignItems: 'flex-end',
     },
     copyBlock: {
       marginTop: vertical(28),
@@ -99,6 +100,7 @@ function getStyles(
       fontSize: scale(34, 0.86, 1.02),
       lineHeight: scale(40, 0.86, 1.02),
       fontFamily: Fonts.display,
+      textAlign: 'right',
     },
     subtitle: {
       color: Palette.textMuted,
@@ -106,6 +108,7 @@ function getStyles(
       lineHeight: scale(26, 0.9, 1.02),
       fontFamily: Fonts.sans,
       maxWidth: '92%',
+      textAlign: 'right',
     },
     cardReveal: {
       marginTop: vertical(28),

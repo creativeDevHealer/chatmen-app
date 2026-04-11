@@ -25,17 +25,17 @@ import {
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 const androidTips = [
-  'Enable Chatmen in Settings before it can appear in Change keyboard',
-  'Use Android\'s Change keyboard menu to switch between Chatmen and your other keyboards',
-  'Screenshot before opening the keyboard for more screen space',
-  "Restart your app if the keyboard doesn't show up",
+  'יש להפעיל את Chatmen בהגדרות לפני שיופיע בתפריט החלפת מקלדת',
+  "השתמשו בתפריט 'החלפת מקלדת' של Android כדי לעבור בין Chatmen למקלדות אחרות",
+  'מומלץ לצלם מסך לפני פתיחת המקלדת כדי לקבל יותר מקום',
+  'אם המקלדת לא מופיעה, הפעילו מחדש את האפליקציה',
 ] as const;
 
 const iosTips = [
-  'Open Settings > General > Keyboard > Keyboards and add Chatmen Keyboard',
-  'Enable Full Access for Chatmen so AI-generated replies can work inside the keyboard',
-  'Open any text field, then touch and hold the globe key to switch to Chatmen',
-  'Tap Chatmen inside the keyboard whenever you want reply suggestions for the current conversation',
+  'פתחו הגדרות > כללי > מקלדת > מקלדות והוסיפו את Chatmen Keyboard',
+  'הפעילו גישה מלאה כדי שתשובות ה-AI יעבדו בתוך המקלדת',
+  'פתחו שדה טקסט, לחצו והחזיקו את כפתור הגלובוס ועברו ל-Chatmen',
+  'הקישו על Chatmen בתוך המקלדת כשרוצים הצעות תגובה לשיחה הנוכחית',
 ] as const;
 
 const initialKeyboardStatus: ChatmenKeyboardStatus = {
@@ -72,47 +72,47 @@ export default function KeyboardScreen() {
   const statusTitle =
     Platform.OS === 'ios'
       ? !keyboardStatus.enabled
-        ? 'Not confirmed yet'
+        ? 'עדיין לא אומתה'
         : !keyboardStatus.fullAccess
-          ? 'Full Access required'
-          : 'Ready to switch'
+          ? 'נדרשת גישה מלאה'
+          : 'מוכן למעבר'
       : keyboardStatus.enabled
-        ? 'Enabled'
-        : 'Not enabled';
+        ? 'פעילה'
+        : 'לא פעילה';
   const statusCopy = useMemo(() => {
     if (Platform.OS === 'ios') {
       if (keyboardStatus.enabled && keyboardStatus.fullAccess) {
-        return 'Chatmen keyboard was used recently. Open any text field, then touch and hold the globe key to switch back to Chatmen.';
+        return 'המקלדת של Chatmen הופעלה לאחרונה. פתחו שדה טקסט, לחצו והחזיקו את כפתור הגלובוס כדי לעבור בחזרה.';
       }
 
       if (keyboardStatus.enabled && !keyboardStatus.fullAccess) {
-        return 'Chatmen keyboard was opened once, but Allow Full Access is still off. Open iPhone Settings, enable Full Access for Chatmen, then return here.';
+        return 'המקלדת נפתחה פעם אחת, אבל גישה מלאה עדיין כבויה. פתחו את הגדרות iPhone, הפעילו גישה מלאה וחזרו לכאן.';
       }
 
-      return 'On iPhone, Chatmen is confirmed after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch with the globe key, then return here.';
+      return 'ב-iPhone, Chatmen מאומתת אחרי מעבר ראשון במקש הגלובוס. אם כבר הוספתם והפעלתם גישה מלאה, עברו פעם אחת וחזרו לכאן.';
     }
 
     if (Platform.OS !== 'android') {
-      return 'Chatmen keyboard is only available on iOS and Android native builds.';
+      return 'מקלדת Chatmen זמינה רק בבניות Native של iOS ו-Android.';
     }
 
     if (keyboardStatus.active) {
-      return 'Chatmen keyboard is active and ready to use.';
+      return 'מקלדת Chatmen פעילה ומוכנה לשימוש.';
     }
 
     if (keyboardStatus.enabled) {
-      return 'Chatmen is enabled. Open any text field, then use Android\'s Change keyboard menu to switch.';
+      return "Chatmen מופעלת. פתחו שדה טקסט והשתמשו בתפריט 'החלפת מקלדת' כדי לעבור.";
     }
 
-    return 'Enable Chatmen in Settings > Language & input > On-screen keyboard.';
+    return 'הפעילו את Chatmen ב: הגדרות > שפה וקלט > מקלדת על המסך.';
   }, [keyboardStatus.active, keyboardStatus.enabled, keyboardStatus.fullAccess]);
 
   const actionLabel =
     Platform.OS === 'ios'
-      ? 'Open Settings'
+      ? 'פתיחת הגדרות'
       : keyboardStatus.enabled
-        ? 'Switch Keyboard'
-        : 'Enable Keyboard';
+        ? 'החלפת מקלדת'
+        : 'הפעלת מקלדת';
 
   const ensureScreenshotPermission = useCallback(async () => {
     if (Platform.OS !== 'android') {
@@ -177,7 +177,7 @@ export default function KeyboardScreen() {
             <Reveal delay={40} duration={380} from="bottom">
               <View style={styles.statusCard}>
                 <View style={styles.statusTopRow}>
-                  <Text style={styles.statusTitle}>Keyboard status</Text>
+                  <Text style={styles.statusTitle}>סטטוס מקלדת</Text>
 
                   <View style={styles.statusActions}>
                     <ScalePressable
@@ -193,7 +193,7 @@ export default function KeyboardScreen() {
                       style={styles.usageGuideButton}>
                       <Text style={styles.usageGuideText}>{actionLabel}</Text>
                       <MaterialIcons
-                        name="arrow-forward"
+                        name="arrow-back"
                         size={ui.scale(13)}
                         color={Palette.accent}
                       />
@@ -214,7 +214,7 @@ export default function KeyboardScreen() {
               <View style={styles.tipsCard}>
                 <View style={styles.tipsHeader}>
                   <MaterialIcons name="lightbulb-outline" size={ui.scale(18)} color={Palette.text} />
-                  <Text style={styles.tipsTitle}>Pro Tips</Text>
+                  <Text style={styles.tipsTitle}>טיפים</Text>
                 </View>
 
                 <View style={styles.tipsDivider} />
@@ -242,7 +242,7 @@ export default function KeyboardScreen() {
                 onPress={handleOpenKeyboard}
                 scaleTo={0.985}
                 style={styles.openKeyboardButton}>
-                <Text style={styles.openKeyboardText}>Open Keyboard</Text>
+                <Text style={styles.openKeyboardText}>פתיחת מקלדת</Text>
               </ScalePressable>
             </Reveal>
           </View>
@@ -427,7 +427,6 @@ function getStyles(
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
-      paddingRight: scale(6, 0.94, 1.02),
     },
     openKeyboardButton: {
       minHeight: vertical(54, 0.94, 1.02),

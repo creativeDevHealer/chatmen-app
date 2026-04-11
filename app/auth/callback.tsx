@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Fonts } from '@/constants/theme';
@@ -11,7 +10,7 @@ export default function AuthCallbackScreen() {
   return (
     <View style={styles.container}>
       <ActivityIndicator color={Palette.text} size="large" />
-      <Text style={styles.label}>Finishing sign in…</Text>
+      <Text style={styles.label}>משלים התחברות…</Text>
     </View>
   );
 }

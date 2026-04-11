@@ -39,25 +39,25 @@ export default function PersonasScreen() {
           </View>
         </View>
 
-        <Text style={styles.previewTitle}>{selectedPersona.label}</Text>
-        <Text style={styles.currentlyActive}>Currently Active</Text>
-        <Text style={styles.activePersonaCopy}>{selectedPersonaDetail?.description}</Text>
+        <Text style={styles.previewTitle}>{selectedPersona.name}</Text>
+        <Text style={styles.currentlyActive}>פעיל כעת</Text>
+        <Text style={styles.activePersonaCopy}>{selectedPersonaDetail?.displayDescription}</Text>
       </View>
     ) : (
       <View style={[styles.previewCard, { backgroundColor: selectedPersonaDetail?.background }]}>
         <FloatingLoop amplitude={4} duration={2800}>
           <Text style={styles.previewEmoji}>{selectedPersona.emoji}</Text>
         </FloatingLoop>
-        <Text style={styles.previewTitle}>{selectedPersona.label}</Text>
+        <Text style={styles.previewTitle}>{selectedPersona.name}</Text>
 
         <ScalePressable
           onPress={() => setActivePersonaLabel(selectedPersona.label)}
           scaleTo={0.97}
           style={styles.makeActiveButton}>
-          <Text style={styles.makeActiveButtonText}>Make Active</Text>
+          <Text style={styles.makeActiveButtonText}>הגדרה כפעיל</Text>
         </ScalePressable>
 
-        <Text style={styles.previewDescription}>{selectedPersonaDetail?.description}</Text>
+        <Text style={styles.previewDescription}>{selectedPersonaDetail?.displayDescription}</Text>
       </View>
     )
   ) : autoIsActive ? (
@@ -72,15 +72,15 @@ export default function PersonasScreen() {
       </FloatingLoop>
 
       <View style={styles.activeTitleRow}>
-        <Text style={styles.activeTitle}>Auto</Text>
+        <Text style={styles.activeTitle}>אוטומטי</Text>
         <View style={styles.defaultBadge}>
-          <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+          <Text style={styles.defaultBadgeText}>ברירת מחדל</Text>
         </View>
       </View>
 
-      <Text style={styles.currentlyActive}>Currently Active</Text>
+      <Text style={styles.currentlyActive}>פעיל כעת</Text>
       <Text style={styles.activeCopy}>
-        Let Chatmen automatically select the best persona based on the situation
+        תנו ל-Chatmen לבחור אוטומטית את הפרסונה המתאימה לכל מצב
       </Text>
     </View>
   ) : (
@@ -92,9 +92,9 @@ export default function PersonasScreen() {
       </FloatingLoop>
 
       <View style={styles.activeTitleRow}>
-        <Text style={styles.activeTitle}>Auto</Text>
+        <Text style={styles.activeTitle}>אוטומטי</Text>
         <View style={styles.defaultBadge}>
-          <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+          <Text style={styles.defaultBadgeText}>ברירת מחדל</Text>
         </View>
       </View>
 
@@ -102,11 +102,11 @@ export default function PersonasScreen() {
         onPress={() => setActivePersonaLabel(null)}
         scaleTo={0.97}
         style={styles.makeActiveButton}>
-        <Text style={styles.makeActiveButtonText}>Make Active</Text>
+        <Text style={styles.makeActiveButtonText}>הגדרה כפעיל</Text>
       </ScalePressable>
 
       <Text style={styles.activeCopy}>
-        Let Chatmen automatically select the best persona based on the situation
+        תנו ל-Chatmen לבחור אוטומטית את הפרסונה המתאימה לכל מצב
       </Text>
     </View>
   );
@@ -114,10 +114,10 @@ export default function PersonasScreen() {
   return (
     <AppScreen contentStyle={styles.screenContent}>
       <Reveal delay={30} duration={420} from="bottom">
-        <Text style={styles.title}>Personas</Text>
+        <Text style={styles.title}>פרסונות</Text>
       </Reveal>
       <Reveal delay={80} duration={420} from="bottom">
-        <Text style={styles.subtitle}>Choose any persona to use for your responses.</Text>
+        <Text style={styles.subtitle}>בחרו פרסונה שתשמש לתשובות שלכם.</Text>
       </Reveal>
 
       <Reveal delay={140} duration={420} from="bottom">
@@ -137,7 +137,7 @@ export default function PersonasScreen() {
               </View>
             </View>
           </FloatingLoop>
-          <Text style={styles.autoLabel}>Auto</Text>
+          <Text style={styles.autoLabel}>אוטומטי</Text>
         </ScalePressable>
       </Reveal>
 
@@ -173,7 +173,7 @@ export default function PersonasScreen() {
                   {selectedPersonaLabel === persona.label ? '!' : 'i'}
                 </Text>
               </View>
-              <Text style={styles.personaLabel}>{persona.label}</Text>
+              <Text style={styles.personaLabel}>{persona.name}</Text>
             </ScalePressable>
           </Reveal>
         ))}

@@ -59,15 +59,15 @@ export default function SubscribeScreen() {
   const selectedTrialLabel = getTrialLabel(selectedPackage);
   const paywallHeadline =
     selectedTrialLabel && selectedTrialLabel.toLowerCase().includes('3-days')
-      ? 'Start your 3-day free trial'
+      ? 'התחילו ניסיון חינם ל-3 ימים'
       : selectedTrialLabel
-        ? `Start your ${selectedTrialLabel.toLowerCase()}`
-        : 'Unlock Chatmen Pro';
+        ? `התחילו ${selectedTrialLabel.toLowerCase()}`
+        : 'פתיחת Chatmen Pro';
   const combinedError = actionError ?? error ?? configurationError;
 
   const handleSubscribe = async () => {
     if (!selectedPackage) {
-      setActionError('Subscription products are not available yet. Try refreshing.');
+      setActionError('מוצרי המנוי עדיין לא זמינים. נסו לרענן.');
       return;
     }
 
@@ -77,7 +77,7 @@ export default function SubscribeScreen() {
       await subscribe(selectedPackage);
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Unable to start your subscription.'
+        nextError instanceof Error ? nextError.message : 'לא ניתן להתחיל את המנוי כרגע.'
       );
     }
   };
@@ -89,7 +89,7 @@ export default function SubscribeScreen() {
       await restorePurchases();
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Unable to restore purchases right now.'
+        nextError instanceof Error ? nextError.message : 'לא ניתן לשחזר רכישות כרגע.'
       );
     }
   };
@@ -100,7 +100,7 @@ export default function SubscribeScreen() {
     try {
       await signOut();
     } catch (nextError) {
-      setActionError(nextError instanceof Error ? nextError.message : 'Unable to sign out.');
+      setActionError(nextError instanceof Error ? nextError.message : 'לא ניתן להתנתק כרגע.');
     }
   };
 
@@ -111,24 +111,24 @@ export default function SubscribeScreen() {
       footer={
         <View style={styles.footerActions}>
           <ScalePressable onPress={handleSignOut} scaleTo={0.985} style={styles.signOutButton}>
-            <Text style={styles.signOutButtonText}>Sign out</Text>
+            <Text style={styles.signOutButtonText}>התנתקות</Text>
           </ScalePressable>
         </View>
       }>
       <View style={styles.heroCard}>
-        <Text style={styles.heroEyebrow}>Subscription required</Text>
+        <Text style={styles.heroEyebrow}>נדרש מנוי</Text>
         <Text style={styles.heroBody}>
           {selectedTrialLabel
-            ? `${selectedTrialLabel} before billing starts, then keep access with the plan you choose below.`
-            : 'Choose the plan that fits you best and keep full Chatmen access active.'}
+            ? `${selectedTrialLabel} לפני תחילת החיוב, ואז ממשיכים עם התכנית שתבחרו למטה.`
+            : 'בחרו את התכנית שמתאימה לכם ושמרו על גישה מלאה ל-Chatmen.'}
         </Text>
       </View>
 
       <View style={styles.featureList}>
         {[
-          'Screenshot analysis with Gemini',
-          'Chat coach replies and live personas',
-          'Keyboard suggestions across your conversations',
+          'ניתוח צילומי מסך עם Gemini',
+          'הצעות תגובה ופרסונות בזמן אמת',
+          'הצעות מקלדת לאורך כל השיחות שלכם',
         ].map((feature) => (
           <View key={feature} style={styles.featureRow}>
             <View style={styles.featureDot} />
@@ -163,8 +163,8 @@ export default function SubscribeScreen() {
               <Text style={styles.planPrice}>{plan.product.priceString}</Text>
               <Text style={styles.planMeta}>
                 {plan.product.subscriptionPeriod
-                  ? `${plan.product.subscriptionPeriod.replace('P', '').toLowerCase()} billing`
-                  : 'Subscription'}
+                  ? `${plan.product.subscriptionPeriod.replace('P', '').toLowerCase()} חיוב`
+                  : 'מנוי'}
               </Text>
               <Text style={styles.planDescription}>
                 {plan.product.description?.trim() ||
@@ -184,8 +184,7 @@ export default function SubscribeScreen() {
       {Platform.OS === 'web' ? (
         <View style={styles.noticeBanner}>
           <Text style={styles.noticeText}>
-            Purchases are supported in the native iOS and Android apps. Sign in on mobile to
-            activate a plan.
+            רכישות זמינות באפליקציות Native של iOS ו-Android. התחברו במובייל כדי להפעיל תכנית.
           </Text>
         </View>
       ) : null}
@@ -201,7 +200,7 @@ export default function SubscribeScreen() {
         {isPurchasing ? (
           <ActivityIndicator color={Palette.text} size="small" />
         ) : (
-          <Text style={styles.primaryButtonText}>Continue</Text>
+          <Text style={styles.primaryButtonText}>המשך</Text>
         )}
       </ScalePressable>
 
@@ -213,7 +212,7 @@ export default function SubscribeScreen() {
         {isRestoring ? (
           <ActivityIndicator color={Palette.text} size="small" />
         ) : (
-          <Text style={styles.secondaryButtonText}>Restore purchases</Text>
+          <Text style={styles.secondaryButtonText}>שחזור רכישות</Text>
         )}
       </ScalePressable>
     </StartupScreen>

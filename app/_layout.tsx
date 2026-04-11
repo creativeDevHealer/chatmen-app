@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { Text, TextInput } from 'react-native';
+import { I18nManager, Text, TextInput } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
@@ -81,6 +81,11 @@ export default function RootLayout() {
 }
 
 function configureGlobalTextRendering() {
+  if (!I18nManager.isRTL) {
+    I18nManager.allowRTL(true);
+    I18nManager.forceRTL(true);
+  }
+
   const textComponent = Text as typeof Text & {
     defaultProps?: {
       allowFontScaling?: boolean;
@@ -193,6 +198,7 @@ function RootGate() {
 
     router.replace('/sign-in');
   }, [
+    isAuthCallbackRoute,
     isKeyboardSetupRoute,
     isKeyboardReady,
     isReady,

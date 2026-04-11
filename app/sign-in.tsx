@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { AntDesign, FontAwesome } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -6,16 +6,14 @@ import {
   Text,
   View,
 } from 'react-native';
-import { AntDesign, FontAwesome } from '@expo/vector-icons';
 
 import { AuthScreen } from '@/components/auth-screen';
-import { ScalePressable } from '@/components/ui/scale-pressable';
 import { useSession } from '@/components/session-context';
+import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 export default function SignInScreen() {
-  const router = useRouter();
   const { signInWithProvider } = useSession();
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
@@ -31,7 +29,7 @@ export default function SignInScreen() {
     try {
       await signInWithProvider(provider);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Unable to sign in.');
+      setError(nextError instanceof Error ? nextError.message : 'לא ניתן להתחבר כרגע.');
     } finally {
       setIsSubmitting(false);
       setActiveProvider(null);
@@ -40,9 +38,9 @@ export default function SignInScreen() {
 
   return (
     <AuthScreen
-      eyebrow="Welcome Back"
-      title="Sign in"
-      subtitle="Continue with Google or Apple to access your Chatmen account."
+      eyebrow="ברוך/ה שוב"
+      title="התחברות"
+      subtitle="המשך/י עם Google או Apple כדי לגשת לחשבון Chatmen שלך."
       footer={<View style={styles.footerSpacer} />}>
       {error ? (
         <View style={styles.errorBanner}>
@@ -60,7 +58,7 @@ export default function SignInScreen() {
         ) : (
           <View style={styles.buttonContent}>
             <AntDesign name="google" size={ui.scale(18)} color={Palette.text} />
-            <Text style={styles.primaryButtonText}>Continue with Google</Text>
+            <Text style={styles.primaryButtonText}>המשך/י עם Google</Text>
           </View>
         )}
       </ScalePressable>
@@ -75,7 +73,7 @@ export default function SignInScreen() {
         ) : (
           <View style={styles.buttonContent}>
             <FontAwesome name="apple" size={ui.scale(20)} color={Palette.text} />
-            <Text style={styles.secondaryButtonText}>Continue with Apple</Text>
+            <Text style={styles.secondaryButtonText}>המשך/י עם Apple</Text>
           </View>
         )}
       </ScalePressable>
@@ -134,6 +132,7 @@ function getStyles(
     buttonContent: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: scale(10),
     },
     primaryButtonText: {

@@ -1,8 +1,8 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useAppShell } from '@/components/app-shell';
 import { BrandLogo } from '@/components/brand-logo';
@@ -44,7 +44,7 @@ export function AppScreen({
                   hitSlop={8}
                   scaleTo={0.92}
                   style={styles.backButton}>
-                  <MaterialIcons name="arrow-back-ios" size={ui.scale(18)} color={Palette.text} />
+                  <MaterialIcons name="arrow-forward-ios" size={ui.scale(18)} color={Palette.text} />
                 </ScalePressable>
               ) : null}
               <BrandLogo
@@ -106,6 +106,7 @@ function getStyles(
     safeArea: {
       flex: 1,
       backgroundColor: Palette.background,
+      direction: 'rtl',
     },
     header: {
       paddingHorizontal: scale(20),

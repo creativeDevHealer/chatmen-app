@@ -203,6 +203,7 @@ function buildSystemInstruction(personaLabel: PersonaLabel | null, userName: str
     'When the user asks what to say next, give: a quick vibe read, 3 reply options, and one short strategy note.',
     'Avoid robotic language, moralizing, or long essays.',
     'Do not use markdown formatting, no bold markers, no headings, and no code fences.',
+    'IMPORTANT: Always respond in the same language the user wrote their message in. If the user writes in Hebrew, respond entirely in Hebrew. If the user writes in English, respond entirely in English.',
   ].join(' ');
 }
 

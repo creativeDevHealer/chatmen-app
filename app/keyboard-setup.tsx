@@ -10,17 +10,17 @@ import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 const androidSetupSteps = [
-  'Open Android keyboard settings',
-  'Enable Chatmen under Manage keyboards',
-  'Return to the app and continue',
+  'פתחו את הגדרות המקלדת ב-Android',
+  "הפעילו את Chatmen תחת 'ניהול מקלדות'",
+  'חזרו לאפליקציה והמשיכו',
 ] as const;
 
 const iosSetupSteps = [
-  'Tap Open Settings to open iPhone Settings',
-  'Go to General > Keyboard > Keyboards > Add New Keyboard',
-  'Add Chatmen Keyboard',
-  'Open Chatmen Keyboard and turn on Allow Full Access',
-  'Open any text field once and switch to Chatmen with the globe key',
+  'לחצו על פתיחת הגדרות כדי לפתוח את הגדרות ה-iPhone',
+  'עברו אל כללי > מקלדת > מקלדות > הוספת מקלדת חדשה',
+  'הוסיפו את Chatmen Keyboard',
+  'פתחו את Chatmen Keyboard והפעילו גישה מלאה',
+  'פתחו פעם אחת שדה טקסט ועברו ל-Chatmen עם כפתור הגלובוס',
 ] as const;
 
 export default function KeyboardSetupScreen() {
@@ -86,38 +86,38 @@ export default function KeyboardSetupScreen() {
   const hasFullAccess = status.fullAccess;
   const statusTitle =
     isIos && !isEnabled
-      ? 'Keyboard not confirmed yet'
+      ? 'המקלדת עדיין לא אומתה'
       : isIos && !hasFullAccess
-        ? 'Full Access not enabled'
+        ? 'גישה מלאה לא מופעלת'
         : isEnabled
-          ? 'Keyboard enabled'
-          : 'Keyboard not enabled';
+          ? 'המקלדת פעילה'
+          : 'המקלדת לא פעילה';
   const statusCopy = isEnabled
     ? isIos
       ? hasFullAccess
-        ? 'Chatmen was used recently with Full Access enabled. You can now switch to it with the globe key in any text field.'
-        : 'Chatmen was opened once, but Full Access is still off. Turn on Allow Full Access in iPhone Settings and return here.'
-      : 'Chatmen is enabled. Return here after selecting it from Android keyboard settings.'
+        ? 'Chatmen הופעלה לאחרונה עם גישה מלאה. אפשר לעבור אליה עם כפתור הגלובוס בכל שדה טקסט.'
+        : 'Chatmen נפתחה פעם אחת, אבל גישה מלאה עדיין כבויה. הפעילו גישה מלאה בהגדרות iPhone וחזרו לכאן.'
+      : 'Chatmen פעילה. חזרו לכאן אחרי שבחרתם אותה בהגדרות המקלדת של Android.'
     : isIos
-      ? 'On iPhone, Chatmen is confirmed only after you switch to it once in any text field. If you already added it and allowed Full Access, open any text field, switch to Chatmen with the globe key, then return here.'
-      : 'Open settings, turn on Chatmen, then come back to the app.';
+      ? 'ב-iPhone, Chatmen מאומתת רק אחרי מעבר ראשון אליה בשדה טקסט. אם כבר הוספתם והפעלתם גישה מלאה, עברו פעם אחת עם כפתור הגלובוס וחזרו לכאן.'
+      : 'פתחו הגדרות, הפעילו את Chatmen, ואז חזרו לאפליקציה.';
 
   return (
     <StartupScreen
-      title="Enable Chatmen Keyboard"
+      title="הפעלת מקלדת Chatmen"
       subtitle={
         isIntroOnly
-          ? 'Set up the iPhone keyboard first, then continue into sign in. You can always finish the switch later from the Keyboard tab.'
+          ? 'הגדירו קודם את מקלדת ה-iPhone ואז המשיכו להתחברות. תמיד אפשר להשלים את המעבר אחר כך בלשונית המקלדת.'
           : isIos
-          ? 'Chatmen needs to be added in iPhone keyboard settings and Allow Full Access must be enabled before the rest of the app can open.'
-          : 'Chatmen needs its keyboard enabled in Android settings before the rest of the app can open.'
+          ? 'צריך להוסיף את Chatmen בהגדרות המקלדת של iPhone ולהפעיל גישה מלאה לפני פתיחת שאר האפליקציה.'
+          : 'צריך להפעיל את מקלדת Chatmen בהגדרות Android לפני פתיחת שאר האפליקציה.'
       }
       footer={
         <View style={styles.footerNote}>
           <Text style={styles.footerNoteText}>
             {isIntroOnly
-              ? 'On a real iPhone, the app opens the Settings app first. From there, continue to General > Keyboard to add Chatmen and enable Full Access.'
-              : 'On iPhone, the app opens Settings automatically the first time this screen appears, then you complete the Keyboard steps there.'}
+              ? 'ב-iPhone אמיתי האפליקציה פותחת קודם את ההגדרות. משם ממשיכים לכללי > מקלדת כדי להוסיף את Chatmen ולהפעיל גישה מלאה.'
+              : 'ב-iPhone האפליקציה פותחת הגדרות אוטומטית בפעם הראשונה שמסך זה מופיע, ואז משלימים שם את שלבי המקלדת.'}
           </Text>
         </View>
       }>
@@ -155,7 +155,7 @@ export default function KeyboardSetupScreen() {
                 size={ui.scale(18, 0.94, 1.02)}
                 color={Palette.text}
               />
-              <Text style={styles.primaryButtonText}>Open Settings</Text>
+              <Text style={styles.primaryButtonText}>פתיחת הגדרות</Text>
             </>
           )}
         </ScalePressable>
@@ -169,7 +169,7 @@ export default function KeyboardSetupScreen() {
             <ActivityIndicator color={Palette.text} size="small" />
           ) : (
             <Text style={styles.secondaryButtonText}>
-              {isIntroOnly ? 'I Finished Setup' : 'Refresh Status'}
+              {isIntroOnly ? 'סיימתי את ההגדרה' : 'רענון סטטוס'}
             </Text>
           )}
         </ScalePressable>

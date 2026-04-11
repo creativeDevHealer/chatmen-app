@@ -40,14 +40,14 @@ export default function AccountScreen() {
 
   const subscriptionStatus = useMemo(() => {
     if (configurationError) {
-      return 'Subscription not configured';
+      return 'המנוי לא מוגדר';
     }
 
     if (hasActiveSubscription) {
-      return isTrialActive ? 'Trial active' : 'Active';
+      return isTrialActive ? 'תקופת ניסיון פעילה' : 'פעיל';
     }
 
-    return 'Inactive';
+    return 'לא פעיל';
   }, [configurationError, hasActiveSubscription, isTrialActive]);
 
   const manageUrl = useMemo(() => {
@@ -85,20 +85,20 @@ export default function AccountScreen() {
   };
 
   const statusDetail = subscription?.expires_at
-    ? `Renews until ${new Date(subscription.expires_at).toLocaleDateString()}`
+    ? `מתחדש עד ${new Date(subscription.expires_at).toLocaleDateString()}`
     : subscription?.product_identifier
-      ? `Plan: ${subscription.product_identifier}`
-      : 'No active plan';
+      ? `תכנית: ${subscription.product_identifier}`
+      : 'אין תכנית פעילה';
 
-  const accountEmail = profile?.email ?? user?.email ?? 'No email on file';
+  const accountEmail = profile?.email ?? user?.email ?? 'אין כתובת אימייל';
 
   return (
     <AppScreen scroll showBack onBack={() => router.back()}>
 
       <Reveal delay={40} duration={360} from="left">
         <View style={styles.header}>
-          <Text style={styles.title}>Account</Text>
-          <Text style={styles.subtitle}>Manage your subscription and account status.</Text>
+          <Text style={styles.title}>חשבון</Text>
+          <Text style={styles.subtitle}>ניהול המנוי וסטטוס החשבון שלך.</Text>
         </View>
       </Reveal>
 
@@ -111,7 +111,7 @@ export default function AccountScreen() {
               color={Palette.text}
             />
             <View style={styles.rowContent}>
-              <Text style={styles.label}>Signed in as</Text>
+              <Text style={styles.label}>מחובר/ת כ</Text>
               <Text style={styles.value}>{accountEmail}</Text>
             </View>
           </View>
@@ -125,7 +125,7 @@ export default function AccountScreen() {
               color={Palette.accent}
             />
             <View style={styles.rowContent}>
-              <Text style={styles.label}>Subscription status</Text>
+              <Text style={styles.label}>סטטוס מנוי</Text>
               <Text style={styles.value}>{subscriptionStatus}</Text>
               <Text style={styles.meta}>{statusDetail}</Text>
             </View>
@@ -148,7 +148,7 @@ export default function AccountScreen() {
             disabled={!manageUrl}
             scaleTo={0.985}
             style={[styles.primaryButton, !manageUrl && styles.buttonDisabled]}>
-            <Text style={styles.primaryButtonText}>Manage subscription</Text>
+            <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
           </ScalePressable>
 
           <ScalePressable
@@ -159,7 +159,7 @@ export default function AccountScreen() {
             {isRestoring ? (
               <ActivityIndicator color={Palette.text} size="small" />
             ) : (
-              <Text style={styles.secondaryButtonText}>Restore purchases</Text>
+              <Text style={styles.secondaryButtonText}>שחזור רכישות</Text>
             )}
           </ScalePressable>
 
@@ -171,12 +171,12 @@ export default function AccountScreen() {
             {isRefreshing ? (
               <ActivityIndicator color={Palette.text} size="small" />
             ) : (
-              <Text style={styles.secondaryButtonText}>Refresh status</Text>
+              <Text style={styles.secondaryButtonText}>רענון סטטוס</Text>
             )}
           </ScalePressable>
 
           <ScalePressable onPress={handleSignOut} scaleTo={0.985} style={styles.linkButton}>
-            <Text style={styles.linkButtonText}>Sign out</Text>
+            <Text style={styles.linkButtonText}>התנתקות</Text>
           </ScalePressable>
         </View>
       </Reveal>

@@ -36,7 +36,7 @@ export default function RosterProfileScreen() {
   async function handleShare() {
     try {
       await Share.share({
-        message: `My Chatmen Rizz profile: ${analysis.score} - ${analysis.archetype}. ${analysis.summary}`,
+        message: `פרופיל הריז שלי ב-Chatmen: ${analysis.score} - ${analysis.archetype}. ${analysis.summary}`,
       });
     } catch {}
   }
@@ -50,7 +50,7 @@ export default function RosterProfileScreen() {
             <ScalePressable onPress={() => router.back()} scaleTo={0.9} style={styles.headerButton}>
               <MaterialIcons name="close" size={ui.scale(28)} color={Palette.text} />
             </ScalePressable>
-            <Text style={styles.headerTitle}>Your Rizz Profile</Text>
+            <Text style={styles.headerTitle}>פרופיל הריז שלך</Text>
             <View style={styles.headerSpacer} />
           </View>
 
@@ -86,9 +86,9 @@ export default function RosterProfileScreen() {
                 <View style={styles.dataHeader}>
                   <View style={styles.dataTitleRow}>
                     <MaterialIcons name="insert-chart-outlined" size={ui.scale(20)} color="#B8B8BE" />
-                    <Text style={styles.dataTitle}>Getting Data</Text>
+                    <Text style={styles.dataTitle}>איסוף נתונים</Text>
                   </View>
-                  <Text style={styles.dataCount}>{`${analyzedCount} convos`}</Text>
+                  <Text style={styles.dataCount}>{`${analyzedCount} שיחות`}</Text>
                 </View>
                 <View style={styles.dataTrackRow}>
                   {Array.from({ length: 5 }).map((_, index) => {
@@ -102,7 +102,7 @@ export default function RosterProfileScreen() {
                   })}
                 </View>
                 <Text style={styles.dataUnlockText}>
-                  {analyzedCount < 5 ? `${5 - analyzedCount} more to unlock 🔍` : 'Profile unlocked'}
+                  {analyzedCount < 5 ? `${5 - analyzedCount} נוספים לפתיחה 🔍` : 'הפרופיל נפתח'}
                 </Text>
               </View>
             </Reveal>
@@ -131,7 +131,7 @@ export default function RosterProfileScreen() {
 
                 <View style={styles.subsectionTitleRow}>
                   <MaterialIcons name="auto-awesome" size={ui.scale(18)} color={Palette.yellow} />
-                  <Text style={styles.subsectionTitle}>Overall Vibe</Text>
+                  <Text style={styles.subsectionTitle}>הווייב הכללי</Text>
                 </View>
                 <Text style={styles.subsectionBody}>{detail.overallVibe}</Text>
               </View>
@@ -139,11 +139,11 @@ export default function RosterProfileScreen() {
 
             <Reveal delay={150} duration={340} from="bottom">
               <View style={styles.statsCard}>
-                <StatColumn label="Analyzed" value={analyzedCount} styles={styles} valueColor={Palette.text} />
+                <StatColumn label="נותחו" value={analyzedCount} styles={styles} valueColor={Palette.text} />
                 <View style={styles.statDivider} />
-                <StatColumn label="Hot" value={detail.hotCount} styles={styles} valueColor={Palette.success} />
+                <StatColumn label="חזק" value={detail.hotCount} styles={styles} valueColor={Palette.success} />
                 <View style={styles.statDivider} />
-                <StatColumn label="Needs Work" value={detail.needsWorkCount} styles={styles} valueColor={Palette.gold} />
+                <StatColumn label="דורש שיפור" value={detail.needsWorkCount} styles={styles} valueColor={Palette.gold} />
               </View>
             </Reveal>
 
@@ -152,10 +152,10 @@ export default function RosterProfileScreen() {
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionHeaderLeft}>
                     <Text style={styles.roastIcon}>🔥</Text>
-                    <Text style={styles.roastTitle}>The Roast</Text>
+                    <Text style={styles.roastTitle}>הביקורת</Text>
                   </View>
                   <View style={styles.tagPill}>
-                    <Text style={styles.tagPillText}>Honest Check</Text>
+                    <Text style={styles.tagPillText}>בדיקה כנה</Text>
                   </View>
                 </View>
                 <Text style={styles.roastBody}>{`"${detail.roast}"`}</Text>
@@ -166,7 +166,7 @@ export default function RosterProfileScreen() {
               <View style={styles.prophecyCard}>
                 <View style={styles.sectionHeaderLeft}>
                   <Text style={styles.prophecyIcon}>🔮</Text>
-                  <Text style={styles.prophecyTitle}>Dating Prophecy</Text>
+                  <Text style={styles.prophecyTitle}>נבואת הדייטינג</Text>
                 </View>
                 <Text style={styles.prophecyBody}>{`"${detail.prophecy}"`}</Text>
                 <View style={styles.prophecyMetaRow}>
@@ -175,7 +175,7 @@ export default function RosterProfileScreen() {
                     <Text style={styles.prophecyMetaText}>{detail.monthLabel}</Text>
                   </View>
                   <View style={styles.prophecyPill}>
-                    <Text style={styles.prophecyPillText}>Probable</Text>
+                    <Text style={styles.prophecyPillText}>סבירות גבוהה</Text>
                   </View>
                 </View>
               </View>
@@ -183,7 +183,7 @@ export default function RosterProfileScreen() {
 
             <Reveal delay={240} duration={340} from="bottom">
               <View style={styles.techniqueCard}>
-                <Text style={styles.bigSectionTitle}>Your Technique</Text>
+                <Text style={styles.bigSectionTitle}>הטכניקה שלך</Text>
                 <TechniqueBlock accent="green" card={detail.strongest} icon="star-border" styles={styles} uiScale={ui.scale} />
                 <TechniqueBlock accent="amber" card={detail.roomToGrow} icon="query-stats" styles={styles} uiScale={ui.scale} />
               </View>
@@ -191,7 +191,7 @@ export default function RosterProfileScreen() {
 
             <Reveal delay={270} duration={340} from="bottom">
               <View style={styles.focusCard}>
-                <Text style={styles.focusTitle}>Focus On This</Text>
+                <Text style={styles.focusTitle}>כדאי להתמקד בזה</Text>
                 <Text style={styles.focusBody}>{detail.focus}</Text>
               </View>
             </Reveal>
@@ -200,7 +200,7 @@ export default function RosterProfileScreen() {
               <View style={styles.quickTipsSection}>
                 <View style={styles.quickTipsHeader}>
                   <MaterialIcons name="emoji-objects" size={ui.scale(18)} color={Palette.yellow} />
-                  <Text style={styles.bigSectionTitle}>Quick Tips</Text>
+                  <Text style={styles.bigSectionTitle}>טיפים מהירים</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickTipsRow}>
                   {detail.quickTips.map((tip) => (
@@ -214,22 +214,22 @@ export default function RosterProfileScreen() {
             </Reveal>
 
             <Reveal delay={330} duration={340} from="bottom">
-              <BulletSection title="Superpowers" items={detail.superpowers} icon="local-fire-department" iconColor={Palette.accent} styles={styles} uiScale={ui.scale} />
+              <BulletSection title="נקודות חוזק" items={detail.superpowers} icon="local-fire-department" iconColor={Palette.accent} styles={styles} uiScale={ui.scale} />
             </Reveal>
 
             <Reveal delay={360} duration={340} from="bottom">
-              <BulletSection title="Blind Spots" items={detail.blindSpots} icon="warning-amber" iconColor={Palette.gold} styles={styles} uiScale={ui.scale} />
+              <BulletSection title="נקודות עיוורון" items={detail.blindSpots} icon="warning-amber" iconColor={Palette.gold} styles={styles} uiScale={ui.scale} />
             </Reveal>
 
             <Reveal delay={390} duration={340} from="bottom">
               <View style={styles.compatibilityCard}>
-                <Text style={styles.bigSectionTitle}>Compatibility & Growth</Text>
+                <Text style={styles.bigSectionTitle}>התאמה וצמיחה</Text>
                 <View style={styles.compatibilityRow}>
                   <View style={[styles.compatibilityIconWrap, styles.compatibilityHeartWrap]}>
                     <MaterialIcons name="favorite" size={ui.scale(22)} color="#FF5C60" />
                   </View>
                   <View style={styles.compatibilityCopy}>
-                    <Text style={styles.compatibilityLabelRed}>BEST MATCH</Text>
+                    <Text style={styles.compatibilityLabelRed}>ההתאמה הטובה ביותר</Text>
                     <Text style={styles.compatibilityBody}>{detail.bestMatch}</Text>
                   </View>
                 </View>
@@ -239,7 +239,7 @@ export default function RosterProfileScreen() {
                     <MaterialIcons name="show-chart" size={ui.scale(22)} color={Palette.success} />
                   </View>
                   <View style={styles.compatibilityCopy}>
-                    <Text style={styles.compatibilityLabelGreen}>GROWTH PATH</Text>
+                    <Text style={styles.compatibilityLabelGreen}>מסלול צמיחה</Text>
                     <Text style={styles.compatibilityBody}>{detail.growthPath}</Text>
                   </View>
                 </View>
@@ -250,8 +250,8 @@ export default function RosterProfileScreen() {
           <View style={[styles.shareBarWrap, { bottom: Math.max(ui.vertical(16, 0.92, 1.04), insets.bottom + ui.vertical(8, 0.92, 1.04)) }]}>
             <View style={styles.shareBar}>
               <View style={styles.shareBarCopy}>
-                <Text style={styles.shareBarTitle}>Send to a friend</Text>
-                <Text style={styles.shareBarSubtitle}>Challenge them to beat your score</Text>
+                <Text style={styles.shareBarTitle}>שלחו לחבר/ה</Text>
+                <Text style={styles.shareBarSubtitle}>אתגרו אותם לעקוף את הציון שלכם</Text>
               </View>
               <ScalePressable onPress={handleShare} scaleTo={0.92} style={styles.shareFab}>
                 <MaterialIcons name="ios-share" size={ui.scale(21)} color={Palette.text} />

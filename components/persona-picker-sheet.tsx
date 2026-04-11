@@ -102,7 +102,7 @@ export function PersonaPickerSheet({
           <View style={styles.handle} />
 
           <Reveal delay={30} duration={320} from="bottom">
-            <Text style={styles.sheetTitle}>Personas</Text>
+            <Text style={styles.sheetTitle}>פרסונות</Text>
           </Reveal>
 
           <ScrollView
@@ -114,13 +114,13 @@ export function PersonaPickerSheet({
 
                 <View style={styles.rowCopy}>
                   <View style={styles.rowTitleLine}>
-                    <Text style={styles.rowTitle}>Auto</Text>
+                    <Text style={styles.rowTitle}>אוטומטי</Text>
                     <View style={styles.defaultBadge}>
-                      <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+                      <Text style={styles.defaultBadgeText}>ברירת מחדל</Text>
                     </View>
                   </View>
                   <Text numberOfLines={2} style={styles.rowDescription}>
-                    Chatmen picks the best persona for each situation
+                    Chatmen בוחרת את הפרסונה המתאימה לכל מצב
                   </Text>
                 </View>
 
@@ -144,9 +144,9 @@ export function PersonaPickerSheet({
                   <PersonaMark label={persona.label} size={ui.scale(38, 0.92, 1.02)} />
 
                   <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>{persona.label}</Text>
+                    <Text style={styles.rowTitle}>{persona.name}</Text>
                     <Text numberOfLines={2} style={styles.rowDescription}>
-                      {personaDetails[persona.label].description}
+                      {personaDetails[persona.label].displayDescription}
                     </Text>
                   </View>
 
@@ -215,6 +215,7 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(20, 0.94, 1.04),
       fontFamily: Fonts.display,
+      textAlign: 'right',
     },
     sheetContent: {
       paddingTop: vertical(18),
@@ -222,7 +223,7 @@ function getStyles(
     },
     row: {
       minHeight: vertical(76, 0.9, 1.02),
-      flexDirection: 'row',
+      flexDirection: 'row-reverse',
       alignItems: 'center',
       gap: scale(14),
       paddingVertical: vertical(10, 0.9, 1.02),
@@ -233,7 +234,7 @@ function getStyles(
       gap: vertical(4, 0.92, 1.02),
     },
     rowTitleLine: {
-      flexDirection: 'row',
+      flexDirection: 'row-reverse',
       alignItems: 'center',
       gap: scale(10),
     },
@@ -247,7 +248,8 @@ function getStyles(
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(21, 0.92, 1.02),
       fontFamily: Fonts.sans,
-      paddingRight: scale(14),
+      textAlign: 'right',
+      paddingLeft: scale(14),
     },
     defaultBadge: {
       paddingHorizontal: scale(10),
@@ -267,7 +269,7 @@ function getStyles(
       backgroundColor: Palette.accent,
       alignItems: 'center',
       justifyContent: 'center',
-      marginLeft: scale(10),
+      marginRight: scale(10),
     },
   });
 }
