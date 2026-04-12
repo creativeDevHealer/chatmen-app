@@ -371,6 +371,7 @@ function getStyles(
       color: Palette.textMuted,
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
+      textAlign:'left',
       fontFamily: Fonts.sans,
     },
     tipsCard: {
@@ -427,6 +428,7 @@ function getStyles(
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign:'left'
     },
     openKeyboardButton: {
       minHeight: vertical(54, 0.94, 1.02),
