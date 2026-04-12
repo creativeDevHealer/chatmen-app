@@ -15,8 +15,9 @@
                                                  "EXPO_PUBLIC_GEMINI_MODEL":  "gemini-2.5-flash",
                                                  "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY":  "appl_HtfUVaMUzrIifVkJmohjYsyOGkE",
                                                  "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY":  "goog_gZwsIMURuhYveFGXVcNfauzJVsV",
-                                                 "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID":  "Chatmen Pro",
-                                                 "EXPO_PUBLIC_REVENUECAT_OFFERING_ID":  "default"
+                                                 "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID":  "chatmen",
+                                                 "EXPO_PUBLIC_REVENUECAT_OFFERING_ID":  "default",
+                                                 "SHARP_IGNORE_GLOBAL_LIBVIPS":  "1"
                                              }
                                  }
               },

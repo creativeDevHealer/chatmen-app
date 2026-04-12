@@ -3,6 +3,7 @@ param(
   [string]$IosBundleId = $env:IOS_BUNDLE_ID,
   [string]$AppleTeamType = $(if ($env:EXPO_APPLE_TEAM_TYPE) { $env:EXPO_APPLE_TEAM_TYPE } else { "COMPANY_OR_ORGANIZATION" }),
   [switch]$SkipCapabilitySync,
+  [switch]$AllowPlaceholderBundleId,
   [switch]$AutoSubmit
 )
 
@@ -142,7 +143,10 @@ function Invoke-EasCli {
     [switch]$IgnoreExitCode
   )
 
+  $previousErrorAction = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
   $output = & cmd /c "npx eas-cli $Arguments" 2>&1
+  $ErrorActionPreference = $previousErrorAction
   $exitCode = $LASTEXITCODE
   $text = ($output | Out-String).Trim()
 
@@ -245,8 +249,8 @@ $effectiveKeyboardBundleId = "$effectiveIosBundleId.keyboard"
 $currentAppGroupId = "group.$currentIosBundleId.shared"
 $effectiveAppGroupId = "group.$effectiveIosBundleId.shared"
 
-if ($effectiveIosBundleId -eq "com.dply.chatmen") {
-  throw "The current iOS bundle identifier is still the placeholder 'com.dply.chatmen'. Run the script with the client's real bundle id, for example: .\build-ios.ps1 -IosBundleId com.clientname.chatmen"
+if ($effectiveIosBundleId -eq "com.dply.chatmen" -and -not $AllowPlaceholderBundleId.IsPresent) {
+  throw "The current iOS bundle identifier is set to 'com.dply.chatmen', which this script treats as a template value. If that is the real production bundle id for this app, rerun with -AllowPlaceholderBundleId. Otherwise, run the script with the client's real bundle id, for example: .\build-ios.ps1 -IosBundleId com.clientname.chatmen"
 }
 
 if ($effectiveIosBundleId -ne $currentIosBundleId) {
@@ -315,6 +319,10 @@ foreach ($publicEnvKey in @(
     Set-ObjectProperty -Object $buildProductionEnv -Name $publicEnvKey -Value ([string]$dotEnvValues[$publicEnvKey])
   }
 }
+
+# EAS macOS images can expose a global libvips, which causes sharp to
+# compile from source during npm ci. Force prebuilt binaries instead.
+Set-ObjectProperty -Object $buildProductionEnv -Name "SHARP_IGNORE_GLOBAL_LIBVIPS" -Value "1"
 
 $submitConfig = Ensure-ObjectProperty -Object $easJson -Name "submit"
 $submitProduction = Ensure-ObjectProperty -Object $submitConfig -Name "production"

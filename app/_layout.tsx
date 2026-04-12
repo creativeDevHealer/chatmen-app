@@ -151,9 +151,6 @@ function RootGate() {
     isReady: isSubscriptionReady,
     requiresSubscription,
   } = useSubscription();
-  // Temporarily skip the subscription gate while keeping the screen/routes intact.
-  const shouldSkipSubscription = true;
-  const effectiveRequiresSubscription = shouldSkipSubscription ? false : requiresSubscription;
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
@@ -176,14 +173,13 @@ function RootGate() {
     }
 
     if (user) {
-      // Subscription gate is disabled for now.
-      // if (effectiveRequiresSubscription) {
-      //   if (!isSubscribeRoute) {
-      //     router.replace('/subscribe');
-      //   }
-      //
-      //   return;
-      // }
+      if (requiresSubscription) {
+        if (!isSubscribeRoute) {
+          router.replace('/subscribe');
+        }
+
+        return;
+      }
 
       if (isKeyboardSetupRoute || isSignInRoute || isAuthCallbackRoute || isSubscribeRoute) {
         router.replace('/(tabs)');
@@ -206,7 +202,7 @@ function RootGate() {
     isSignInRoute,
     isSubscribeRoute,
     requiresSetup,
-    effectiveRequiresSubscription,
+    requiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,

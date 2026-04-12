@@ -86,7 +86,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       try {
         const [subscriptionRow, nextOfferings] = await Promise.all([
           getBillingSubscription(user.id),
-          getRevenueCatOfferingOptions().catch(() => emptyOfferingOptions),
+          getRevenueCatOfferingOptions(user.id, userEmail).catch(() => emptyOfferingOptions),
         ]);
 
         if (requestId !== activeRequestId.current) {

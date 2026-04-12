@@ -22,11 +22,15 @@ export type SubscriptionOfferingOptions = {
   monthly: PurchasesPackage | null;
 };
 
+type RevenueCatSyncResponse = {
+  subscription: BillingSubscription | null;
+};
+
 const revenueCatIosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim() || null;
 const revenueCatAndroidApiKey =
   process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim() || null;
 const revenueCatEntitlementId =
-  process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID?.trim() || 'chatmen_pro';
+  process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID?.trim() || 'chatmen';
 const revenueCatOfferingId = process.env.EXPO_PUBLIC_REVENUECAT_OFFERING_ID?.trim() || null;
 
 let hasConfiguredRevenueCat = false;
@@ -115,12 +119,6 @@ export async function ensureRevenueCatConfigured(
 }
 
 export async function resetRevenueCatCustomer() {
-  if (!hasConfiguredRevenueCat || !isNativeSubscriptionPlatform()) {
-    configuredRevenueCatUserId = null;
-    return;
-  }
-
-  await Purchases.logOut().catch(() => {});
   configuredRevenueCatUserId = null;
 }
 
@@ -159,46 +157,6 @@ export async function getBillingSubscription(userId: string): Promise<BillingSub
   return data as BillingSubscription | null;
 }
 
-export async function syncRevenueCatSubscription(
-  userId: string,
-  customerInfo: CustomerInfo
-): Promise<BillingSubscription> {
-  const payload = buildBillingSubscriptionPayload(userId, customerInfo);
-
-  const { data, error } = await supabase
-    .from('billing_subscriptions')
-    .upsert(payload, { onConflict: 'user_id' })
-    .select(
-      [
-        'user_id',
-        'entitlement_id',
-        'access_level',
-        'is_active',
-        'trial_active',
-        'will_renew',
-        'product_identifier',
-        'store',
-        'period_type',
-        'expires_at',
-        'trial_ends_at',
-        'latest_purchase_at',
-        'original_purchase_at',
-        'revenuecat_original_app_user_id',
-        'sync_source',
-        'sync_payload',
-        'created_at',
-        'updated_at',
-      ].join(', ')
-    )
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data as unknown as BillingSubscription;
-}
-
 export async function refreshRevenueCatSubscription(
   userId: string,
   email?: string | null
@@ -208,7 +166,7 @@ export async function refreshRevenueCatSubscription(
     throw new Error(getRevenueCatConfigurationError() ?? 'RevenueCat is not configured.');
   }
   const customerInfo = await Purchases.getCustomerInfo();
-  return syncRevenueCatSubscription(userId, customerInfo);
+  return syncRevenueCatSubscriptionState(userId, customerInfo);
 }
 
 export async function purchaseRevenueCatPackage(
@@ -221,7 +179,7 @@ export async function purchaseRevenueCatPackage(
     throw new Error(getRevenueCatConfigurationError() ?? 'RevenueCat is not configured.');
   }
   const result = await Purchases.purchasePackage(selectedPackage);
-  return syncRevenueCatSubscription(userId, result.customerInfo);
+  return syncRevenueCatSubscriptionState(userId, result.customerInfo);
 }
 
 export async function restoreRevenueCatSubscription(
@@ -233,7 +191,7 @@ export async function restoreRevenueCatSubscription(
     throw new Error(getRevenueCatConfigurationError() ?? 'RevenueCat is not configured.');
   }
   const customerInfo = await Purchases.restorePurchases();
-  return syncRevenueCatSubscription(userId, customerInfo);
+  return syncRevenueCatSubscriptionState(userId, customerInfo);
 }
 
 export async function showManageSubscriptions(): Promise<boolean> {
@@ -253,7 +211,10 @@ export async function showManageSubscriptions(): Promise<boolean> {
   }
 }
 
-export async function getRevenueCatOfferingOptions() {
+export async function getRevenueCatOfferingOptions(
+  appUserId?: string | null,
+  email?: string | null
+) {
   if (!isNativeSubscriptionPlatform()) {
     return {
       annual: null,
@@ -262,7 +223,7 @@ export async function getRevenueCatOfferingOptions() {
     } satisfies SubscriptionOfferingOptions;
   }
 
-  const configured = await ensureRevenueCatConfigured();
+  const configured = await ensureRevenueCatConfigured(appUserId, email);
 
   if (!configured) {
     return {
@@ -327,7 +288,8 @@ function getRevenueCatApiKey() {
 
 function buildBillingSubscriptionPayload(
   userId: string,
-  customerInfo: CustomerInfo
+  customerInfo: CustomerInfo,
+  syncSource: BillingSubscription['sync_source'] = 'app'
 ): BillingSubscriptionInsert {
   const entitlement = getTrackedEntitlement(customerInfo);
   const accessLevel = getAccessLevel(entitlement);
@@ -344,7 +306,7 @@ function buildBillingSubscriptionPayload(
     revenuecat_original_app_user_id: customerInfo.originalAppUserId,
     store: entitlement?.store ?? null,
     sync_payload: buildSyncPayload(customerInfo, entitlement),
-    sync_source: 'app',
+    sync_source: syncSource,
     trial_active: entitlement?.isActive === true && entitlement?.periodType === 'TRIAL',
     trial_ends_at:
       entitlement?.isActive === true && entitlement?.periodType === 'TRIAL'
@@ -381,6 +343,113 @@ function buildSyncPayload(
     originalAppUserId: customerInfo.originalAppUserId,
     requestDate: customerInfo.requestDate,
   };
+}
+
+async function syncRevenueCatSubscriptionState(
+  userId: string,
+  customerInfo: CustomerInfo
+): Promise<BillingSubscription> {
+  const snapshot = buildBillingSubscriptionSnapshot(userId, customerInfo);
+
+  try {
+    const syncedSubscription = await syncRevenueCatSubscriptionWithServer();
+    return pickPreferredBillingSubscription(snapshot, syncedSubscription);
+  } catch {
+    return snapshot;
+  }
+}
+
+function buildBillingSubscriptionSnapshot(
+  userId: string,
+  customerInfo: CustomerInfo
+): BillingSubscription {
+  const payload = buildBillingSubscriptionPayload(userId, customerInfo, 'app');
+  const now = new Date().toISOString();
+
+  return {
+    access_level: payload.access_level ?? 'inactive',
+    created_at: now,
+    entitlement_id: payload.entitlement_id,
+    expires_at: payload.expires_at ?? null,
+    is_active: payload.is_active ?? false,
+    latest_purchase_at: payload.latest_purchase_at ?? null,
+    original_purchase_at: payload.original_purchase_at ?? null,
+    period_type: payload.period_type ?? null,
+    product_identifier: payload.product_identifier ?? null,
+    revenuecat_original_app_user_id: payload.revenuecat_original_app_user_id ?? null,
+    store: payload.store ?? null,
+    sync_payload: payload.sync_payload ?? {},
+    sync_source: payload.sync_source ?? 'app',
+    trial_active: payload.trial_active ?? false,
+    trial_ends_at: payload.trial_ends_at ?? null,
+    updated_at: now,
+    user_id: payload.user_id,
+    will_renew: payload.will_renew ?? false,
+  } satisfies BillingSubscription;
+}
+
+async function syncRevenueCatSubscriptionWithServer() {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    return null;
+  }
+
+  const { data, error } = await supabase.functions.invoke<RevenueCatSyncResponse>(
+    'revenuecat-sync',
+    {
+      body: {},
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data?.subscription ?? null;
+}
+
+function pickPreferredBillingSubscription(
+  snapshot: BillingSubscription,
+  syncedSubscription: BillingSubscription | null
+) {
+  if (!syncedSubscription) {
+    return snapshot;
+  }
+
+  if (snapshot.is_active && !syncedSubscription.is_active) {
+    return snapshot;
+  }
+
+  if (isAfter(snapshot.latest_purchase_at, syncedSubscription.latest_purchase_at)) {
+    return snapshot;
+  }
+
+  return syncedSubscription;
+}
+
+function isAfter(candidate: string | null, baseline: string | null) {
+  if (!candidate) {
+    return false;
+  }
+
+  if (!baseline) {
+    return true;
+  }
+
+  const candidateTime = Date.parse(candidate);
+  const baselineTime = Date.parse(baseline);
+
+  if (Number.isNaN(candidateTime) || Number.isNaN(baselineTime)) {
+    return false;
+  }
+
+  return candidateTime > baselineTime;
 }
 
 function getTrackedEntitlement(customerInfo: CustomerInfo) {

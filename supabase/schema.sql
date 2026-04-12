@@ -134,19 +134,21 @@ to authenticated
 using (auth.uid() = user_id);
 
 drop policy if exists "billing_subscriptions_insert_own" on public.billing_subscriptions;
-create policy "billing_subscriptions_insert_own"
-on public.billing_subscriptions
-for insert
-to authenticated
-with check (auth.uid() = user_id);
-
 drop policy if exists "billing_subscriptions_update_own" on public.billing_subscriptions;
-create policy "billing_subscriptions_update_own"
-on public.billing_subscriptions
-for update
-to authenticated
-using (auth.uid() = user_id)
-with check (auth.uid() = user_id);
+
+create table if not exists public.revenuecat_webhook_events (
+  event_id text primary key,
+  app_user_id text,
+  event_type text not null,
+  payload jsonb not null default '{}'::jsonb,
+  received_at timestamptz not null default timezone('utc', now()),
+  processed_at timestamptz
+);
+
+alter table public.revenuecat_webhook_events enable row level security;
+
+create index if not exists revenuecat_webhook_events_app_user_id_idx
+on public.revenuecat_webhook_events (app_user_id, received_at desc);
 
 create table if not exists public.web_onboarding_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
