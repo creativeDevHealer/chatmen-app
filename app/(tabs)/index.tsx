@@ -404,7 +404,7 @@ function getStyles(
       fontSize: scale(30, 0.8, 1.04),
       lineHeight: scale(36, 0.82, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     subtitle: {
       marginTop: vertical(8, 0.88, 1.02),
@@ -412,7 +412,7 @@ function getStyles(
       fontSize: scale(16, 0.84, 1.02),
       lineHeight: scale(22, 0.84, 1.04),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     actionsRow: {
       marginTop: scale(24),
@@ -455,13 +455,13 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(15, 0.84, 1.02),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     actionSubtitle: {
       color: Palette.textMuted,
       fontSize: scale(12.5, 0.8, 1.02),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     errorText: {
       marginTop: scale(14),
@@ -469,7 +469,7 @@ function getStyles(
       fontSize: scale(13.5, 0.9, 1.02),
       lineHeight: scale(20, 0.9, 1.02),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     threadLoaderWrap: {
       paddingBottom: scale(14),
@@ -596,21 +596,21 @@ function getStyles(
       lineHeight: scale(19, 0.88, 1.02),
       fontFamily: Fonts.display,
       flexShrink: 1,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     threadTime: {
       color: Palette.textMuted,
       fontSize: scale(14, 0.84, 1.02),
       lineHeight: scale(18, 0.84, 1.02),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     threadSubtitle: {
       color: Palette.textMuted,
       fontSize: scale(13.5, 0.84, 1.02),
       lineHeight: scale(18, 0.84, 1.02),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     threadChevron: {
       marginRight: scale(2, 0.8, 1),

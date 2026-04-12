@@ -196,7 +196,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       fontSize: scale(30, 0.86, 1.08),
       lineHeight: scale(36, 0.88, 1.08),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     subtitle: {
       marginTop: scale(10),
@@ -205,7 +205,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       lineHeight: scale(23, 0.94, 1.06),
       fontFamily: Fonts.sans,
       maxWidth: scale(310, 0.9, 1),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     autoTop: {
       marginTop: scale(18),
@@ -249,7 +249,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.textMuted,
       fontSize: scale(9, 0.96, 1.02),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     infoDotSelectedAuto: {
       position: 'absolute',
@@ -269,7 +269,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.text,
       fontSize: scale(15, 0.94, 1.04),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     grid: {
       marginTop: scale(20),
@@ -328,7 +328,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.textMuted,
       fontSize: scale(9, 0.96, 1.02),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     infoDotTextSelected: {
       color: Palette.text,
@@ -395,7 +395,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.text,
       fontSize: scale(22, 0.9, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     activePersonaCard: {
       marginTop: scale(8),
@@ -442,7 +442,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.text,
       fontSize: scale(16, 0.94, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     previewDescription: {
       marginTop: scale(30),
@@ -472,7 +472,7 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.text,
       fontSize: scale(26, 0.9, 1.06),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     defaultBadge: {
       paddingHorizontal: scale(12),
@@ -486,14 +486,14 @@ function getStyles(scale: (size: number, minFactor?: number, maxFactor?: number)
       color: Palette.text,
       fontSize: scale(12, 0.94, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     currentlyActive: {
       marginTop: scale(26),
       color: Palette.accent,
       fontSize: scale(16, 0.94, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     activeCopy: {
       marginTop: scale(20),

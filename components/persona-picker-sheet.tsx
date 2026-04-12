@@ -1,14 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  Easing,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Animated,
+    Easing,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -215,7 +215,7 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(20, 0.94, 1.04),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     sheetContent: {
       paddingTop: vertical(18),
@@ -248,7 +248,7 @@ function getStyles(
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(21, 0.92, 1.02),
       fontFamily: Fonts.sans,
-      textAlign: 'right',
+      textAlign: 'left',
       paddingLeft: scale(14),
     },
     defaultBadge: {

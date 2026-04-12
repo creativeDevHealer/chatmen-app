@@ -3,17 +3,17 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    Keyboard,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,12 +27,12 @@ import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import {
-  ChatAttachment,
-  ChatMessage,
-  ChatThread,
-  getChatThread,
-  listChatMessages,
-  sendChatMessage,
+    ChatAttachment,
+    ChatMessage,
+    ChatThread,
+    getChatThread,
+    listChatMessages,
+    sendChatMessage,
 } from '@/utils/chat-service';
 import { PickedDeviceImage, pickImagesFromDevice } from '@/utils/device-gallery';
 import { useResponsiveMetrics } from '@/utils/responsive';
@@ -566,7 +566,7 @@ function getStyles(
       fontSize: scale(18, 0.92, 1.04),
       fontFamily: Fonts.display,
       flexShrink: 1,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     content: {
       flexGrow: 1,

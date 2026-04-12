@@ -1,11 +1,11 @@
 import { PropsWithChildren, ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -100,7 +100,7 @@ function getStyles(
       fontSize: scale(34, 0.86, 1.02),
       lineHeight: scale(40, 0.86, 1.02),
       fontFamily: Fonts.display,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     subtitle: {
       color: Palette.textMuted,
@@ -108,7 +108,7 @@ function getStyles(
       lineHeight: scale(26, 0.9, 1.02),
       fontFamily: Fonts.sans,
       maxWidth: '92%',
-      textAlign: 'right',
+      textAlign: 'left',
     },
     cardReveal: {
       marginTop: vertical(28),

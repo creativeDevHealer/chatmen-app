@@ -6,8 +6,8 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRosterProfile } from '@/components/roster-profile-context';
-import { Reveal } from '@/components/ui/reveal';
 import { CircularScoreRing } from '@/components/ui/circular-score-ring';
+import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
@@ -390,7 +390,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18.5, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     headerSpacer: {
       width: scale(36, 0.88, 1),
@@ -435,14 +435,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     dataCount: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(17, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     dataTrackRow: {
       flexDirection: 'row',
@@ -462,7 +462,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(17, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     primaryCard: {
       borderRadius: scale(22, 0.9, 1.02),
@@ -487,7 +487,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18.5, 0.92, 1.02),
       lineHeight: scale(23, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     primaryHint: {
       color: '#A6A6AB',
@@ -495,7 +495,7 @@ function getStyles(
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(19, 0.92, 1.02),
       fontStyle: 'italic',
-      textAlign: 'right',
+      textAlign: 'left',
     },
     cardDivider: {
       marginTop: vertical(16, 0.92, 1.02),
@@ -508,7 +508,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(16, 0.94, 1.02),
       lineHeight: scale(24, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     sectionDivider: {
       marginTop: vertical(16, 0.92, 1.02),
@@ -526,7 +526,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     subsectionBody: {
       marginTop: vertical(10, 0.92, 1.02),
@@ -534,7 +534,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     statsCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -555,7 +555,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(25, 0.92, 1.02),
       lineHeight: scale(30, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     statLabel: {
       color: '#9B9BA1',
@@ -598,7 +598,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     tagPill: {
       height: scale(32, 0.88, 1),
@@ -613,14 +613,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     roastBody: {
       color: '#FFB11C',
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     prophecyCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -639,14 +639,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     prophecyBody: {
       color: Palette.text,
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     prophecyMetaRow: {
       flexDirection: 'row',
@@ -664,7 +664,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     prophecyPill: {
       height: scale(30, 0.88, 1),
@@ -679,7 +679,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     techniqueCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -695,7 +695,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(22, 0.92, 1.02),
       lineHeight: scale(28, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     techniqueBlock: {
       borderRadius: scale(16, 0.9, 1.02),
@@ -739,7 +739,7 @@ function getStyles(
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
       textTransform: 'uppercase',
-      textAlign: 'right',
+      textAlign: 'left',
     },
     techniqueLabelGreen: {
       color: '#9BC79B',
@@ -752,7 +752,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(24, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     focusCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -768,14 +768,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     focusBody: {
       color: Palette.text,
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     quickTipsSection: {
       gap: vertical(14, 0.92, 1.02),
@@ -804,14 +804,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     tipBody: {
       color: Palette.text,
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     listCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -836,7 +836,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     compatibilityCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -876,7 +876,7 @@ function getStyles(
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     compatibilityLabelGreen: {
       color: Palette.success,
@@ -884,14 +884,14 @@ function getStyles(
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
-      textAlign: 'right',
+      textAlign: 'left',
     },
     compatibilityBody: {
       color: Palette.text,
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     shareBarWrap: {
       position: 'absolute',
@@ -920,14 +920,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(17, 0.92, 1.02),
       lineHeight: scale(21, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     shareBarSubtitle: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(14.5, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
-      textAlign: 'right',
+      textAlign: 'left',
     },
     shareFab: {
       width: scale(48, 0.88, 1),
