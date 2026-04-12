@@ -183,8 +183,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       }
 
       const redirectTo = AuthSession.makeRedirectUri({
-        scheme: 'chatmen',
-        path: 'auth/callback',
+        native: 'chatmen://auth/callback',
       });
 
       const { data, error } = await supabase.auth.signInWithOAuth({

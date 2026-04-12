@@ -390,6 +390,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18.5, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
+      textAlign: 'right',
     },
     headerSpacer: {
       width: scale(36, 0.88, 1),
@@ -434,12 +435,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     dataCount: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(17, 0.92, 1.02),
+      textAlign: 'right',
     },
     dataTrackRow: {
       flexDirection: 'row',
@@ -459,6 +462,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(17, 0.92, 1.02),
+      textAlign: 'right',
     },
     primaryCard: {
       borderRadius: scale(22, 0.9, 1.02),
@@ -483,6 +487,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18.5, 0.92, 1.02),
       lineHeight: scale(23, 0.92, 1.02),
+      textAlign: 'right',
     },
     primaryHint: {
       color: '#A6A6AB',
@@ -490,6 +495,7 @@ function getStyles(
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(19, 0.92, 1.02),
       fontStyle: 'italic',
+      textAlign: 'right',
     },
     cardDivider: {
       marginTop: vertical(16, 0.92, 1.02),
@@ -502,6 +508,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(16, 0.94, 1.02),
       lineHeight: scale(24, 0.94, 1.04),
+      textAlign: 'right',
     },
     sectionDivider: {
       marginTop: vertical(16, 0.92, 1.02),
@@ -519,6 +526,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     subsectionBody: {
       marginTop: vertical(10, 0.92, 1.02),
@@ -526,6 +534,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
+      textAlign: 'right',
     },
     statsCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -546,6 +555,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(25, 0.92, 1.02),
       lineHeight: scale(30, 0.92, 1.02),
+      textAlign: 'right',
     },
     statLabel: {
       color: '#9B9BA1',
@@ -588,6 +598,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
+      textAlign: 'right',
     },
     tagPill: {
       height: scale(32, 0.88, 1),
@@ -602,12 +613,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
+      textAlign: 'right',
     },
     roastBody: {
       color: '#FFB11C',
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
+      textAlign: 'right',
     },
     prophecyCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -626,12 +639,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
+      textAlign: 'right',
     },
     prophecyBody: {
       color: Palette.text,
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
+      textAlign: 'right',
     },
     prophecyMetaRow: {
       flexDirection: 'row',
@@ -649,6 +664,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     prophecyPill: {
       height: scale(30, 0.88, 1),
@@ -663,6 +679,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
+      textAlign: 'right',
     },
     techniqueCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -678,6 +695,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(22, 0.92, 1.02),
       lineHeight: scale(28, 0.92, 1.02),
+      textAlign: 'right',
     },
     techniqueBlock: {
       borderRadius: scale(16, 0.9, 1.02),
@@ -721,6 +739,7 @@ function getStyles(
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
       textTransform: 'uppercase',
+      textAlign: 'right',
     },
     techniqueLabelGreen: {
       color: '#9BC79B',
@@ -733,6 +752,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(24, 0.94, 1.04),
+      textAlign: 'right',
     },
     focusCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -748,12 +768,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
+      textAlign: 'right',
     },
     focusBody: {
       color: Palette.text,
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(28, 0.94, 1.04),
+      textAlign: 'right',
     },
     quickTipsSection: {
       gap: vertical(14, 0.92, 1.02),
@@ -782,12 +804,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     tipBody: {
       color: Palette.text,
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
+      textAlign: 'right',
     },
     listCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -812,6 +836,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
+      textAlign: 'right',
     },
     compatibilityCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -851,6 +876,7 @@ function getStyles(
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
+      textAlign: 'right',
     },
     compatibilityLabelGreen: {
       color: Palette.success,
@@ -858,12 +884,14 @@ function getStyles(
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
       letterSpacing: 1.1,
+      textAlign: 'right',
     },
     compatibilityBody: {
       color: Palette.text,
       fontFamily: Fonts.sans,
       fontSize: scale(15.5, 0.92, 1.02),
       lineHeight: scale(25, 0.94, 1.04),
+      textAlign: 'right',
     },
     shareBarWrap: {
       position: 'absolute',
@@ -892,12 +920,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(17, 0.92, 1.02),
       lineHeight: scale(21, 0.92, 1.02),
+      textAlign: 'right',
     },
     shareBarSubtitle: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(14.5, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     shareFab: {
       width: scale(48, 0.88, 1),

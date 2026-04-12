@@ -636,6 +636,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(31, 0.84, 1.04),
       lineHeight: scale(36, 0.86, 1.04),
+      textAlign: 'right',
     },
     pageSubtitle: {
       marginTop: vertical(6),
@@ -643,6 +644,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(23, 0.94, 1.04),
+      textAlign: 'right',
     },
     errorText: {
       marginTop: vertical(12),
@@ -650,6 +652,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(19, 0.92, 1.02),
+      textAlign: 'right',
     },
     idleWrap: {
       alignItems: 'center',
@@ -705,6 +708,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
+      textAlign: 'right',
     },
     helperText: {
       marginTop: vertical(14),
@@ -712,6 +716,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(18, 0.94, 1.02),
+      textAlign: 'right',
     },
     featureRow: {
       width: '100%',
@@ -809,6 +814,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(12, 0.88, 1),
       lineHeight: scale(15, 0.88, 1),
+      textAlign: 'right',
     },
     progressMetaLabelComplete: {
       color: Palette.success,
@@ -825,6 +831,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(13.5, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     progressRosterRow: {
       gap: scale(10, 0.84, 1),
@@ -853,6 +860,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(12.5, 0.88, 1),
       lineHeight: scale(15, 0.88, 1),
+      textAlign: 'right',
     },
     progressRosterCheck: {
       width: scale(18, 0.88, 1),
@@ -883,6 +891,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(20, 0.92, 1.02),
+      textAlign: 'right',
     },
     scoreCard: {
       borderRadius: scale(22, 0.9, 1.02),
@@ -904,6 +913,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(17.5, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
+      textAlign: 'right',
     },
     shareButton: {
       height: scale(36, 0.88, 1),
@@ -919,6 +929,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(13, 0.9, 1),
       lineHeight: scale(16, 0.9, 1),
+      textAlign: 'right',
     },
     scoreCardBody: {
       marginTop: vertical(18, 0.92, 1.02),
@@ -936,12 +947,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(21, 0.92, 1.02),
       lineHeight: scale(26, 0.92, 1.02),
+      textAlign: 'right',
     },
     scoreSummary: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.04),
+      textAlign: 'right',
     },
     scoreCardDivider: {
       height: 1,
@@ -960,6 +973,7 @@ function getStyles(
       fontFamily: Fonts.sans,
       fontSize: scale(14.5, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     personList: {
       gap: vertical(16, 0.92, 1.02),
@@ -994,6 +1008,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     personThumb: {
       width: scale(50, 0.86, 1),
@@ -1011,6 +1026,7 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(16, 0.92, 1.02),
       lineHeight: scale(20, 0.92, 1.02),
+      textAlign: 'right',
     },
     personInsight: {
       color: '#7A7A80',
@@ -1018,6 +1034,7 @@ function getStyles(
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
       fontStyle: 'italic',
+      textAlign: 'right',
     },
   });
 }

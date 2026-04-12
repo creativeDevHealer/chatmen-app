@@ -309,12 +309,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(24, 0.92, 1.02),
       lineHeight: scale(29, 0.92, 1.02),
+      textAlign: 'right',
     },
     subtitle: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     metaCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -330,12 +332,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
+      textAlign: 'right',
     },
     metaBody: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.04),
+      textAlign: 'right',
     },
     sectionCard: {
       borderRadius: scale(18, 0.9, 1.02),
@@ -351,12 +355,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(17, 0.92, 1.02),
       lineHeight: scale(21, 0.92, 1.02),
+      textAlign: 'right',
     },
     sectionBody: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(15, 0.92, 1.02),
       lineHeight: scale(23, 0.92, 1.04),
+      textAlign: 'right',
     },
     footerBarWrap: {
       position: 'absolute',
@@ -385,12 +391,14 @@ function getStyles(
       fontFamily: Fonts.display,
       fontSize: scale(18, 0.92, 1.02),
       lineHeight: scale(22, 0.92, 1.02),
+      textAlign: 'right',
     },
     footerText: {
       color: Palette.textMuted,
       fontFamily: Fonts.sans,
       fontSize: scale(14, 0.92, 1.02),
       lineHeight: scale(18, 0.92, 1.02),
+      textAlign: 'right',
     },
     footerFab: {
       width: scale(52, 0.9, 1),

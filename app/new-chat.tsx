@@ -95,6 +95,7 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(16, 0.92, 1.04),
       fontFamily: Fonts.display,
+      textAlign: 'right',
     },
     errorText: {
       color: Palette.accentStrong,
@@ -117,6 +118,7 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(15, 0.92, 1.02),
       fontFamily: Fonts.display,
+      textAlign: 'right',
     },
   });
 }

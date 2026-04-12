@@ -1,11 +1,49 @@
+import { useURL } from 'expo-linking';
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Palette, Fonts } from '@/constants/theme';
+import { supabase } from '@/utils/supabase';
 import { useResponsiveMetrics } from '@/utils/responsive';
 
 export default function AuthCallbackScreen() {
+  const url = useURL();
+  const router = useRouter();
   const ui = useResponsiveMetrics();
   const styles = getStyles(ui.scale, ui.vertical);
+
+  useEffect(() => {
+    if (!url) return;
+
+    const parsed = new URL(url);
+    const searchParams = parsed.searchParams;
+    const hashParams = new URLSearchParams(parsed.hash.replace('#', ''));
+
+    const code = searchParams.get('code') ?? hashParams.get('code');
+
+    if (code) {
+      supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+        if (!error) {
+          router.replace('/(tabs)');
+        }
+      });
+      return;
+    }
+
+    const accessToken = searchParams.get('access_token') ?? hashParams.get('access_token');
+    const refreshToken = searchParams.get('refresh_token') ?? hashParams.get('refresh_token');
+
+    if (accessToken && refreshToken) {
+      supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(
+        ({ error }) => {
+          if (!error) {
+            router.replace('/(tabs)');
+          }
+        }
+      );
+    }
+  }, [url, router]);
 
   return (
     <View style={styles.container}>

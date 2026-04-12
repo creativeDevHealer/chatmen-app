@@ -143,6 +143,7 @@ private final class GradientWaveLabel: UIView {
   override init(frame: CGRect) {
     super.init(frame: frame)
 
+    semanticContentAttribute = .forceRightToLeft
     isUserInteractionEnabled = false
 
     fallbackLabel.textColor = .white
@@ -456,11 +457,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     topBar.axis = .horizontal
     topBar.alignment = .center
     topBar.spacing = 10
+    topBar.semanticContentAttribute = .forceRightToLeft
 
     configureBrandButton(brandButton)
     brandButton.addTarget(self, action: #selector(handleBrandTap), for: .touchUpInside)
 
     topBarCenterContainer.translatesAutoresizingMaskIntoConstraints = false
+    topBarCenterContainer.semanticContentAttribute = .forceRightToLeft
     topBarCenterContainer.isUserInteractionEnabled = false
     topBarCenterContainer.heightAnchor.constraint(equalToConstant: 34).isActive = true
 
@@ -468,7 +471,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
     titleLabel.adjustsFontSizeToFitWidth = true
     titleLabel.minimumScaleFactor = 0.8
-    titleLabel.textAlignment = .left
+    titleLabel.textAlignment = .right
     titleLabel.numberOfLines = 1
     titleLabel.isHidden = true
     titleLabel.translatesAutoresizingMaskIntoConstraints = false

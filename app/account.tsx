@@ -199,12 +199,14 @@ function getStyles(
       lineHeight: scale(34, 0.92, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     subtitle: {
       color: Palette.textMuted,
       fontSize: scale(15, 0.94, 1.02),
       lineHeight: scale(21, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign: 'right',
     },
     card: {
       borderRadius: scale(18),
@@ -232,6 +234,7 @@ function getStyles(
       textTransform: 'uppercase',
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     value: {
       color: Palette.text,
@@ -239,12 +242,14 @@ function getStyles(
       lineHeight: scale(22, 0.94, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     meta: {
       color: Palette.textMuted,
       fontSize: scale(13, 0.94, 1.02),
       lineHeight: scale(18, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign: 'right',
     },
     separator: {
       height: 1,
@@ -265,6 +270,7 @@ function getStyles(
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign: 'right',
     },
     actions: {
       marginTop: vertical(20),
@@ -283,6 +289,7 @@ function getStyles(
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     secondaryButton: {
       minHeight: vertical(50, 0.94, 1.02),
@@ -299,6 +306,7 @@ function getStyles(
       lineHeight: scale(19, 0.94, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     linkButton: {
       minHeight: vertical(44, 0.94, 1.02),
@@ -311,6 +319,7 @@ function getStyles(
       lineHeight: scale(18, 0.94, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign: 'right',
     },
     buttonDisabled: {
       opacity: 0.7,
