@@ -245,8 +245,8 @@ $effectiveKeyboardBundleId = "$effectiveIosBundleId.keyboard"
 $currentAppGroupId = "group.$currentIosBundleId.shared"
 $effectiveAppGroupId = "group.$effectiveIosBundleId.shared"
 
-if ($effectiveIosBundleId -eq "com.anonymous.chatmen") {
-  throw "The current iOS bundle identifier is still the placeholder 'com.anonymous.chatmen'. Run the script with the client's real bundle id, for example: .\build-ios.ps1 -IosBundleId com.clientname.chatmen"
+if ($effectiveIosBundleId -eq "com.dply.chatmen") {
+  throw "The current iOS bundle identifier is still the placeholder 'com.dply.chatmen'. Run the script with the client's real bundle id, for example: .\build-ios.ps1 -IosBundleId com.clientname.chatmen"
 }
 
 if ($effectiveIosBundleId -ne $currentIosBundleId) {

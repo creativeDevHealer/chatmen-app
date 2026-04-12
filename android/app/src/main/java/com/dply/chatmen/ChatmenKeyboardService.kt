@@ -1,4 +1,4 @@
-package com.anonymous.chatmen
+package com.dply.chatmen
 
 import android.Manifest
 import android.animation.ValueAnimator

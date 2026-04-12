@@ -39,7 +39,7 @@
       android:focusable="false"
       android:visibility="invisible">
 
-      <com.anonymous.chatmen.GradientWaveTextView
+      <com.dply.chatmen.GradientWaveTextView
         android:id="@+id/screenshot_banner_text"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -82,7 +82,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="4dp">
 
-    <com.anonymous.chatmen.ChatmenKeyboardView
+    <com.dply.chatmen.ChatmenKeyboardView
       android:id="@+id/keyboard_view"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

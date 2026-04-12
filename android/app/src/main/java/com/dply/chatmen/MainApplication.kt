@@ -1,4 +1,4 @@
-package com.anonymous.chatmen
+package com.dply.chatmen
 
 import android.app.Application
 import android.content.res.Configuration

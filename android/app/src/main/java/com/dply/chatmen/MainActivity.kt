@@ -1,4 +1,4 @@
-package com.anonymous.chatmen
+package com.dply.chatmen
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

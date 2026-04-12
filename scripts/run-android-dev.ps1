@@ -4,7 +4,7 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $androidRoot = Join-Path $projectRoot 'android'
 $apkPath = Join-Path $androidRoot 'app\build\outputs\apk\release\app-release.apk'
 $adbPath = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
-$packageName = 'com.anonymous.chatmen'
+$packageName = 'com.dply.chatmen'
 
 function Get-ConnectedDeviceId {
   $deviceLines = & $adbPath devices

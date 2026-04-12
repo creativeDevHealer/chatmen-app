@@ -132,9 +132,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.anonymous.chatmen'
+    namespace 'com.dply.chatmen'
     defaultConfig {
-        applicationId 'com.anonymous.chatmen'
+        applicationId 'com.dply.chatmen'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

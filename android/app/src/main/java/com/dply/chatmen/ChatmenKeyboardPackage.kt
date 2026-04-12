@@ -1,4 +1,4 @@
-package com.anonymous.chatmen
+package com.dply.chatmen
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
