@@ -109,7 +109,7 @@ export function AppShellProvider({ children }: PropsWithChildren) {
                 pointerEvents={menuOpen ? 'auto' : 'none'}
                 style={[styles.drawerPanel, panelAnimatedStyle]}>
                 <View key={menuOpen ? 'menu-open' : 'menu-closed'} style={styles.drawerTop}>
-                  <Reveal delay={30} duration={360} from="left">
+                  <Reveal delay={30} duration={360} from="right">
                     <View style={styles.profileRow}>
                       <View style={styles.profileAvatar}>
                         <Text style={styles.profileAvatarText}>{profileInitial}</Text>
@@ -124,7 +124,7 @@ export function AppShellProvider({ children }: PropsWithChildren) {
                         key={`${menuOpen ? 'open' : 'closed'}-${link.label}`}
                         delay={80 + index * 45}
                         duration={360}
-                        from="left">
+                        from="right">
                         <ScalePressable
                           onPress={() => {
                             void handleDrawerLinkPress(link.label);
@@ -155,7 +155,7 @@ export function AppShellProvider({ children }: PropsWithChildren) {
                       key={`${menuOpen ? 'open' : 'closed'}-${link.label}`}
                         delay={220 + index * 45}
                         duration={360}
-                        from="left">
+                        from="right">
                       <ScalePressable
                         onPress={() => {
                           void handleDrawerLinkPress(link.label);
@@ -263,7 +263,8 @@ function getStyles(
       lineHeight: scale(28, 0.94, 1.04),
       flex: 1,
       minWidth: 0,
-      paddingRight: scale(8),
+      paddingLeft: scale(8),
+      textAlign: 'left',
     },
     drawerLinks: {
       gap: scale(28),
@@ -285,8 +286,9 @@ function getStyles(
       lineHeight: scale(22, 0.94, 1.04),
       flex: 1,
       minWidth: 0,
-      paddingRight: scale(8),
+      paddingLeft: scale(8),
       includeFontPadding: false,
+      textAlign: 'left',
     },
     drawerLinkTextHighlight: {
       color: Palette.accent,
