@@ -362,7 +362,7 @@ export default function RosterScreen() {
 
   return (
     <AppScreen contentStyle={styles.screenContent}>
-      <Text style={styles.pageTitle}>רוסטר</Text>
+      <Text style={styles.pageTitle}>ניתוח שיחות</Text>
       <Text style={styles.pageSubtitle}>ניתוח השיחות שלך</Text>
 
       {analysisError ? <Text style={styles.errorText}>{analysisError}</Text> : null}
@@ -526,7 +526,7 @@ export default function RosterScreen() {
 
           <Reveal delay={130} duration={360} from="bottom">
             <Text style={styles.idleSubtitle}>
-              העלו צילומי מסך של שיחות כדי לקבל ציון ריז ותובנות מותאמות אישית.
+              העלו צילומי מסך של שיחות כדי לקבל תובנות והמלצות מותאמות אישית.
             </Text>
           </Reveal>
 

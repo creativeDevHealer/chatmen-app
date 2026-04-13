@@ -14,6 +14,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
     android:visibility="visible">
 
     <ImageButton
@@ -71,7 +73,7 @@
       android:layout_height="34dp"
       android:background="@drawable/chatmen_keyboard_utility_button"
       android:contentDescription="@string/chatmen_keyboard_name"
-      android:padding="8dp"
+      android:padding="7dp"
       android:scaleType="centerInside"
       android:src="@drawable/chatmen_keyboard_compose"
       android:tint="@android:color/white" />

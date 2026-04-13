@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 
 import { AppScreen } from '@/components/app-screen';
@@ -146,8 +146,8 @@ export default function ChatScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.screenContent}>
       <View style={styles.fixedSection}>
-        <Text style={styles.title}>צ׳אטים</Text>
-        <Text style={styles.subtitle}>אפשר להתחיל חדש או להעלות צילום מסך</Text>
+        <Text style={styles.title}>צ'אטים</Text>
+        <Text style={styles.subtitle}>אפשר להתחיל שיחת יעוץ עם הסוכן או להעלות צילום מסך של שיחה</Text>
 
         <View style={styles.actionsRow}>
           {chatActions.map((action) => {
@@ -645,16 +645,19 @@ function getStyles(
       color: Palette.text,
       fontSize: scale(20, 0.86, 1.02),
       lineHeight: scale(24, 0.86, 1.02),
-      fontFamily: Fonts.display,
+      fontFamily: Platform.select({ android: 'sans-serif-medium', default: undefined }),
+      fontWeight: Platform.select({ ios: '600', default: undefined }),
       textAlign: 'center',
+      writingDirection: 'rtl',
     },
     emptySubtitle: {
       marginTop: scale(14, 0.84, 1),
       color: Palette.textMuted,
       fontSize: scale(16, 0.82, 1),
       lineHeight: scale(23, 0.82, 1.02),
-      fontFamily: Fonts.sans,
+      fontFamily: Platform.select({ android: 'sans-serif', default: undefined }),
       textAlign: 'center',
+      writingDirection: 'rtl',
       maxWidth: scale(230, 0.88, 1),
     },
   });

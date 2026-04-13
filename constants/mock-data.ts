@@ -64,7 +64,7 @@ export const keyboardAutoReplies: KeyboardReplySet = {
 
 export const rosterFeatures = [
   {
-    label: 'ציון ריז',
+    label: 'המלצות',
     icon: 'query-stats',
   },
   {

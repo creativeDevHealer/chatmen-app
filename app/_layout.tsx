@@ -158,6 +158,8 @@ function RootGate() {
   const isSubscribeRoute = firstSegment === 'subscribe';
   const isReady = isSessionReady && isKeyboardReady && isSubscriptionReady;
   const shouldRouteToKeyboardSetup = requiresSetup || (!user && shouldShowSetupIntro);
+  const shouldBypassSubscription = Boolean(user);
+  const effectiveRequiresSubscription = shouldBypassSubscription ? false : requiresSubscription;
 
   useEffect(() => {
     if (!isReady) {
@@ -173,7 +175,7 @@ function RootGate() {
     }
 
     if (user) {
-      if (requiresSubscription) {
+      if (effectiveRequiresSubscription) {
         if (!isSubscribeRoute) {
           router.replace('/subscribe');
         }
@@ -202,7 +204,7 @@ function RootGate() {
     isSignInRoute,
     isSubscribeRoute,
     requiresSetup,
-    requiresSubscription,
+    effectiveRequiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,

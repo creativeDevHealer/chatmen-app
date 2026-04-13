@@ -54,14 +54,14 @@ export default function TabLayout() {
         <Tabs.Screen
           name="roster"
           options={{
-            title: 'רוסטר',
+            title: 'ניתוח שיחות',
             tabBarLabel: ({ color }) => (
               <Text
                 style={[styles.tabBarLabel, { color }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.76}>
-                רוסטר
+                ניתוח שיחות
               </Text>
             ),
             tabBarIcon: ({ color, focused }) => (
