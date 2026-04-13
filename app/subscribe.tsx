@@ -1,4 +1,3 @@
-import type { PurchasesPackage } from 'react-native-purchases';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -8,14 +7,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import type { PurchasesPackage } from 'react-native-purchases';
 
-import { StartupScreen } from '@/components/startup-screen';
 import { useSession } from '@/components/session-context';
+import { StartupScreen } from '@/components/startup-screen';
 import { useSubscription } from '@/components/subscription-context';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
-import { getPackageDisplayTitle, getTrialLabel } from '@/utils/subscriptions';
 import { useResponsiveMetrics } from '@/utils/responsive';
+import { getPackageDisplayTitle, getTrialLabel } from '@/utils/subscriptions';
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -232,6 +232,7 @@ function getStyles(
       paddingHorizontal: scale(16),
       paddingVertical: vertical(16),
       gap: vertical(8),
+      textAlign:'left'
     },
     heroEyebrow: {
       color: Palette.gold,
@@ -241,12 +242,14 @@ function getStyles(
       fontFamily: Fonts.display,
       lineHeight: scale(15, 0.94, 1.02),
       includeFontPadding: false,
+      textAlign:'left'
     },
     heroBody: {
       color: Palette.text,
       fontSize: scale(15, 0.94, 1.02),
       lineHeight: scale(22, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign: 'left'
     },
     featureList: {
       gap: vertical(10),
@@ -270,6 +273,7 @@ function getStyles(
       fontSize: scale(14.5, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign:'left'
     },
     planList: {
       gap: scale(12),
@@ -301,6 +305,7 @@ function getStyles(
       fontFamily: Fonts.display,
       lineHeight: scale(21, 0.94, 1.02),
       includeFontPadding: false,
+      textAlign:'left'
     },
     planBadge: {
       borderRadius: scale(999),
@@ -314,6 +319,7 @@ function getStyles(
       fontFamily: Fonts.display,
       lineHeight: scale(14, 0.94, 1.02),
       includeFontPadding: false,
+      textAlign:'left'
     },
     planPrice: {
       color: Palette.text,

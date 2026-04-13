@@ -234,8 +234,10 @@ export async function getRevenueCatOfferingOptions(
   }
 
   const offerings = await Purchases.getOfferings();
-  const current =
-    (revenueCatOfferingId ? offerings.all[revenueCatOfferingId] ?? null : null) ?? offerings.current;
+  const configuredOffering = revenueCatOfferingId
+    ? offerings.all[revenueCatOfferingId] ?? null
+    : null;
+  const current = configuredOffering ?? offerings.current;
 
   return {
     annual:
