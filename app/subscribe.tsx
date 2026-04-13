@@ -327,6 +327,7 @@ function getStyles(
       lineHeight: scale(32, 0.9, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
+      textAlign:'left'
     },
     planMeta: {
       color: Palette.textMuted,
@@ -335,6 +336,7 @@ function getStyles(
       textTransform: 'uppercase',
       letterSpacing: scale(0.9, 0.92, 1.04),
       fontFamily: Fonts.display,
+      textAlign:'left',
       includeFontPadding: false,
     },
     planDescription: {
@@ -342,6 +344,7 @@ function getStyles(
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
+      textAlign:'left'
     },
     errorBanner: {
       borderRadius: scale(16),
