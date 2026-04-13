@@ -11,7 +11,7 @@ private let geminiResourceTimeout: TimeInterval = 120
 private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
 private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 8
-private let screenshotDetectedBannerText = "\u{2190} זוהה צילום מסך. הקישו להתחלה!"
+private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
 
 
 private enum ChatmenKeyboardLanguage: String {

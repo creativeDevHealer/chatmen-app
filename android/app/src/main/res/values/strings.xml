@@ -3,7 +3,7 @@
   <string name="chatmen_keyboard_name">Chatmen</string>
   <string name="chatmen_keyboard_subtype_en_us">English (US)</string>
   <string name="chatmen_keyboard_footer_label">Chatmen</string>
-  <string name="chatmen_keyboard_screenshot_detected">&#x2190; זוהה צילום מסך. הקישו להתחלה!</string>
+  <string name="chatmen_keyboard_screenshot_detected">&#x2192; זוהה צילום מסך. הקישו להתחלה!</string>
 
   <string name="chatmen_keyboard_take_screenshot_prompt">צלמו מסך להתחלה</string>
   <string name="chatmen_keyboard_header_analyzing">מנתח...</string>
