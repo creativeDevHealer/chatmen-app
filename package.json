@@ -8,6 +8,7 @@
     "android": "powershell -ExecutionPolicy Bypass -File .\\scripts\\run-android-dev.ps1",
     "android:expo": "expo run:android",
     "ios": "expo run:ios",
+    "postinstall": "node ./scripts/patch-rn-codegen-windows.mjs",
     "supabase:schema": "node ./scripts/apply-supabase-schema.mjs",
     "web": "expo start --web",
     "lint": "expo lint"

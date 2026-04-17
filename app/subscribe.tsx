@@ -57,12 +57,6 @@ export default function SubscribeScreen() {
   }, [planOptions, selectedPackage, selectedPackageIdentifier]);
 
   const selectedTrialLabel = getTrialLabel(selectedPackage);
-  const paywallHeadline =
-    selectedTrialLabel && selectedTrialLabel.toLowerCase().includes('3-days')
-      ? 'התחילו ניסיון חינם ל-3 ימים'
-      : selectedTrialLabel
-        ? `התחילו ${selectedTrialLabel.toLowerCase()}`
-        : 'פתיחת Chatmen Pro';
   const combinedError = actionError ?? error ?? configurationError;
 
   const handleSubscribe = async () => {
@@ -106,7 +100,7 @@ export default function SubscribeScreen() {
 
   return (
     <StartupScreen
-      title={paywallHeadline}
+      title="הירשמו לצ'אטמן"
       subtitle=""
       footer={
         <View style={styles.footerActions}>
@@ -115,15 +109,6 @@ export default function SubscribeScreen() {
           </ScalePressable>
         </View>
       }>
-      <View style={styles.heroCard}>
-        <Text style={styles.heroEyebrow}>נדרש מנוי</Text>
-        <Text style={styles.heroBody}>
-          {selectedTrialLabel
-            ? `${selectedTrialLabel} לפני תחילת החיוב, ואז ממשיכים עם התכנית שתבחרו למטה.`
-            : 'בחרו את התכנית שמתאימה לכם ושמרו על גישה מלאה ל-Chatmen.'}
-        </Text>
-      </View>
-
       <View style={styles.featureList}>
         {[
           'ניתוח צילומי מסך עם Gemini',
