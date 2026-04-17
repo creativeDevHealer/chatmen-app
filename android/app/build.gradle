@@ -151,15 +151,35 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            def storeFileValue = findProperty('CHATMEN_UPLOAD_STORE_FILE')
+            def storePasswordValue = findProperty('CHATMEN_UPLOAD_STORE_PASSWORD')
+            def keyAliasValue = findProperty('CHATMEN_UPLOAD_KEY_ALIAS')
+            def keyPasswordValue = findProperty('CHATMEN_UPLOAD_KEY_PASSWORD')
+
+            if (storeFileValue && storePasswordValue && keyAliasValue && keyPasswordValue) {
+                storeFile file(storeFileValue)
+                storePassword storePasswordValue
+                keyAlias keyAliasValue
+                keyPassword keyPasswordValue
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (
+                signingConfigs.release.storeFile != null &&
+                signingConfigs.release.storePassword != null &&
+                signingConfigs.release.keyAlias != null &&
+                signingConfigs.release.keyPassword != null
+            ) {
+                signingConfig signingConfigs.release
+            } else {
+                throw new GradleException("Release signing is not configured. Set CHATMEN_UPLOAD_STORE_FILE, CHATMEN_UPLOAD_STORE_PASSWORD, CHATMEN_UPLOAD_KEY_ALIAS, and CHATMEN_UPLOAD_KEY_PASSWORD in android/gradle.properties.")
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -225,5 +245,13 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+}
+
+afterEvaluate {
+    tasks.matching { task ->
+        task.name.startsWith("externalNativeBuildClean")
+    }.configureEach {
+        enabled = false
     }
 }

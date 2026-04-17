@@ -22,3 +22,13 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+gradle.projectsEvaluated {
+  allprojects { project ->
+    project.tasks.matching { task ->
+      task.name.startsWith("externalNativeBuildClean")
+    }.configureEach {
+      enabled = false
+    }
+  }
+}
