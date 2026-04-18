@@ -31,7 +31,6 @@ class ChatmenKeyboardView(
   private val cornerRadius = dp(6.2f)
   private val shadowPaint =
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      color = Color.argb(14, 0, 0, 0)
       style = Paint.Style.FILL
     }
   private val normalFill = paintForColor(R.color.chatmen_keyboard_key)
@@ -58,6 +57,22 @@ class ChatmenKeyboardView(
     setBackgroundColor(Color.TRANSPARENT)
     setPadding(0, 0, 0, 0)
     isPreviewEnabled = false
+    refreshThemeColors()
+  }
+
+  fun refreshThemeColors() {
+    shadowPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_key_shadow)
+    normalFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_key)
+    normalPressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_key_pressed)
+    specialFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_special_key)
+    specialPressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_special_key_pressed)
+    bottomFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_bottom_key)
+    bottomPressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_bottom_key_pressed)
+    spaceFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_space_key)
+    spacePressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_space_key_pressed)
+    letterPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+    iconPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+    invalidateAllKeys()
   }
 
   override fun onDraw(canvas: Canvas) {

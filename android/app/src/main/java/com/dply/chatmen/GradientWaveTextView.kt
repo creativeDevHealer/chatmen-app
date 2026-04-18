@@ -2,6 +2,7 @@ package com.dply.chatmen
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -10,6 +11,7 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.animation.LinearInterpolator
 import androidx.appcompat.widget.AppCompatTextView
+import androidx.core.content.ContextCompat
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -21,18 +23,7 @@ class GradientWaveTextView @JvmOverloads constructor(
   private val shaderMatrix = Matrix()
   private var shader: LinearGradient? = null
   private var animator: ValueAnimator? = null
-  private val gradientColors =
-    intArrayOf(
-      Color.parseColor("#FFFFFF"),
-      Color.parseColor("#FFFFFF"),
-      Color.parseColor("#FFFFFF"),
-      Color.parseColor("#FFE8E5"),
-      Color.parseColor("#FF8A80"),
-      Color.parseColor("#FFE8E5"),
-      Color.parseColor("#FFFFFF"),
-      Color.parseColor("#FFFFFF"),
-      Color.parseColor("#FFFFFF"),
-    )
+
   private val gradientStops =
     floatArrayOf(
       0f,
@@ -51,7 +42,51 @@ class GradientWaveTextView @JvmOverloads constructor(
     maxLines = 1
     isSingleLine = true
     includeFontPadding = false
-    setTextColor(Color.WHITE)
+    syncGradientFromTheme()
+  }
+
+  private fun isNight(): Boolean =
+    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+      Configuration.UI_MODE_NIGHT_YES
+
+  private fun waveGradientColors(): IntArray {
+    return if (isNight()) {
+      intArrayOf(
+        Color.parseColor("#FFFFFF"),
+        Color.parseColor("#FFFFFF"),
+        Color.parseColor("#FFFFFF"),
+        Color.parseColor("#FFE8E5"),
+        Color.parseColor("#FF8A80"),
+        Color.parseColor("#FFE8E5"),
+        Color.parseColor("#FFFFFF"),
+        Color.parseColor("#FFFFFF"),
+        Color.parseColor("#FFFFFF"),
+      )
+    } else {
+      intArrayOf(
+        Color.parseColor("#3A3A3C"),
+        Color.parseColor("#3A3A3C"),
+        Color.parseColor("#3A3A3C"),
+        Color.parseColor("#5C5C5E"),
+        Color.parseColor("#F25B57"),
+        Color.parseColor("#5C5C5E"),
+        Color.parseColor("#3A3A3C"),
+        Color.parseColor("#3A3A3C"),
+        Color.parseColor("#3A3A3C"),
+      )
+    }
+  }
+
+  fun syncGradientFromTheme() {
+    setTextColor(ContextCompat.getColor(context, R.color.chatmen_keyboard_text))
+    stopWaveAnimation()
+    shader = null
+    if (width > 0) {
+      rebuildShader()
+    }
+    if (visibility == VISIBLE) {
+      startWaveAnimation()
+    }
   }
 
   override fun onAttachedToWindow() {
@@ -152,7 +187,7 @@ class GradientWaveTextView @JvmOverloads constructor(
         0f,
         span,
         0f,
-        gradientColors,
+        waveGradientColors(),
         gradientStops,
         Shader.TileMode.CLAMP,
       )

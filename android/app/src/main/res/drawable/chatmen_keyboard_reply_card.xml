@@ -1,8 +1,8 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
   android:shape="rectangle">
-  <solid android:color="#302B2D" />
+  <solid android:color="@color/chatmen_keyboard_reply_card_fill" />
   <corners android:radius="12dp" />
   <stroke
     android:width="1dp"
-    android:color="#3B3537" />
+    android:color="@color/chatmen_keyboard_reply_card_stroke" />
 </shape>

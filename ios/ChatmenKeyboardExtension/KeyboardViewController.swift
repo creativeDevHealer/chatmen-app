@@ -13,6 +13,45 @@ private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 10
 private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
 
+private enum KeyboardChrome {
+  static let keyCapsFill = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 1.0, alpha: 0.20)
+      : UIColor(white: 0.0, alpha: 0.10)
+  }
+
+  static let keyCapsTitle = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 0.98, alpha: 1)
+      : UIColor(red: 0.11, green: 0.11, blue: 0.12, alpha: 1)
+  }
+
+  static let spaceBarTitle = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 0.86, alpha: 1)
+      : UIColor(white: 0.35, alpha: 1)
+  }
+
+  static let emojiCategorySelected = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 1.0, alpha: 0.28)
+      : UIColor(white: 0.0, alpha: 0.14)
+  }
+
+  static let emojiCategoryUnselected = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 1.0, alpha: 0.12)
+      : UIColor(white: 0.0, alpha: 0.07)
+  }
+
+  static let suggestionCardFill = UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(red: 0.17, green: 0.16, blue: 0.18, alpha: 1)
+      : UIColor(white: 1.0, alpha: 0.94)
+  }
+
+  static let brandAccent = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
+}
 
 private enum ChatmenKeyboardLanguage: String {
   case english = "en"
@@ -147,7 +186,7 @@ private final class GradientWaveLabel: UIView {
     semanticContentAttribute = .forceRightToLeft
     isUserInteractionEnabled = false
 
-    fallbackLabel.textColor = .white
+    fallbackLabel.textColor = .label
     fallbackLabel.numberOfLines = 1
     fallbackLabel.adjustsFontSizeToFitWidth = true
     fallbackLabel.minimumScaleFactor = 0.72
@@ -159,22 +198,13 @@ private final class GradientWaveLabel: UIView {
     gradientHostView.isUserInteractionEnabled = false
     gradientHostView.backgroundColor = .clear
 
-    gradientLayer.colors = [
-      UIColor.white.cgColor,
-      UIColor.white.cgColor,
-      UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.37, blue: 0.34, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
-      UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
-      UIColor.white.cgColor,
-      UIColor.white.cgColor,
-    ]
     gradientLayer.locations = [0, 0.3, 0.39, 0.46, 0.5, 0.54, 0.61, 0.7, 1].map {
       NSNumber(value: $0)
     }
     gradientLayer.startPoint = CGPoint(x: 0, y: 0.5)
     gradientLayer.endPoint = CGPoint(x: 1, y: 0.5)
+
+    applyWavePalette()
 
     maskLabel.textColor = .white
     maskLabel.backgroundColor = .clear
@@ -193,6 +223,44 @@ private final class GradientWaveLabel: UIView {
 
   required init?(coder: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  private func applyWavePalette() {
+    fallbackLabel.textColor = .label
+
+    switch traitCollection.userInterfaceStyle {
+    case .dark:
+      gradientLayer.colors = [
+        UIColor.white.cgColor,
+        UIColor.white.cgColor,
+        UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
+        UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
+        UIColor(red: 1, green: 0.37, blue: 0.34, alpha: 1).cgColor,
+        UIColor(red: 1, green: 0.68, blue: 0.63, alpha: 1).cgColor,
+        UIColor(red: 1, green: 0.87, blue: 0.85, alpha: 1).cgColor,
+        UIColor.white.cgColor,
+        UIColor.white.cgColor,
+      ]
+    default:
+      let ink = UIColor(red: 0.23, green: 0.23, blue: 0.24, alpha: 1).cgColor
+      let mid = UIColor(red: 0.36, green: 0.36, blue: 0.38, alpha: 1).cgColor
+      let coral = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1).cgColor
+      gradientLayer.colors = [
+        ink, ink, ink,
+        mid,
+        coral,
+        mid,
+        ink, ink, ink,
+      ]
+    }
+  }
+
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+      return
+    }
+    applyWavePalette()
   }
 
   override func didMoveToWindow() {
@@ -428,6 +496,19 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     screenshotRefreshTimer = nil
   }
 
+  override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+    super.traitCollectionDidChange(previousTraitCollection)
+    guard let previousTraitCollection,
+      traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection)
+    else {
+      return
+    }
+    refreshKeyboardBackdropAppearance()
+    renderKeyboard()
+    renderAssistant()
+    updateTopLabel()
+  }
+
   private func setupRootLayout() {
     backgroundBlurView.translatesAutoresizingMaskIntoConstraints = false
     backgroundBlurView.clipsToBounds = true
@@ -468,7 +549,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     topBarCenterContainer.isUserInteractionEnabled = false
     topBarCenterContainer.heightAnchor.constraint(equalToConstant: 34).isActive = true
 
-    titleLabel.textColor = .white
+    titleLabel.textColor = .label
     titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
     titleLabel.adjustsFontSizeToFitWidth = true
     titleLabel.minimumScaleFactor = 0.8
@@ -602,7 +683,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     button.translatesAutoresizingMaskIntoConstraints = false
     button.widthAnchor.constraint(equalToConstant: 40).isActive = true
     button.heightAnchor.constraint(equalToConstant: 40).isActive = true
-    button.backgroundColor = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
+    button.backgroundColor = KeyboardChrome.brandAccent
     button.tintColor = .white
     button.layer.cornerRadius = 20
     let image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
@@ -825,13 +906,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       assistantStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
       let spinner = UIActivityIndicatorView(style: .medium)
-      spinner.color = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
+      spinner.color = KeyboardChrome.brandAccent
       spinner.startAnimating()
       spinner.translatesAutoresizingMaskIntoConstraints = false
 
       let label = UILabel()
       label.text = message
-      label.textColor = .white
+      label.textColor = .label
       label.font = .systemFont(ofSize: 16, weight: .semibold)
       label.textAlignment = .center
       label.numberOfLines = 0
@@ -854,7 +935,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
       let label = UILabel()
       label.text = message
-      label.textColor = .white
+      label.textColor = .label
       label.font = .systemFont(ofSize: 22, weight: .semibold)
       label.textAlignment = .center
       label.numberOfLines = 0
@@ -881,7 +962,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func makeSuggestionCard(_ text: String) -> UIView {
     let card = UIView()
-    card.backgroundColor = UIColor(red: 0.17, green: 0.16, blue: 0.18, alpha: 1)
+    card.backgroundColor = KeyboardChrome.suggestionCardFill
     card.layer.cornerRadius = 12
     card.translatesAutoresizingMaskIntoConstraints = false
 
@@ -897,7 +978,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     let label = UILabel()
     label.text = text
-    label.textColor = .white
+    label.textColor = .label
     label.font = .systemFont(ofSize: 16, weight: .medium)
     label.numberOfLines = 0
     label.textAlignment = .right
@@ -960,7 +1041,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     let brand = UILabel()
     brand.text = "chatmen"
-    brand.textColor = UIColor(red: 0.95, green: 0.36, blue: 0.34, alpha: 1)
+    brand.textColor = KeyboardChrome.brandAccent
     brand.font = .systemFont(ofSize: 24, weight: .bold)
     brand.textAlignment = .center
     return brand
@@ -1046,6 +1127,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     inputView?.isOpaque = false
     view.superview?.backgroundColor = .clear
     view.superview?.isOpaque = false
+    backgroundBlurView.effect = UIBlurEffect(style: .systemChromeMaterial)
   }
 
   private func renderSymbolKeyboard() {
@@ -1149,8 +1231,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     button.titleLabel?.font = .systemFont(ofSize: 22)
     button.layer.cornerRadius = 8
     button.backgroundColor = category == emojiCategory
-      ? UIColor(white: 1.0, alpha: 0.28)
-      : UIColor(white: 1.0, alpha: 0.12)
+      ? KeyboardChrome.emojiCategorySelected
+      : KeyboardChrome.emojiCategoryUnselected
     button.addAction(UIAction { [weak self] _ in
       self?.emojiCategory = category
       self?.renderEmojiGrid(animated: true)
@@ -1234,7 +1316,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func makeSpaceKey() -> UIButton {
     let button = baseKeyButton()
     button.setTitle("רווח", for: .normal)
-    button.setTitleColor(UIColor(white: 0.86, alpha: 1), for: .normal)
+    button.setTitleColor(KeyboardChrome.spaceBarTitle, for: .normal)
     button.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
     button.addAction(UIAction { [weak self] _ in
       self?.insertText(" ")
@@ -1250,7 +1332,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       withConfiguration: UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
     )
     button.setImage(image, for: .normal)
-    button.tintColor = .white
+    button.tintColor = KeyboardChrome.keyCapsTitle
     button.addAction(UIAction { [weak self] _ in
       self?.textDocumentProxy.insertText("\n")
     }, for: .touchUpInside)
@@ -1266,7 +1348,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let button = baseKeyButton()
     let image = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium))
     button.setImage(image, for: .normal)
-    button.tintColor = .white
+    button.tintColor = KeyboardChrome.keyCapsTitle
     button.addTarget(self, action: #selector(handleNextKeyboardTap), for: .touchUpInside)
     button.isHidden = !needsInputModeSwitchKey
     return button
@@ -1276,7 +1358,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let button = baseKeyButton()
     let image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold))
     button.setImage(image, for: .normal)
-    button.tintColor = .white
+    button.tintColor = KeyboardChrome.keyCapsTitle
     button.addTarget(self, action: action, for: .touchUpInside)
     return button
   }
@@ -1301,9 +1383,9 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func baseKeyButton() -> UIButton {
     let button = UIButton(type: .system)
-    button.backgroundColor = UIColor(white: 1.0, alpha: 0.18)
+    button.backgroundColor = KeyboardChrome.keyCapsFill
     button.layer.cornerRadius = 7
-    button.setTitleColor(.white, for: .normal)
+    button.setTitleColor(KeyboardChrome.keyCapsTitle, for: .normal)
     button.titleLabel?.font = .systemFont(ofSize: 22, weight: .semibold)
     button.titleLabel?.adjustsFontSizeToFitWidth = true
     button.titleLabel?.minimumScaleFactor = 0.8

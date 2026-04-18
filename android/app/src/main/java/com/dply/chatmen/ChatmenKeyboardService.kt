@@ -3,6 +3,7 @@ package com.dply.chatmen
 import android.Manifest
 import android.animation.ValueAnimator
 import android.content.ContentUris
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.database.Cursor
@@ -28,6 +29,7 @@ import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
 import android.widget.GridLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -155,6 +157,8 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private var cachedScreenshotRecordId = Long.MIN_VALUE
   private var cachedScreenshotAnalysisResult: ScreenshotAnalysisResult? = null
   private var suppressDetectedBanner = false
+  private lateinit var brandButton: ImageButton
+  private lateinit var composeButton: ImageButton
 
   override fun onCreateInputView(): View {
     val root = layoutInflater.inflate(R.layout.chatmen_keyboard_view, null)
@@ -182,7 +186,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       )
     keyboardLanguage = readStoredKeyboardLanguage()
 
-    root.findViewById<View>(R.id.brand_button).setOnClickListener {
+    brandButton = root.findViewById(R.id.brand_button)
+    composeButton = root.findViewById(R.id.compose_button)
+    brandButton.setOnClickListener {
       when {
         screenshotAssistantOverlay.visibility == View.VISIBLE -> hideScreenshotAssistant(animated = true)
         showCachedScreenshotAssistantResultsIfAvailable() -> Unit
@@ -190,7 +196,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         else -> showTakeScreenshotPrompt()
       }
     }
-    root.findViewById<View>(R.id.compose_button).setOnClickListener { returnToTypingMode() }
+    composeButton.setOnClickListener { returnToTypingMode() }
     syncKeyboardTopRowVisibility()
     hideScreenshotBanner(animated = false)
     hideScreenshotAssistant(animated = false)
@@ -211,6 +217,53 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     keyboardView.post { applyKeyboardLayout() }
 
     return root
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    applyKeyboardThemeRefresh()
+  }
+
+  private fun applyKeyboardThemeRefresh() {
+    if (!::keyboardView.isInitialized) {
+      return
+    }
+
+    keyboardView.refreshThemeColors()
+    inputRootView.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_surface)
+    screenshotAssistantOverlay.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_surface)
+    screenshotBannerText.syncGradientFromTheme()
+    screenshotHeaderText.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
+    screenshotAssistantLoadingText.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
+    brandButton.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_utility_button)
+    composeButton.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_utility_button)
+
+    for (i in screenshotAssistantOptionList.childCount - 1 downTo 0) {
+      val child = screenshotAssistantOptionList.getChildAt(i)
+      refreshAssistantRowTheme(child)
+    }
+
+    if (keyboardMode == KeyboardMode.EMOJI) {
+      renderEmojiGrid()
+      updateEmojiNavState()
+    } else {
+      applyKeyboardLayout()
+    }
+  }
+
+  private fun refreshAssistantRowTheme(row: View) {
+    when (row) {
+      is TextView -> row.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
+      is LinearLayout -> {
+        row.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_reply_card)
+        for (i in 0 until row.childCount) {
+          val inner = row.getChildAt(i)
+          if (inner is TextView) {
+            inner.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
+          }
+        }
+      }
+    }
   }
 
   override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
@@ -1452,9 +1505,14 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
           alpha = 1f
           background = null
           includeFontPadding = false
-          setTextColor(ContextCompat.getColor(context, android.R.color.white))
+          setTextColor(ContextCompat.getColor(context, R.color.chatmen_keyboard_text))
           setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-          setShadowLayer(dp(1.8f), 0f, 0f, 0x33FFFFFF)
+          setShadowLayer(
+            dp(1.8f),
+            0f,
+            0f,
+            ContextCompat.getColor(context, R.color.chatmen_keyboard_emoji_shadow),
+          )
           layoutParams =
             GridLayout.LayoutParams().apply {
               width = 0

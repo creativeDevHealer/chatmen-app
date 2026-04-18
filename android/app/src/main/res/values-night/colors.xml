@@ -1,3 +1,23 @@
 <resources>
   <color name="splashscreen_background">#07111B</color>
+  <color name="chatmen_keyboard_surface">#000000</color>
+  <color name="chatmen_keyboard_surface_top">#000000</color>
+  <color name="chatmen_keyboard_surface_bottom">#000000</color>
+  <color name="chatmen_keyboard_surface_glow">#000000</color>
+  <color name="chatmen_keyboard_key">#5A5A5F</color>
+  <color name="chatmen_keyboard_key_pressed">#6A6A70</color>
+  <color name="chatmen_keyboard_special_key">#5A5A5F</color>
+  <color name="chatmen_keyboard_special_key_pressed">#6A6A70</color>
+  <color name="chatmen_keyboard_bottom_key">#5A5A5F</color>
+  <color name="chatmen_keyboard_bottom_key_pressed">#6A6A70</color>
+  <color name="chatmen_keyboard_space_key">#5A5A5F</color>
+  <color name="chatmen_keyboard_space_key_pressed">#6A6A70</color>
+  <color name="chatmen_keyboard_text">#F1F1F3</color>
+  <color name="chatmen_keyboard_muted">#D9D9DE</color>
+  <color name="chatmen_keyboard_brand_button">#F25B57</color>
+  <color name="chatmen_keyboard_brand_button_ripple">#33FFFFFF</color>
+  <color name="chatmen_keyboard_key_shadow">#14000000</color>
+  <color name="chatmen_keyboard_reply_card_fill">#302B2D</color>
+  <color name="chatmen_keyboard_reply_card_stroke">#3B3537</color>
+  <color name="chatmen_keyboard_emoji_shadow">#33FFFFFF</color>
 </resources>
