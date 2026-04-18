@@ -201,7 +201,9 @@
           android:adjustViewBounds="true"
           android:contentDescription="@string/chatmen_keyboard_name"
           android:scaleType="fitCenter"
-          android:src="@drawable/chatmen_keyboard_wordmark" />
+          android:src="@drawable/chatmen_keyboard_wordmark"
+          android:tint="@color/chatmen_keyboard_text"
+          android:tintMode="src_in" />
       </LinearLayout>
 
       <LinearLayout

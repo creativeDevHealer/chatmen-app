@@ -14,10 +14,11 @@ private let screenshotReplyCount = 10
 private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
 
 private enum KeyboardChrome {
+  /// Key cap fill only (keyboard chrome stays transparent behind the extension).
   static let keyCapsFill = UIColor { traits in
     traits.userInterfaceStyle == .dark
       ? UIColor(white: 1.0, alpha: 0.20)
-      : UIColor(white: 0.0, alpha: 0.10)
+      : UIColor(red: 0.90, green: 0.90, blue: 0.93, alpha: 1)
   }
 
   static let keyCapsTitle = UIColor { traits in
@@ -1022,7 +1023,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       container.translatesAutoresizingMaskIntoConstraints = false
       container.heightAnchor.constraint(equalToConstant: 30).isActive = true
 
-      let imageView = UIImageView(image: wordmark.withRenderingMode(.alwaysOriginal))
+      let imageView = UIImageView(image: wordmark.withRenderingMode(.alwaysTemplate))
+      imageView.tintColor = .label
       imageView.translatesAutoresizingMaskIntoConstraints = false
       imageView.contentMode = .scaleAspectFit
       container.addSubview(imageView)
@@ -1127,7 +1129,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     inputView?.isOpaque = false
     view.superview?.backgroundColor = .clear
     view.superview?.isOpaque = false
-    backgroundBlurView.effect = UIBlurEffect(style: .systemChromeMaterial)
+    // Keep the input chrome transparent (no material blur) so only key caps read as “surface”.
+    backgroundBlurView.effect = nil
   }
 
   private func renderSymbolKeyboard() {
