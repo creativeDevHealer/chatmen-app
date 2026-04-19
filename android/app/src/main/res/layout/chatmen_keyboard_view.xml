@@ -279,7 +279,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginTop="22dp"
-      android:background="@drawable/chatmen_keyboard_utility_button"
+      android:background="@drawable/chatmen_keyboard_switch_button"
       android:fontFamily="sans-serif-medium"
       android:gravity="center"
       android:paddingStart="18dp"

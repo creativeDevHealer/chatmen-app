@@ -871,7 +871,7 @@ function getStyles(
     },
     usageGuideButton: {
       minHeight: vertical(34, 0.94, 1.02),
-      borderRadius: scale(11, 0.94, 1.02),
+      borderRadius: scale(10, 0.94, 1.02),
       backgroundColor: '#4A2526',
       borderWidth: 1,
       borderColor: '#6A3031',

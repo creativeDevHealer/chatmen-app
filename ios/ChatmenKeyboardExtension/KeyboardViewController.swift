@@ -573,9 +573,14 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     gateBody.numberOfLines = 0
     gateBody.textAlignment = .center
 
-    let switchImeButton = UIButton(type: .system)
+    let switchImeButton = UIButton(type: .custom)
     switchImeButton.setTitle("החלפת מקלדת", for: .normal)
+    switchImeButton.setTitleColor(.white, for: .normal)
     switchImeButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+    switchImeButton.backgroundColor = KeyboardChrome.brandAccent
+    switchImeButton.layer.cornerRadius = 10
+    switchImeButton.clipsToBounds = true
+    switchImeButton.contentEdgeInsets = UIEdgeInsets(top: 10, left: 18, bottom: 10, right: 18)
     switchImeButton.addTarget(self, action: #selector(handleSwitchKeyboardFromGate), for: .touchUpInside)
 
     accessGateStack.addArrangedSubview(gateTitle)
