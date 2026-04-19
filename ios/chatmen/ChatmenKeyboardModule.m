@@ -8,6 +8,7 @@ static NSString * const ChatmenKeyboardGeminiApiKeyKey = @"keyboard.geminiApiKey
 static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
 static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
 static NSString * const ChatmenKeyboardHasFullAccessKey = @"keyboard.hasFullAccess";
+static NSString * const ChatmenKeyboardChatmenAccessGrantedKey = @"keyboard.chatmenAccessGranted";
 static NSString * const ChatmenKeyboardIdentifier = @"com.dply.chatmen.keyboard";
 
 @interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
@@ -146,6 +147,22 @@ RCT_REMAP_METHOD(setRuntimeConfig,
     [defaults removeObjectForKey:ChatmenKeyboardGeminiModelKey];
   }
 
+  [defaults synchronize];
+  resolve([NSNull null]);
+}
+
+RCT_REMAP_METHOD(setChatmenAccess,
+                 setChatmenAccess:(BOOL)enabled
+                 resolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (defaults == nil) {
+    resolve([NSNull null]);
+    return;
+  }
+
+  [defaults setBool:enabled forKey:ChatmenKeyboardChatmenAccessGrantedKey];
   [defaults synchronize];
   resolve([NSNull null]);
 }

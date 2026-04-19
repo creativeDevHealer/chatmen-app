@@ -1,5 +1,6 @@
 package com.dply.chatmen
 
+import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -29,18 +30,20 @@ object ChatmenKeyboardGeminiClient {
   private const val MAX_REPLY_COUNT = 10
 
   fun requestScreenshotReplyOptions(
+    context: Context,
     imageBase64: String,
     mimeType: String,
     mode: ScreenshotAssistantMode,
     contextText: String?,
     personaLabel: String? = null,
   ): ScreenshotReplyPayload {
-    val apiKey = BuildConfig.GEMINI_API_KEY.trim()
+    val apiKey = ChatmenKeyboardPreferences.getGeminiApiKey(context).trim()
     if (apiKey.isEmpty()) {
       throw IllegalStateException("Missing Gemini API key.")
     }
 
     return requestViaGeminiApi(
+      context = context,
       apiKey = apiKey,
       imageBase64 = imageBase64,
       mimeType = mimeType,
@@ -51,6 +54,7 @@ object ChatmenKeyboardGeminiClient {
   }
 
   private fun requestViaGeminiApi(
+    context: Context,
     apiKey: String,
     imageBase64: String,
     mimeType: String,
@@ -58,7 +62,7 @@ object ChatmenKeyboardGeminiClient {
     contextText: String?,
     personaLabel: String?,
   ): ScreenshotReplyPayload {
-    val model = BuildConfig.GEMINI_MODEL.trim().ifEmpty { DEFAULT_MODEL }
+    val model = ChatmenKeyboardPreferences.getGeminiModel(context).trim().ifEmpty { DEFAULT_MODEL }
     val connection =
       (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"

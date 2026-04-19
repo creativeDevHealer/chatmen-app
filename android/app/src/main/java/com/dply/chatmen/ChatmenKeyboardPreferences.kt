@@ -6,7 +6,69 @@ object ChatmenKeyboardPreferences {
   private const val PREFS_NAME = "chatmen_keyboard_preferences"
   private const val KEY_ACTIVE_PERSONA = "active_persona"
   private const val KEY_KEYBOARD_LANGUAGE = "keyboard_language"
+  private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+  private const val KEY_GEMINI_MODEL = "gemini_model"
+  private const val KEY_CHATMEN_ACCESS_ENABLED = "chatmen_access_enabled"
   private const val LANGUAGE_ENGLISH = "en"
+
+  fun setGeminiRuntimeConfig(
+    context: Context,
+    apiKey: String?,
+    model: String?,
+  ) {
+    context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .apply {
+        val trimmedKey = apiKey?.trim().orEmpty()
+        if (trimmedKey.isEmpty()) {
+          remove(KEY_GEMINI_API_KEY)
+        } else {
+          putString(KEY_GEMINI_API_KEY, trimmedKey)
+        }
+
+        val trimmedModel = model?.trim().orEmpty()
+        if (trimmedModel.isEmpty()) {
+          remove(KEY_GEMINI_MODEL)
+        } else {
+          putString(KEY_GEMINI_MODEL, trimmedModel)
+        }
+      }
+      .commit()
+  }
+
+  fun getGeminiApiKey(context: Context): String {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_GEMINI_API_KEY, null)
+      ?.trim()
+      .orEmpty()
+  }
+
+  fun getGeminiModel(context: Context): String {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_GEMINI_MODEL, null)
+      ?.trim()
+      .orEmpty()
+  }
+
+  fun setChatmenAccessEnabled(
+    context: Context,
+    enabled: Boolean,
+  ) {
+    context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .putBoolean(KEY_CHATMEN_ACCESS_ENABLED, enabled)
+      .commit()
+  }
+
+  fun isChatmenAccessEnabled(context: Context): Boolean {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getBoolean(KEY_CHATMEN_ACCESS_ENABLED, false)
+  }
 
   fun setActivePersona(
     context: Context,
@@ -21,7 +83,8 @@ object ChatmenKeyboardPreferences {
         } else {
           putString(KEY_ACTIVE_PERSONA, label.trim())
         }
-      }.apply()
+      }
+      .apply()
   }
 
   fun getActivePersona(context: Context): String? {
@@ -46,7 +109,8 @@ object ChatmenKeyboardPreferences {
         } else {
           putString(KEY_KEYBOARD_LANGUAGE, normalized)
         }
-      }.apply()
+      }
+      .apply()
   }
 
   fun getKeyboardLanguage(context: Context): String {

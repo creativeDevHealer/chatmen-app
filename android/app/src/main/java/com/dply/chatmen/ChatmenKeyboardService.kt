@@ -28,6 +28,7 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.ExtractedTextRequest
+import android.view.inputmethod.InputMethodManager
 import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -105,7 +106,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val options: List<String>,
   )
 
+  private lateinit var keyboardHostRoot: View
   private lateinit var inputRootView: View
+  private lateinit var accessGateView: View
   private lateinit var keyboardTopRow: View
   private lateinit var keyboardView: ChatmenKeyboardView
   private lateinit var emojiPanel: View
@@ -162,7 +165,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   override fun onCreateInputView(): View {
     val root = layoutInflater.inflate(R.layout.chatmen_keyboard_view, null)
-    inputRootView = root
+    keyboardHostRoot = root
+    inputRootView = root.findViewById(R.id.keyboard_main_content)
+    accessGateView = root.findViewById(R.id.chatmen_access_gate)
     keyboardTopRow = root.findViewById(R.id.keyboard_top_row)
     keyboardView = root.findViewById(R.id.keyboard_view)
     emojiPanel = root.findViewById(R.id.emoji_panel)
@@ -197,6 +202,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       }
     }
     composeButton.setOnClickListener { returnToTypingMode() }
+    root.findViewById<TextView>(R.id.chatmen_access_switch_keyboard).setOnClickListener {
+      openOtherInputMethod()
+    }
     syncKeyboardTopRowVisibility()
     hideScreenshotBanner(animated = false)
     hideScreenshotAssistant(animated = false)
@@ -204,7 +212,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     keyboardView.setOnKeyboardActionListener(this)
     keyboardView.isPreviewEnabled = false
     keyboardView.updateShiftState(false)
-    root.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+    keyboardHostRoot.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
       if (right - left > 0 && right - left != oldRight - oldLeft && keyboardMode != KeyboardMode.EMOJI) {
         keyboardView.post { applyKeyboardLayout() }
       }
@@ -215,6 +223,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     renderEmojiGrid()
     registerScreenshotObserverIfNeeded()
     keyboardView.post { applyKeyboardLayout() }
+    applyChatmenAccessGate()
 
     return root
   }
@@ -222,6 +231,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)
     applyKeyboardThemeRefresh()
+    applyChatmenAccessGate()
   }
 
   private fun applyKeyboardThemeRefresh() {
@@ -231,6 +241,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
     keyboardView.refreshThemeColors()
     inputRootView.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_surface)
+    if (::accessGateView.isInitialized) {
+      accessGateView.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_surface)
+    }
     screenshotAssistantOverlay.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_surface)
     screenshotBannerText.syncGradientFromTheme()
     screenshotHeaderText.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
@@ -248,6 +261,26 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       updateEmojiNavState()
     } else {
       applyKeyboardLayout()
+    }
+  }
+
+  private fun applyChatmenAccessGate() {
+    if (!::accessGateView.isInitialized) {
+      return
+    }
+    val allowed = ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)
+    accessGateView.visibility = if (allowed) View.GONE else View.VISIBLE
+  }
+
+  @Suppress("DEPRECATION")
+  private fun openOtherInputMethod() {
+    val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      if (!switchToNextInputMethod(false)) {
+        imm.showInputMethodPicker()
+      }
+    } else {
+      imm.showInputMethodPicker()
     }
   }
 
@@ -279,6 +312,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
     super.onStartInputView(info, restarting)
+    applyChatmenAccessGate()
     registerScreenshotObserverIfNeeded()
     if (!showPendingScreenshotIfRecent()) {
       inspectLatestMedia(showOnlyIfRecent = true)
@@ -299,6 +333,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   override fun onKey(primaryCode: Int, keyCodes: IntArray?) {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
+
     val inputConnection = currentInputConnection ?: return
 
     if (screenshotAssistantOverlay.visibility == View.VISIBLE &&
@@ -355,6 +393,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   override fun onRelease(primaryCode: Int) = Unit
 
   override fun onText(text: CharSequence?) {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
     currentInputConnection?.commitText(text, 1)
   }
 
@@ -412,6 +453,12 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   private fun showCachedScreenshotAssistantResultsIfAvailable(): Boolean {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this) ||
+      ChatmenKeyboardPreferences.getGeminiApiKey(this).isEmpty()
+    ) {
+      return false
+    }
+
     val result = cachedScreenshotAnalysisResult ?: return false
 
     hideScreenshotBanner(animated = false)
@@ -434,6 +481,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   private fun commitSuggestedReply(reply: String) {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
+
     val cleaned = reply.trim()
     if (cleaned.isEmpty()) {
       return
@@ -447,6 +498,33 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   private fun startScreenshotAssistantAnalysis() {
     val record = activeScreenshotRecord ?: pendingScreenshotRecord ?: return
+
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      activeScreenshotRecord = record
+      pendingScreenshotRecord = null
+      pendingScreenshotId = Long.MIN_VALUE
+      pendingScreenshotTimestampMs = 0L
+      suppressDetectedBanner = false
+      hideScreenshotBanner(animated = true)
+      showScreenshotAssistantResults(
+        buildAnalysisFailureResult(getString(R.string.chatmen_keyboard_access_denied_body)),
+      )
+      return
+    }
+
+    if (ChatmenKeyboardPreferences.getGeminiApiKey(this).isEmpty()) {
+      activeScreenshotRecord = record
+      pendingScreenshotRecord = null
+      pendingScreenshotId = Long.MIN_VALUE
+      pendingScreenshotTimestampMs = 0L
+      suppressDetectedBanner = false
+      hideScreenshotBanner(animated = true)
+      showScreenshotAssistantResults(
+        buildAnalysisFailureResult(getString(R.string.chatmen_keyboard_ai_requires_subscription)),
+      )
+      return
+    }
+
     val activePersonaLabel = readStoredActivePersonaLabel()
 
     activeScreenshotRecord = record
@@ -468,6 +546,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
           } else {
             val payload =
               ChatmenKeyboardGeminiClient.requestScreenshotReplyOptions(
+                context = this@ChatmenKeyboardService,
                 imageBase64 = inlineImage.first,
                 mimeType = inlineImage.second,
                 mode = assistantMode,
@@ -1171,6 +1250,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       return
     }
 
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
+
     if (keyboardMode == KeyboardMode.EMOJI) {
       keyboardView.visibility = View.GONE
       emojiPanel.visibility = View.VISIBLE
@@ -1533,6 +1616,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   private fun commitEmoji(emoji: String) {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
     currentInputConnection?.commitText(emoji, 1)
     recentEmojis.remove(emoji)
     recentEmojis.add(0, emoji)

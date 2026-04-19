@@ -12,6 +12,11 @@ private let screenshotNotificationName = Notification.Name("UIApplicationUserDid
 private let screenshotRecencyWindow: TimeInterval = 60
 private let screenshotReplyCount = 10
 private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
+private let chatmenAiRequiresSubscriptionNotice =
+  "יש להתחבר עם מנוי פעיל באפליקיית Chatmen כדי להשתמש בתכונות הבינה המלאכותית במקלדת."
+private let chatmenKeyboardAccessDeniedTitle = "מקלדת Chatmen זמינה למנויים בלבד"
+private let chatmenKeyboardAccessDeniedBody =
+  "התחברו והפעילו מנוי באפליקיית Chatmen, ואז חזרו למקלדת."
 
 private enum KeyboardChrome {
   /// Key cap fill only (keyboard chrome stays transparent behind the extension).
@@ -386,8 +391,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let hasFullAccessKey = "keyboard.hasFullAccess"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
   private let keyboardLanguageKey = "keyboard.language"
+  private let chatmenAccessGrantedKey = "keyboard.chatmenAccessGranted"
 
   private let rootStack = UIStackView()
+  private let accessGateStack = UIStackView()
   private let backgroundBlurView = UIVisualEffectView(effect: nil)
   private let topBar = UIStackView()
   private let brandButton = UIButton(type: .custom)
@@ -468,6 +475,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     renderKeyboard()
     renderAssistant()
     markKeyboardAsUsed()
+    refreshChatmenAccessGate()
   }
 
   override func viewDidAppear(_ animated: Bool) {
@@ -477,6 +485,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     refreshKeyboardBackdropAppearance()
     startScreenshotRefreshTimerIfNeeded()
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
+    refreshChatmenAccessGate()
   }
 
   override func viewDidLayoutSubviews() {
@@ -488,6 +497,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     super.textDidChange(textInput)
     refreshSharedState()
     markKeyboardAsUsed()
+    refreshChatmenAccessGate()
   }
 
   override func viewWillDisappear(_ animated: Bool) {
@@ -508,6 +518,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     renderKeyboard()
     renderAssistant()
     updateTopLabel()
+    refreshChatmenAccessGate()
   }
 
   private func setupRootLayout() {
@@ -534,6 +545,72 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
       rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6),
     ])
+
+    setupChatmenAccessGate()
+  }
+
+  private func setupChatmenAccessGate() {
+    accessGateStack.axis = .vertical
+    accessGateStack.alignment = .fill
+    accessGateStack.spacing = 16
+    accessGateStack.isLayoutMarginsRelativeArrangement = true
+    accessGateStack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 24, leading: 16, bottom: 24, trailing: 16)
+    accessGateStack.translatesAutoresizingMaskIntoConstraints = false
+    accessGateStack.semanticContentAttribute = .forceRightToLeft
+    accessGateStack.isHidden = true
+
+    let gateTitle = UILabel()
+    gateTitle.text = chatmenKeyboardAccessDeniedTitle
+    gateTitle.textColor = .label
+    gateTitle.font = .systemFont(ofSize: 17, weight: .semibold)
+    gateTitle.numberOfLines = 0
+    gateTitle.textAlignment = .center
+
+    let gateBody = UILabel()
+    gateBody.text = chatmenKeyboardAccessDeniedBody
+    gateBody.textColor = .secondaryLabel
+    gateBody.font = .systemFont(ofSize: 15, weight: .regular)
+    gateBody.numberOfLines = 0
+    gateBody.textAlignment = .center
+
+    let switchImeButton = UIButton(type: .system)
+    switchImeButton.setTitle("החלפת מקלדת", for: .normal)
+    switchImeButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+    switchImeButton.addTarget(self, action: #selector(handleSwitchKeyboardFromGate), for: .touchUpInside)
+
+    accessGateStack.addArrangedSubview(gateTitle)
+    accessGateStack.addArrangedSubview(gateBody)
+    accessGateStack.addArrangedSubview(switchImeButton)
+
+    view.addSubview(accessGateStack)
+    NSLayoutConstraint.activate([
+      accessGateStack.topAnchor.constraint(equalTo: view.topAnchor),
+      accessGateStack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      accessGateStack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      accessGateStack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+  }
+
+  private var isChatmenAccessGranted: Bool {
+    UserDefaults(suiteName: appGroupIdentifier)?.bool(forKey: chatmenAccessGrantedKey) ?? false
+  }
+
+  private var isGeminiRuntimeConfigured: Bool {
+    let apiKey = UserDefaults(suiteName: appGroupIdentifier)?
+      .string(forKey: geminiApiKeyKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return !apiKey.isEmpty
+  }
+
+  private func refreshChatmenAccessGate() {
+    let allowed = isChatmenAccessGranted
+    accessGateStack.isHidden = allowed
+    rootStack.isHidden = !allowed
+  }
+
+  @objc
+  private func handleSwitchKeyboardFromGate() {
+    advanceToNextInputMode()
   }
 
   private func setupTopBar() {
@@ -777,6 +854,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       keyboardLanguage = .english
     }
     updateTopLabel()
+    refreshChatmenAccessGate()
   }
 
   private func installScreenshotObserver() {
@@ -1337,7 +1415,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     button.setImage(image, for: .normal)
     button.tintColor = KeyboardChrome.keyCapsTitle
     button.addAction(UIAction { [weak self] _ in
-      self?.textDocumentProxy.insertText("\n")
+      guard let self, self.isChatmenAccessGranted else { return }
+      self.textDocumentProxy.insertText("\n")
     }, for: .touchUpInside)
     return button
   }
@@ -1396,6 +1475,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func insertText(_ text: String?) {
+    guard isChatmenAccessGranted else { return }
     guard let text, !text.isEmpty else { return }
     textDocumentProxy.insertText(text)
   }
@@ -1408,6 +1488,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   @objc
   private func handleBackspaceTap() {
+    guard isChatmenAccessGranted else { return }
     textDocumentProxy.deleteBackward()
   }
 
@@ -1462,6 +1543,18 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       let message = "אפשרו גישה מלאה בהגדרות המקלדת ב-iOS כדי להשתמש בתשובות של Chatmen."
       cachedNotice = message
       showAssistantNotice(message)
+      return
+    }
+
+    guard isChatmenAccessGranted else {
+      cachedNotice = chatmenKeyboardAccessDeniedBody
+      showAssistantNotice(chatmenKeyboardAccessDeniedBody, title: chatmenKeyboardAccessDeniedTitle)
+      return
+    }
+
+    guard isGeminiRuntimeConfigured else {
+      cachedNotice = chatmenAiRequiresSubscriptionNotice
+      showAssistantNotice(chatmenAiRequiresSubscriptionNotice)
       return
     }
 
@@ -1634,6 +1727,18 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       return true
     }
 
+    guard isChatmenAccessGranted else {
+      cachedNotice = chatmenKeyboardAccessDeniedBody
+      showAssistantNotice(chatmenKeyboardAccessDeniedBody, title: chatmenKeyboardAccessDeniedTitle)
+      return true
+    }
+
+    guard isGeminiRuntimeConfigured else {
+      cachedNotice = chatmenAiRequiresSubscriptionNotice
+      showAssistantNotice(chatmenAiRequiresSubscriptionNotice)
+      return true
+    }
+
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
 
     guard let candidate = latestScreenshotCandidate else {
@@ -1720,6 +1825,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func showCachedScreenshotAssistantResultsIfAvailable() -> Bool {
+    guard isChatmenAccessGranted, isGeminiRuntimeConfigured else {
+      return false
+    }
+
     guard cachedRequestSignature?.hasPrefix("screenshot::") == true else {
       return false
     }
@@ -1938,7 +2047,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     guard !apiKey.isEmpty else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
-        NSLocalizedDescriptionKey: "Gemini API key is missing in the shared Chatmen config."
+        NSLocalizedDescriptionKey: chatmenAiRequiresSubscriptionNotice,
       ])
     }
 

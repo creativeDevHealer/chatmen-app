@@ -12,6 +12,10 @@
   <string name="chatmen_keyboard_tap_to_paste">הקישו להדבקה</string>
   <string name="chatmen_keyboard_need_chat_screenshot">נדרש צילום מסך של שיחה</string>
   <string name="chatmen_keyboard_analysis_error_title">שגיאת ניתוח</string>
+  <string name="chatmen_keyboard_ai_requires_subscription">יש להתחבר עם מנוי פעיל באפליקיית Chatmen כדי להשתמש בתכונות הבינה המלאכותית במקלדת.</string>
+  <string name="chatmen_keyboard_access_denied_title">מקלדת Chatmen זמינה למנויים בלבד</string>
+  <string name="chatmen_keyboard_access_denied_body">התחברו והפעילו מנוי באפליקיית Chatmen, ואז חזרו למקלדת.</string>
+  <string name="chatmen_keyboard_access_switch_keyboard">החלפת מקלדת</string>
   <string name="chatmen_keyboard_context">+ הקשר</string>
   <string name="chatmen_keyboard_action_rephrase">&#x1F504; ניסוח מחדש</string>
   <string name="chatmen_keyboard_action_same_vibe">&#x2728; אותה אווירה</string>

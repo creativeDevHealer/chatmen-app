@@ -20,6 +20,7 @@ type ChatmenKeyboardModuleShape = {
   openInputMethodSettings: () => Promise<void>;
   setActivePersona: (label: string | null) => Promise<void>;
   setRuntimeConfig?: (apiKey: string | null, model: string | null) => Promise<void>;
+  setChatmenAccess?: (enabled: boolean) => Promise<void>;
   showInputMethodPicker: () => Promise<void>;
 };
 
@@ -121,6 +122,14 @@ export async function syncChatmenKeyboardRuntimeConfig(
   }
 
   await nativeModule.setRuntimeConfig(apiKey, model);
+}
+
+export async function syncChatmenKeyboardAccess(allowed: boolean): Promise<void> {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.setChatmenAccess) {
+    return;
+  }
+
+  await nativeModule.setChatmenAccess(allowed);
 }
 
 function readBooleanFromLocalStorage(key: string) {

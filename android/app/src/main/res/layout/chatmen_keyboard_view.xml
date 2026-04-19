@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:layout_width="match_parent"
-  android:layout_height="wrap_content"
-  android:background="@drawable/chatmen_keyboard_surface"
-  android:orientation="vertical"
-  android:paddingTop="4dp"
-  android:paddingBottom="6dp"
-  android:paddingStart="12dp"
-  android:paddingEnd="12dp">
+  android:layout_height="wrap_content">
+
+  <LinearLayout
+    android:id="@+id/keyboard_main_content"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/chatmen_keyboard_surface"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="6dp"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
 
   <LinearLayout
     android:id="@+id/keyboard_top_row"
@@ -233,4 +238,56 @@
       </LinearLayout>
     </LinearLayout>
   </FrameLayout>
-</LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/chatmen_access_gate"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_gravity="top"
+    android:background="@drawable/chatmen_keyboard_surface"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="28dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="28dp"
+    android:visibility="gone">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:fontFamily="sans-serif-medium"
+      android:gravity="center"
+      android:text="@string/chatmen_keyboard_access_denied_title"
+      android:textColor="@color/chatmen_keyboard_text"
+      android:textSize="17sp" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      android:gravity="center"
+      android:text="@string/chatmen_keyboard_access_denied_body"
+      android:textColor="@color/chatmen_keyboard_muted"
+      android:textSize="15sp" />
+
+    <TextView
+      android:id="@+id/chatmen_access_switch_keyboard"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="22dp"
+      android:background="@drawable/chatmen_keyboard_utility_button"
+      android:fontFamily="sans-serif-medium"
+      android:gravity="center"
+      android:paddingStart="18dp"
+      android:paddingTop="10dp"
+      android:paddingEnd="18dp"
+      android:paddingBottom="10dp"
+      android:text="@string/chatmen_keyboard_access_switch_keyboard"
+      android:textColor="@android:color/white"
+      android:textSize="15sp" />
+  </LinearLayout>
+</FrameLayout>

@@ -88,4 +88,31 @@ class ChatmenKeyboardModule(private val reactContext: ReactApplicationContext) :
       promise.reject("E_CHATMEN_KEYBOARD_SET_PERSONA", error)
     }
   }
+
+  @ReactMethod
+  fun setRuntimeConfig(
+    apiKey: String?,
+    model: String?,
+    promise: Promise,
+  ) {
+    try {
+      ChatmenKeyboardPreferences.setGeminiRuntimeConfig(reactContext, apiKey, model)
+      promise.resolve(null)
+    } catch (error: Exception) {
+      promise.reject("E_CHATMEN_KEYBOARD_SET_RUNTIME", error)
+    }
+  }
+
+  @ReactMethod
+  fun setChatmenAccess(
+    enabled: Boolean,
+    promise: Promise,
+  ) {
+    try {
+      ChatmenKeyboardPreferences.setChatmenAccessEnabled(reactContext, enabled)
+      promise.resolve(null)
+    } catch (error: Exception) {
+      promise.reject("E_CHATMEN_KEYBOARD_SET_ACCESS", error)
+    }
+  }
 }

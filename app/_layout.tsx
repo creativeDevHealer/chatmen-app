@@ -16,7 +16,7 @@ import { RosterProfileProvider } from '@/components/roster-profile-context';
 import { SessionProvider, useSession } from '@/components/session-context';
 import { SubscriptionProvider, useSubscription } from '@/components/subscription-context';
 import { Colors } from '@/constants/theme';
-import { syncChatmenKeyboardRuntimeConfig } from '@/utils/chatmen-keyboard';
+import { syncChatmenKeyboardAccess, syncChatmenKeyboardRuntimeConfig } from '@/utils/chatmen-keyboard';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -213,12 +213,32 @@ function RootGate() {
 }
 
 function KeyboardRuntimeSync() {
-  useEffect(() => {
-    const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
-    const model = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  const { user, isReady: isSessionReady } = useSession();
+  const { hasActiveSubscription, isReady: isSubscriptionReady } = useSubscription();
+  const apiKeyFromEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
+  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
 
-    void syncChatmenKeyboardRuntimeConfig(apiKey, model).catch(() => {});
-  }, []);
+  useEffect(() => {
+    if (!isSessionReady || !isSubscriptionReady) {
+      void syncChatmenKeyboardRuntimeConfig(null, null).catch(() => {});
+      void syncChatmenKeyboardAccess(false).catch(() => {});
+      return;
+    }
+
+    const eligible = Boolean(user?.id) && hasActiveSubscription;
+    void syncChatmenKeyboardRuntimeConfig(
+      eligible ? apiKeyFromEnv : null,
+      eligible ? modelFromEnv : null
+    ).catch(() => {});
+    void syncChatmenKeyboardAccess(eligible).catch(() => {});
+  }, [
+    apiKeyFromEnv,
+    hasActiveSubscription,
+    isSessionReady,
+    isSubscriptionReady,
+    modelFromEnv,
+    user?.id,
+  ]);
 
   return null;
 }
