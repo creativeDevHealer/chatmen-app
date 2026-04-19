@@ -12,7 +12,7 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "22"
+                             "buildNumber":  "24"
                          },
                  "android":  {
                                  "icon":  "./android/icon.png",
