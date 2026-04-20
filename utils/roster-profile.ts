@@ -83,18 +83,23 @@ function getScoreTier(score: number): ScoreTier {
 }
 
 function buildHint(archetype: string, tier: ScoreTier) {
+  const a = archetype.toLowerCase();
   const fallbacks: Record<ScoreTier, string> = {
-    high: 'with flashes of The Closer',
-    low: 'with hints of The Chameleon',
-    mid: 'with hints of The Closer',
+    high: 'עם ניצוצות של הסוגר',
+    low: 'עם רמזים לזיקית',
+    mid: 'עם רמזים לסוגר',
   };
 
-  if (archetype.toLowerCase().includes('chameleon')) {
-    return tier === 'low' ? 'with hints of The Giver' : 'with hints of The Closer';
+  const isChameleon =
+    a.includes('זיקית') || a.includes('חמלאון') || a.includes('chameleon');
+  const isCloser = a.includes('סוגר') || a.includes('closer');
+
+  if (isChameleon) {
+    return tier === 'low' ? 'עם רמזים של מתן יתר' : 'עם רמזים לסוגר';
   }
 
-  if (archetype.toLowerCase().includes('closer')) {
-    return 'with hints of The Chameleon';
+  if (isCloser) {
+    return 'עם רמזים לזיקית';
   }
 
   return fallbacks[tier];
@@ -104,35 +109,35 @@ function buildSummaryParagraph(summary: string, tier: ScoreTier) {
   const base = summary.trim();
 
   if (tier === 'high') {
-    return `${base} The next jump comes from sharper screening and stronger closing, not from trying harder.`;
+    return `${base} הקפיצה הבאה מגיעה מסינון חד יותר וסגירה חזקה יותר, לא מלנסות יותר קשה.`;
   }
 
   if (tier === 'low') {
-    return `${base} Right now you are creating comfort more easily than attraction, which is fixable once your intent becomes visible earlier.`;
+    return `${base} כרגע נוח לך לייצר נוחות יותר ממשיכה, ואפשר לתקן ברגע שהכוונה שלך נראית מוקדם יותר.`;
   }
 
-  return `${base} You are closer than you think, but the chat still needs more intent and better momentum to feel date-worthy.`;
+  return `${base} קרובים יותר ממה שחושבים, אבל לצ'אט צריך עוד כוונה מובנית ומומנטום כדי להרגיש כמו משהו שקורה באמת.`;
 }
 
 function buildQuickTips(tips: string[], primaryInsight: string): RosterTipCard[] {
   return [
     {
       body: tips[0],
-      title: 'Tip 1',
+      title: 'טיפ 1',
     },
     {
       body: tips[1],
-      title: 'Tip 2',
+      title: 'טיפ 2',
     },
     {
       body: `${tips[2]} ${primaryInsight}`,
-      title: 'Tip 3',
+      title: 'טיפ 3',
     },
   ];
 }
 
 function getMonthLabel() {
-  return new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date());
+  return new Intl.DateTimeFormat('he-IL', { month: 'long' }).format(new Date());
 }
 
 const PROFILE_TEMPLATES: Record<
@@ -153,125 +158,94 @@ const PROFILE_TEMPLATES: Record<
 > = {
   high: {
     bestMatch:
-      'You attract people who like initiative and clarity, but you should aim for equally intentional partners who can match your pace.',
+      'אתה מושך אנשים שאוהבים יוזמה ובהירות, אבל כדאי לכוון גם לשותפים עם כוונה דומה שיודעים לעמוד בקצב.',
     blindSpots: [
-      'Occasional overconfidence can skip the emotional read',
-      'Strong momentum can feel fast if the other side is slower',
-      'You sometimes optimize too hard instead of letting moments breathe',
+      'ביטחון יתר לפעמים מדלג על הקריאה הרגשית של הצד השני',
+      'מומנטום חזק עלול להרגיש מהיר מדי אם מולך איטי יותר',
+      'לפעמים אתה מלטש יותר מדי במקום לתת לרגע לנשום',
     ],
-    focus:
-      'Keep your standards high and make the next step feel simple, not forceful.',
-    growthPath:
-      'Your next level is replacing good openers with cleaner qualification and stronger closes.',
-    overallVibe:
-      'You already sound attractive and decisive. The upgrade now is better filtering, not more effort.',
-    prophecy:
-      "If you keep leading with clean intent, you'll move more chats from chemistry into actual dates.",
+    focus: 'תשמור על סטנדרטים גבוהים ותהפוך את הצעד הבא לפשוט, לא לכפוי.',
+    growthPath: 'השלב הבא שלך הוא להחליף פתיחים טובים בסינון נקי ובסגירה חזקה יותר.',
+    overallVibe: 'כבר נשמע משכנע ובטוח. השדרוג עכשיו הוא סינון טוב יותר, לא יותר מאמץ.',
+    prophecy: 'אם תמשיך לוביל בכוונה נקייה, יותר שיחות יעברו מכימיה לדייט אמיתי.',
     quickTips: [
-      'Keep the tease, but follow it with a concrete move forward.',
-      'Ask fewer filler questions and screen for energy faster.',
-      'Use confidence to simplify the path, not dominate the vibe.',
+      'תשמור על הצינור, אבל אחריו תן צעד קדימה קונקרטי.',
+      'פחות שאלות מילוי, יותר בדיקת אנרגיה מהר.',
+      'תשתמש בביטחון כדי לפשט את הדרך, לא כדי לכבוש את הווייב.',
     ],
     roast:
-      'You are close to elite, but every time you over-polish a line you risk sounding more optimized than human.',
+      'אתה קרוב לאליטה, אבל בכל פעם שאתה מלטש יותר מדי את השורה אתה עלול להישמע מותאם יותר מאנושי.',
     roomToGrow: {
       accent: 'amber',
       description:
-        'Stronger screening. You can tighten how quickly you identify real interest and move on from lukewarm energy.',
-      title: 'Screening',
+        'סינון חזק יותר. אפשר לצמצם את הזמן שמזהים בו עניין אמיתי ולעבור הלאה מאנרגיה פושרת.',
+      title: 'סינון',
     },
     strongest: {
       accent: 'green',
-      description:
-        'Strong forward momentum. Your messages naturally create direction instead of drifting.',
-      title: 'Momentum Control',
+      description: 'מומנטום קדימה חזק. ההודעות שלך יוצרות כיוון במקום להיסחף.',
+      title: 'שליטה במומנטום',
     },
-    superpowers: [
-      'Clear intent without sounding needy',
-      'Confident pacing that keeps chats moving',
-      'Good instinct for when to escalate the vibe',
-    ],
+    superpowers: ['כוונה ברורה בלי להישמע נצרך', 'קצב בטוח שמזיז את השיחה', 'חוש טוב מתי לחמם את הטון'],
   },
   low: {
     bestMatch:
-      'You attract passive texters who enjoy comfort, but you repel people who want stronger intent and bolder movement.',
+      'אתה מושך טקסטרים פסיביים שאוהבים נוחות, אבל דוחה אנשים שרוצים כוונה חזקה ותנועה נועזת יותר.',
     blindSpots: [
-      'Letting the other person dictate the pace',
-      'Over-investing in small talk that goes nowhere',
-      'Hesitation to be the one who makes the first move',
+      'לתת למשנה לקבוע את הקצב',
+      'להשקיע יותר מדי בקישוטים שלא מובילים לשום מקום',
+      'להסס להיות זה שעושה את הצעד הראשון',
     ],
-    focus:
-      'Start every conversation with a clear intent to move toward an in-person meeting instead of just keeping the chat alive.',
-    growthPath:
-      "You are beginning to realize that being 'nice' is not as effective as being intentional.",
-    overallVibe:
-      'You are a friendly, reliable texter who now needs to inject bold intent to start closing.',
-    prophecy:
-      "You will remain in the talking-stage purgatory until you start treating your messages like a bridge to a date, not a pen-pal service.",
+    focus: "תתחיל כל שיחה עם כוונה ברורה לקדם לפגישה, לא רק לשמור על הצ'אט חי.",
+    growthPath: 'אתה מתחיל להבין ש"נחמד" פחות יעיל מכוונה אמיתית.',
+    overallVibe: 'טקסטר נעים ואמין שעכשיו צריך לזרוק בפנים עוד כוונה נועזת כדי לסגור.',
+    prophecy: 'תישאר בשלב הדיבורים עד שתתייחס להודעות כגשר לדייט, לא כשירות דואר.',
     quickTips: [
-      'Stop answering questions with just more questions; state your opinion to build attraction.',
-      'Limit over-explaining. Leave a little tension in the room.',
-      'Move toward plans earlier instead of waiting for perfect momentum.',
+      'תפסיק לענות רק בשאלות על שאלות; תן עמדה כדי לבנות משיכה.',
+      'פחות הסברים ארוכים. תשאיר קצת מתח בחדר.',
+      'תזיז לתכנון מוקדם יותר במקום לחכות למומנטום מושלם.',
     ],
-    roast:
-      "You are the king of the 'nice chat' that leads to absolutely nowhere; your conversations are like a great movie with no ending.",
+    roast: 'אתה מלך ה"שיחה הנחמדה" שלא מובילה לשום מקום; כמו סרט מעולה בלי סוף.',
     roomToGrow: {
       accent: 'amber',
-      description:
-        'Outcome conversation. You are currently building nice rapport but letting the momentum stall before closing the deal.',
-      title: 'Room To Grow',
+      description: 'שיחת תוצאה. יש חיבור נחמד אבל המומנטום נתקע לפני סגירה.',
+      title: 'שדה לצמיחה',
     },
     strongest: {
       accent: 'green',
-      description:
-        'Emotional range. You maintain a consistent, approachable tone that keeps people comfortable.',
-      title: 'Strongest',
+      description: 'טווח רגשי. טון עקבי ונגיש ששומר על נוחות.',
+      title: 'נקודת החוזקה',
     },
-    superpowers: [
-      'Consistent availability',
-      'High level of politeness',
-      'Great at listening and acknowledging others',
-    ],
+    superpowers: ['זמינות עקבית', 'נימוס גבוה', 'קשב אמיתי לצד השני'],
   },
   mid: {
     bestMatch:
-      'You connect best with people who enjoy warmth and banter, but the chemistry grows fastest when the other person also values decisiveness.',
+      'הכי מתחבר לאנשים שאוהבים חום ובדיחות, אבל הכימיה קופצת כשגם הצד השני אוהב החלטיות.',
     blindSpots: [
-      'Too much rapport before the conversation turns directional',
-      'Playing it safe after good moments instead of capitalizing',
-      'Letting playful energy fade without a clear next move',
+      'יותר מדי רפרוף לפני שהשיחה הופכת כיוונית',
+      'לשחק בטוח אחרי רגעים טובים במקום לנצל אותם',
+      'לתת לאנרגיה משחקית להיעלם בלי צעד הבא',
     ],
-    focus:
-      'Use the first good opening to introduce direction, not just more comfort.',
-    growthPath:
-      'You are one adjustment away from turning decent chats into more consistent dates: stronger intent.',
-    overallVibe:
-      'You adapt well and stay likeable. Now the goal is pairing that warmth with a firmer next step.',
-    prophecy:
-      'The moment you stop waiting for certainty and start leading the interaction, your conversion rate will jump.',
+    focus: 'בפתיחה הטובה הראשונה תכניס כיוון, לא רק עוד נוחות.',
+    growthPath: "אתה במרחק התאמה אחת מלהפוך צ'אטים סבירים לדייטים עקביים: כוונה חזקה יותר.",
+    overallVibe: 'אתה מתאים וסימפטי. עכשיו היעד הוא לחבר את החום לצעד הבא ברור.',
+    prophecy: 'ברגע שתפסיק לחכות לוודאות ותוביל את האינטראקציה, שיעור ההמרה יקפוץ.',
     quickTips: [
-      'When the vibe is good, reward it with a clear next move.',
-      'Use playful lines to build tension, then anchor them with intent.',
-      'Avoid repeating safe patterns once interest is already there.',
+      'כשהווייב טוב, תגמול בצעד הבא ברור.',
+      'תשתמש בשורות משחק כדי לבנות מתח, ואז תעגן בכוונה.',
+      'תיזהר מחזרה על דפוסים בטוחים כשכבר יש עניין.',
     ],
-    roast:
-      'You keep serving promising conversations with a side of hesitation, like you do not trust yourself to close the opening you already earned.',
+    roast: 'אתה מגיש שיחות מבטיחות עם צד של היסוס, כאילו אתה לא סומך על עצמך לסגור מה שכבר פתחת.',
     roomToGrow: {
       accent: 'amber',
-      description:
-        'Closing instinct. The strongest opportunity is turning positive energy into an actual plan faster.',
-      title: 'Room To Grow',
+      description: 'אינסטינקט לסגירה. ההזדמנות הכי חזקה היא להפוך אנרגיה חיובית לתוכנית מהר יותר.',
+      title: 'שדה לצמיחה',
     },
     strongest: {
       accent: 'green',
-      description:
-        'Social calibration. You can read tone well and adapt without sounding robotic.',
-      title: 'Strongest',
+      description: 'כיול חברתי. אתה קורא טון ומתאים בלי להישמע רובוטי.',
+      title: 'נקודת החוזקה',
     },
-    superpowers: [
-      'Warm tone that feels easy to reply to',
-      'Good instinct for matching different personalities',
-      'Balanced mix of comfort and flirt potential',
-    ],
+    superpowers: ['טון חם שקל לענות לו', 'חוש טוב להתאים לאנשים שונים', 'איזון בין נוחות לפוטנציאל פלירט'],
   },
 };

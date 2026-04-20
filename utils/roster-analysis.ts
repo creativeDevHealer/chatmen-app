@@ -57,6 +57,13 @@ export async function requestRosterAnalysis({
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: 'You output structured JSON for the Chatmen app. The app UI is Hebrew (Israel). Every user-visible string in the JSON must be natural Modern Hebrew only. Do not use English, Latin characters, or transliteration in archetype, summary, trend, names, or insights.',
+              },
+            ],
+          },
           contents: [
             {
               role: 'user',
@@ -68,7 +75,7 @@ export async function requestRosterAnalysis({
                   screenshot.base64
                     ? [
                         {
-                          text: `Screenshot ${index + 1}`,
+                          text: `צילום מסך ${index + 1}`,
                         },
                         {
                           inline_data: {
@@ -114,30 +121,31 @@ function buildRosterPrompt(userName: string, screenshotCount: number) {
   const maxPeople = Math.max(1, Math.min(MAX_ROSTER_SCREENSHOTS, screenshotCount || 1));
 
   return [
-    `You are Chatmen's dating roster analyzer for ${userName}.`,
-    `Analyze ${screenshotCount} conversation screenshot${screenshotCount === 1 ? '' : 's'} as one dating/social roster overview.`,
-    'Return strict JSON only. No markdown. No code fences.',
-    'Use this exact shape:',
+    `אתה מנתח הרוסטר של צ'אטמן עבור המשתמש "${userName}".`,
+    `נתח ${screenshotCount} צילומי מסך של שיחה כרוסטר דייטינג/חברתי אחד.`,
+    'החזר JSON גולמי בלבד. בלי markdown ובלי גדרות קוד.',
+    'השתמש בדיוק במבנה:',
     '{"score": number, "trend": string, "archetype": string, "summary": string, "people": [{"imageIndex": number, "name": string, "insight": string}]}',
-    'Rules:',
-    'score must be an integer from 0 to 100.',
-    'trend must be one of: Rising, Stable, Needs Work, Hot.',
-    'archetype must be a short label like The Chameleon or The Closer.',
-    'summary must be one concise sentence, maximum 110 characters.',
-    `people must contain exactly ${maxPeople} entries when ${maxPeople} screenshot${maxPeople === 1 ? '' : 's'} are provided.`,
-    'Each people entry must describe exactly one screenshot.',
-    `imageIndex must be an integer from 1 to ${maxPeople}.`,
-    'Every imageIndex must be unique and used once.',
-    'Do not reorder or merge screenshots. Keep one output row per screenshot.',
-    'The name and insight must match the specific screenshot identified by imageIndex.',
-    'Prefer the real contact or profile name if it is visible in the screenshot.',
-    'Never use labels like Person 1, Person 2, Chat 1, Thread 1, or Conversation 1 if there is any visible context.',
-    'If the exact name is not visible, create a short identifying label from the visible context or vibe, such as Work Chat, Direct Lead, Service Thread, or Warm Match.',
-    'Each insight must be short and concrete, maximum 70 characters.',
-    'Always provide a useful score and actionable communication insights if the screenshots are readable, even if the conversation is professional, dry, or not obviously romantic.',
-    'Do not say there is no content for analysis unless the screenshots are blank, unreadable, or contain no visible messages at all.',
-    'Avoid score 0 unless the screenshots are actually unreadable or empty.',
-    'Never use placeholders like "No insights yet".',
+    'חוקים:',
+    'score: מספר שלם בין 0 ל-100.',
+    'trend: חייב להיות בדיוק אחד מהמחרוזות הבאות בעברית: עולה, יציב, דורש שיפור, לוהט.',
+    'archetype: כינוי קצר וברור בעברית בלבד (למשל: "הזיקית החמקנית", "הסוגר השקט", "העקשנות המשחקת").',
+    'summary: משפט אחד תמציתי בעברית בלבד, עד 110 תווים.',
+    `people: בדיוק ${maxPeople} רשומות כשיש ${maxPeople} צילומים.`,
+    'כל רשומה מתארת צילום מסך אחד בלבד.',
+    `imageIndex: שלם בין 1 ל-${maxPeople}.`,
+    'כל imageIndex חייב להופיע פעם אחת בלבד.',
+    'אל תמזג או תסדר מחדש צילומים. שורה אחת לכל צילום.',
+    'השם והתובנה חייבים להתאים לצילום של imageIndex.',
+    'עדיף שם אנשי אמיתי אם מופיע בצילום.',
+    'אל תשתמש בתוויות גנריות כמו "אדם 1", "צ\'אט 1", "שיחה 1" אם יש הקשר בצילום.',
+    'אם אין שם, תן תווית קצרה בעברית מההקשר: למשל "צ\'אט עבודה", "ליד חם", "שירות לקוחות", "דייט אפליקציה".',
+    'כל insight: קצר וקונקרטי בעברית בלבד, עד 70 תווים.',
+    'תן ציון ותובנות שימושיות אם הטקסט בצילומים קריא, גם אם השיחה מקצועית או לא רומנטית.',
+    'אל תאמר שאין תוכן אלא אם הצילומים ריקים או בלתי קריאים לגמרי.',
+    'הימנע מציון 0 אלא אם אין תוכן כלל.',
+    'אל תשתמש במילוי מקום כמו "אין תובנות עדיין".',
+    'כל התוכן שיוצג למשתמש חייב להיות בעברית טבעית (ישראל). בלי אנגלית בשום שדה טקסט.',
   ].join(' ');
 }
 
@@ -274,26 +282,67 @@ function clampScore(value: unknown, screenshotCount: number) {
   return rounded;
 }
 
-function sanitizeTrend(value: unknown, score: number) {
-  const normalized = typeof value === 'string' ? value.trim() : '';
+const TREND_HEBREW = {
+  hot: 'לוהט',
+  needsWork: 'דורש שיפור',
+  rising: 'עולה',
+  stable: 'יציב',
+} as const;
 
-  if (normalized === 'Rising' || normalized === 'Stable' || normalized === 'Needs Work' || normalized === 'Hot') {
-    return normalized;
+/** Maps legacy English DB values and Gemini output to Hebrew labels for UI. */
+export function normalizeRosterTrend(value: unknown, score: number): string {
+  return sanitizeTrend(value, score);
+}
+
+function sanitizeTrend(value: unknown, score: number) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const normalized = raw.replace(/\s+/g, ' ');
+
+  if (/^rising$/i.test(normalized)) {
+    return TREND_HEBREW.rising;
+  }
+
+  if (/^stable$/i.test(normalized)) {
+    return TREND_HEBREW.stable;
+  }
+
+  if (/^hot$/i.test(normalized)) {
+    return TREND_HEBREW.hot;
+  }
+
+  if (/needs\s*work/i.test(normalized)) {
+    return TREND_HEBREW.needsWork;
+  }
+
+  if (normalized === TREND_HEBREW.rising || normalized.includes('עלייה')) {
+    return TREND_HEBREW.rising;
+  }
+
+  if (normalized === TREND_HEBREW.stable) {
+    return TREND_HEBREW.stable;
+  }
+
+  if (normalized === TREND_HEBREW.hot || normalized === 'חם') {
+    return TREND_HEBREW.hot;
+  }
+
+  if (normalized === TREND_HEBREW.needsWork || (normalized.includes('דורש') && normalized.includes('שיפור'))) {
+    return TREND_HEBREW.needsWork;
   }
 
   if (score >= 78) {
-    return 'Hot';
+    return TREND_HEBREW.hot;
   }
 
   if (score >= 58) {
-    return 'Rising';
+    return TREND_HEBREW.rising;
   }
 
   if (score >= 40) {
-    return 'Stable';
+    return TREND_HEBREW.stable;
   }
 
-  return 'Needs Work';
+  return TREND_HEBREW.needsWork;
 }
 
 function sanitizeShortText(value: unknown, fallback: string) {
@@ -327,42 +376,42 @@ function sanitizePersonName(value: unknown, fallback: string) {
 
 function fallbackArchetype(score: number) {
   if (score >= 75) {
-    return 'The Closer';
+    return 'הסוגר';
   }
 
   if (score >= 58) {
-    return 'The Chameleon';
+    return 'הזיקית';
   }
 
   if (score >= 42) {
-    return 'The Calibrator';
+    return 'המכוון';
   }
 
-  return 'The Rebuilder';
+  return 'הבונה מחדש';
 }
 
 function fallbackSummary(score: number) {
   if (score >= 75) {
-    return 'You keep attraction moving with confidence and clean timing.';
+    return 'אתה מניע משיכה בביטחון ובטיימינג נקי.';
   }
 
   if (score >= 58) {
-    return 'You adapt well, but a little more intent would sharpen your edge.';
+    return 'אתה מתאים את עצמך טוב, קצת יותר כוונה תחדד אותך.';
   }
 
   if (score >= 42) {
-    return 'You are steady, but your replies could use more momentum and tension.';
+    return 'קצב יציב, אבל לתשובות חסר עוד מומנטום ומתח.';
   }
 
-  return 'The vibe is uneven right now, but clearer framing can improve it fast.';
+  return 'הווייב מעורב עכשיו, אבל מסגור ברור ישפר מהר.';
 }
 
 function fallbackPersonInsight(index: number) {
   const insights = [
-    'Good vibe, but the replies need stronger direction.',
-    'There is interest here, but your momentum dips too often.',
-    'You are close, but a sharper closer would help.',
-    'Keep the tone warm while adding more confidence.',
+    'ווייב טוב, אבל חסרה כיווניות חזקה יותר בתשובות.',
+    'יש עניין, אבל המומנטום יורד יותר מדי.',
+    'קרוב, אבל "סוגר" חד יותר יעזור.',
+    'שמור על חום ובלייב יותר ביטחון.',
   ];
 
   return insights[index % insights.length];
@@ -385,27 +434,27 @@ function fallbackPersonName({
 
   const normalizedInsight = insight.toLowerCase();
 
-  if (/(technical|task|manager|issue|client|service|professional|reporting|discussion)/.test(normalizedInsight)) {
-    return 'Work Chat';
+  if (/(technical|task|manager|issue|client|service|professional|reporting|discussion|עבודה|משרד)/.test(normalizedInsight)) {
+    return 'צ׳אט עבודה';
   }
 
-  if (/(polite|understanding|firm|condition|support)/.test(normalizedInsight)) {
-    return 'Service Thread';
+  if (/(polite|understanding|firm|condition|support|שירות|לקוח)/.test(normalizedInsight)) {
+    return 'שירות לקוחות';
   }
 
-  if (/(direct|urgent|persistent|clear)/.test(normalizedInsight)) {
-    return 'Direct Lead';
+  if (/(direct|urgent|persistent|clear|ליד|דחוף)/.test(normalizedInsight)) {
+    return 'ליד ישיר';
   }
 
-  if (/(warm|confidence|closer|interest|match)/.test(normalizedInsight)) {
-    return 'Warm Match';
+  if (/(warm|confidence|closer|interest|match|חם|עניין)/.test(normalizedInsight)) {
+    return 'ליד חם';
   }
 
-  if (/(playful|banter|flirt|bold|chemistry)/.test(normalizedInsight)) {
-    return 'Playful Match';
+  if (/(playful|banter|flirt|bold|chemistry|צחוק|פלירט)/.test(normalizedInsight)) {
+    return 'משחק חם';
   }
 
-  return `Lead ${String.fromCharCode(65 + (index % 26))}`;
+  return `שיחה ${index + 1}`;
 }
 
 function getLabelFromFileName(fileName?: string | null) {

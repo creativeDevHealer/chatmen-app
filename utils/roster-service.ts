@@ -2,8 +2,8 @@ import { decode } from 'base64-arraybuffer';
 
 import type { Database, Json } from '@/types/supabase';
 import { PickedDeviceImage } from '@/utils/device-gallery';
-import { RosterAnalysisResult } from '@/utils/roster-analysis';
-import { RosterProfileDetail } from '@/utils/roster-profile';
+import { normalizeRosterTrend, RosterAnalysisResult } from '@/utils/roster-analysis';
+import { buildRosterProfileDetail, RosterProfileDetail } from '@/utils/roster-profile';
 import { supabase } from '@/utils/supabase';
 
 const ROSTER_SCREENSHOT_BUCKET = 'roster-screenshots';
@@ -86,7 +86,7 @@ export async function saveRosterRun({
 
       persistedPeople.push({
         insight: person?.insight ?? '',
-        name: person?.name ?? `Person ${index + 1}`,
+        name: person?.name ?? `שיחה ${index + 1}`,
         order_index: index,
         run_id: run.id,
         screenshot_file_name: storedScreenshot.fileName,
@@ -298,45 +298,19 @@ function buildAnalysisFromRun(run: RosterRunRow, people: PersistedRosterPerson[]
     })),
     score: run.score,
     summary: run.summary,
-    trend: run.trend,
+    trend: normalizeRosterTrend(run.trend, run.score),
   };
 }
 
 function parseRosterDetail(
-  value: Json,
+  _value: Json,
   analysis: RosterAnalysisResult,
   people: PersistedRosterPerson[]
 ): RosterProfileDetail {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    return value as unknown as RosterProfileDetail;
-  }
-
-  return {
-    bestMatch: '',
-    blindSpots: [],
-    focus: '',
-    growthPath: '',
-    hint: '',
-    hotCount: Math.min(people.length, Math.max(0, Math.round(analysis.score / 30))),
-    monthLabel: '',
-    needsWorkCount: Math.max(0, people.length - Math.max(0, Math.round(analysis.score / 30))),
-    overallVibe: analysis.summary,
-    prophecy: '',
-    quickTips: [],
-    roast: '',
-    roomToGrow: {
-      accent: 'amber',
-      description: '',
-      title: '',
-    },
-    strongest: {
-      accent: 'green',
-      description: '',
-      title: '',
-    },
-    superpowers: [],
-    summaryParagraph: analysis.summary,
-  };
+  return buildRosterProfileDetail(
+    analysis,
+    people.map((person) => person.screenshot)
+  );
 }
 
 async function uploadRosterScreenshot({
