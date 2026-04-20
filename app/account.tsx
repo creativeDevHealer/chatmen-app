@@ -3,12 +3,12 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import {
-    ActivityIndicator,
-    Linking,
-    Platform,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Linking,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import { AppScreen } from '@/components/app-screen';
@@ -38,6 +38,9 @@ export default function AccountScreen() {
     subscription,
   } = useSubscription();
 
+  const normalizedStore = subscription?.store?.trim().toLowerCase() ?? null;
+  const isTranzilaSubscription = normalizedStore === 'tranzila';
+
   const subscriptionStatus = useMemo(() => {
     if (configurationError) {
       return 'המנוי לא מוגדר';
@@ -51,6 +54,24 @@ export default function AccountScreen() {
   }, [configurationError, hasActiveSubscription, isTrialActive]);
 
   const manageUrl = useMemo(() => {
+    if (isTranzilaSubscription) {
+      return null;
+    }
+
+    if (normalizedStore?.includes('app') || normalizedStore?.includes('ios')) {
+      return 'https://apps.apple.com/account/subscriptions';
+    }
+
+    if (
+      normalizedStore?.includes('play') ||
+      normalizedStore?.includes('android') ||
+      normalizedStore?.includes('google')
+    ) {
+      const packageName =
+        Constants.expoConfig?.android?.package ?? FALLBACK_ANDROID_PACKAGE;
+      return `https://play.google.com/store/account/subscriptions?package=${packageName}`;
+    }
+
     if (Platform.OS === 'ios') {
       return 'https://apps.apple.com/account/subscriptions';
     }
@@ -62,7 +83,7 @@ export default function AccountScreen() {
     }
 
     return null;
-  }, []);
+  }, [isTranzilaSubscription, normalizedStore]);
 
   const handleManagePress = async () => {
     if (!manageUrl) {
@@ -84,17 +105,23 @@ export default function AccountScreen() {
     await signOut();
   };
 
-  const statusDetail = subscription?.expires_at
-    ? `מתחדש עד ${new Date(subscription.expires_at).toLocaleDateString()}`
+  const statusDate = isTrialActive
+    ? subscription?.trial_ends_at ?? subscription?.expires_at
+    : subscription?.expires_at;
+  const statusDetail = statusDate
+    ? isTrialActive
+      ? `תקופת הניסיון פעילה עד ${new Date(statusDate).toLocaleDateString()}`
+      : `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
     : subscription?.product_identifier
-      ? `תכנית: ${subscription.product_identifier}`
-      : 'אין תכנית פעילה';
+      ? `תוכנית: ${subscription.product_identifier}`
+      : isTranzilaSubscription
+        ? 'המנוי מנוהל דרך רכישת הווב של Chatmen'
+        : 'אין תוכנית פעילה';
 
   const accountEmail = profile?.email ?? user?.email ?? 'אין כתובת אימייל';
 
   return (
     <AppScreen scroll showBack onBack={() => router.back()}>
-
       <Reveal delay={40} duration={360} from="left">
         <View style={styles.header}>
           <Text style={styles.title}>חשבון</Text>
@@ -143,25 +170,36 @@ export default function AccountScreen() {
 
       <Reveal delay={130} duration={340} from="bottom">
         <View style={styles.actions}>
-          <ScalePressable
-            onPress={handleManagePress}
-            disabled={!manageUrl}
-            scaleTo={0.985}
-            style={[styles.primaryButton, !manageUrl && styles.buttonDisabled]}>
-            <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
-          </ScalePressable>
+          {!isTranzilaSubscription ? (
+            <>
+              <ScalePressable
+                onPress={handleManagePress}
+                disabled={!manageUrl}
+                scaleTo={0.985}
+                style={[styles.primaryButton, !manageUrl && styles.buttonDisabled]}>
+                <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
+              </ScalePressable>
 
-          <ScalePressable
-            onPress={handleRestorePress}
-            disabled={isRestoring}
-            scaleTo={0.985}
-            style={[styles.secondaryButton, isRestoring && styles.buttonDisabled]}>
-            {isRestoring ? (
-              <ActivityIndicator color={Palette.text} size="small" />
-            ) : (
-              <Text style={styles.secondaryButtonText}>שחזור רכישות</Text>
-            )}
-          </ScalePressable>
+              <ScalePressable
+                onPress={handleRestorePress}
+                disabled={isRestoring}
+                scaleTo={0.985}
+                style={[styles.secondaryButton, isRestoring && styles.buttonDisabled]}>
+                {isRestoring ? (
+                  <ActivityIndicator color={Palette.text} size="small" />
+                ) : (
+                  <Text style={styles.secondaryButtonText}>שחזור רכישות</Text>
+                )}
+              </ScalePressable>
+            </>
+          ) : (
+            <View style={styles.noticeBanner}>
+              <Text style={styles.noticeText}>
+                המנוי שלך מנוהל דרך רכישת הווב של Chatmen ואין צורך בשחזור רכישות מחנות
+                האפליקציות.
+              </Text>
+            </View>
+          )}
 
           <ScalePressable
             onPress={handleRefreshPress}
@@ -267,6 +305,21 @@ function getStyles(
     },
     errorText: {
       color: Palette.accentStrong,
+      fontSize: scale(14, 0.94, 1.02),
+      lineHeight: scale(20, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+      textAlign: 'left',
+    },
+    noticeBanner: {
+      borderRadius: scale(14),
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.08)',
+      paddingHorizontal: scale(14),
+      paddingVertical: vertical(12),
+    },
+    noticeText: {
+      color: Palette.textMuted,
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,

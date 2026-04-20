@@ -33,7 +33,7 @@ type GeminiResponse = {
   };
 };
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.1-pro-preview';
 const MAX_ROSTER_SCREENSHOTS = 10;
 
 export async function requestRosterAnalysis({

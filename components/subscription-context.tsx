@@ -17,11 +17,14 @@ import {
   getBillingSubscription,
   getRevenueCatConfigurationError,
   getRevenueCatOfferingOptions,
+  hasBillingAccess,
+  isBillingTrialActive,
   isNativeSubscriptionPlatform,
   purchaseRevenueCatPackage,
   refreshRevenueCatSubscription,
   resetRevenueCatCustomer,
   restoreRevenueCatSubscription,
+  shouldRefreshRevenueCatSubscription,
   SubscriptionOfferingOptions,
 } from '@/utils/subscriptions';
 
@@ -102,7 +105,12 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
           setIsRefreshing(false);
         }
 
-        if (isNativeSubscriptionPlatform() && !configurationError && forceRefresh) {
+        if (
+          isNativeSubscriptionPlatform() &&
+          !configurationError &&
+          forceRefresh &&
+          shouldRefreshRevenueCatSubscription(subscriptionRow)
+        ) {
           try {
             const refreshedSubscription = await refreshRevenueCatSubscription(user.id, userEmail);
 
@@ -234,8 +242,8 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
   }, [user, userEmail]);
 
   const isReady = isHydrated && resolvedUserId === (user?.id ?? null);
-  const hasActiveSubscription = Boolean(subscription?.is_active);
-  const isTrialActive = Boolean(subscription?.trial_active);
+  const hasActiveSubscription = hasBillingAccess(subscription);
+  const isTrialActive = isBillingTrialActive(subscription);
   const requiresSubscription = isReady && Boolean(user) && !hasActiveSubscription;
 
   const value = useMemo<SubscriptionContextValue>(
