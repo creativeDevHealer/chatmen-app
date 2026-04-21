@@ -507,25 +507,52 @@ function getBillingAccessRank(subscription: BillingSubscription | null) {
 }
 
 function normalizeBillingAccessLevel(
-  subscription: Pick<BillingSubscription, 'access_level' | 'is_active' | 'trial_active'> | null
+  subscription: Pick<
+    BillingSubscription,
+    'access_level' | 'expires_at' | 'is_active' | 'trial_active' | 'trial_ends_at'
+  > | null
 ) {
   if (!subscription) {
     return 'inactive' as const;
   }
 
-  if (subscription.access_level === 'active' || subscription.access_level === 'trial') {
-    return subscription.access_level;
-  }
-
-  if (subscription.trial_active) {
+  if (
+    (subscription.access_level === 'trial' || subscription.trial_active) &&
+    isFutureTimestamp(subscription.trial_ends_at ?? subscription.expires_at)
+  ) {
     return 'trial' as const;
   }
 
-  if (subscription.is_active) {
+  if (
+    (subscription.access_level === 'active' || subscription.is_active) &&
+    isFutureOrMissingTimestamp(subscription.expires_at)
+  ) {
     return 'active' as const;
   }
 
   return 'inactive' as const;
+}
+
+function isFutureTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return false;
+  }
+
+  const parsed = Date.parse(value);
+
+  if (Number.isNaN(parsed)) {
+    return false;
+  }
+
+  return parsed > Date.now();
+}
+
+function isFutureOrMissingTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return true;
+  }
+
+  return isFutureTimestamp(value);
 }
 
 function getTrackedEntitlement(customerInfo: CustomerInfo) {

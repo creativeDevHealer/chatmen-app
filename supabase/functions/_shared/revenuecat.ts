@@ -378,15 +378,17 @@ function normalizeBillingAccessLevel(subscription: BillingSubscriptionRow | null
     return 'inactive' as const;
   }
 
-  if (subscription.access_level === 'active' || subscription.access_level === 'trial') {
-    return subscription.access_level;
-  }
-
-  if (subscription.trial_active) {
+  if (
+    (subscription.access_level === 'trial' || subscription.trial_active) &&
+    isFutureTimestamp(subscription.trial_ends_at ?? subscription.expires_at)
+  ) {
     return 'trial' as const;
   }
 
-  if (subscription.is_active) {
+  if (
+    (subscription.access_level === 'active' || subscription.is_active) &&
+    isFutureOrMissingTimestamp(subscription.expires_at)
+  ) {
     return 'active' as const;
   }
 
@@ -434,6 +436,28 @@ function isFutureOrNull(value: string | null) {
   }
 
   return timestamp > Date.now();
+}
+
+function isFutureTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return false;
+  }
+
+  const timestamp = Date.parse(value);
+
+  if (Number.isNaN(timestamp)) {
+    return false;
+  }
+
+  return timestamp > Date.now();
+}
+
+function isFutureOrMissingTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return true;
+  }
+
+  return isFutureTimestamp(value);
 }
 
 function uniqueStrings(values: Array<string | null | undefined>) {
