@@ -41,7 +41,7 @@ const ANALYSIS_STEPS = [
   { key: 'upload', label: 'העלאה', progress: 16, status: 'מעלה צילומי מסך...' },
   { key: 'process', label: 'עיבוד', progress: 46, status: 'מעבד את צילומי המסך שלך...' },
   { key: 'analyze', label: 'ניתוח', progress: 74, status: 'מנתח את הסגנון שלך...' },
-  { key: 'score', label: 'ציון', progress: 100, status: 'מחשב את ציון הריז שלך...' },
+  { key: 'score', label: 'ציון', progress: 100, status: 'מנתח את הסגנון שלך...' },
 ] as const;
 
 type AnalysisStepKey = (typeof ANALYSIS_STEPS)[number]['key'];
@@ -446,7 +446,7 @@ export default function RosterScreen() {
           <Reveal delay={130} duration={380} from="bottom">
             <View style={styles.scoreCard}>
               <View style={styles.scoreCardHeader}>
-                <Text style={styles.scoreCardTitle}>ציון הריז שלך</Text>
+                <Text style={styles.scoreCardTitle}>הציון הכולל</Text>
                 <ScalePressable onPress={handleShare} style={styles.shareButton}>
                   <MaterialIcons name="share" size={ui.scale(16)} color={Palette.text} />
                   <Text style={styles.shareButtonText}>שיתוף</Text>
