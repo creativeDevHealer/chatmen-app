@@ -19,7 +19,7 @@ export type BillingSubscriptionAccessLevel = BillingSubscription['access_level']
 export type SubscriptionOfferingOptions = {
   annual: PurchasesPackage | null;
   current: PurchasesOffering | null;
-  monthly: PurchasesPackage | null;
+  weekly: PurchasesPackage | null;
 };
 
 type RevenueCatSyncResponse = {
@@ -219,7 +219,7 @@ export async function getRevenueCatOfferingOptions(
     return {
       annual: null,
       current: null,
-      monthly: null,
+      weekly: null,
     } satisfies SubscriptionOfferingOptions;
   }
 
@@ -229,7 +229,7 @@ export async function getRevenueCatOfferingOptions(
     return {
       annual: null,
       current: null,
-      monthly: null,
+      weekly: null,
     } satisfies SubscriptionOfferingOptions;
   }
 
@@ -245,9 +245,9 @@ export async function getRevenueCatOfferingOptions(
       current?.availablePackages.find((pkg) => pkg.packageType === PACKAGE_TYPE.ANNUAL) ??
       null,
     current,
-    monthly:
-      current?.monthly ??
-      current?.availablePackages.find((pkg) => pkg.packageType === PACKAGE_TYPE.MONTHLY) ??
+    weekly:
+      current?.weekly ??
+      current?.availablePackages.find((pkg) => pkg.packageType === PACKAGE_TYPE.WEEKLY) ??
       null,
   } satisfies SubscriptionOfferingOptions;
 }
@@ -270,8 +270,8 @@ export function getPackageDisplayTitle(selectedPackage: PurchasesPackage | null)
   switch (selectedPackage?.packageType) {
     case PACKAGE_TYPE.ANNUAL:
       return 'Yearly';
-    case PACKAGE_TYPE.MONTHLY:
-      return 'Monthly';
+    case PACKAGE_TYPE.WEEKLY:
+      return 'Weekly';
     default:
       return selectedPackage?.product.title?.trim() || 'Subscription';
   }

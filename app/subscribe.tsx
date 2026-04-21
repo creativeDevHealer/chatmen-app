@@ -27,7 +27,7 @@ export default function SubscribeScreen() {
     error,
     isPurchasing,
     isRestoring,
-    monthlyPackage,
+    weeklyPackage,
     restorePurchases,
     subscribe,
   } = useSubscription();
@@ -35,14 +35,14 @@ export default function SubscribeScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const planOptions = useMemo(
-    () => [annualPackage, monthlyPackage].filter(Boolean) as PurchasesPackage[],
-    [annualPackage, monthlyPackage]
+    () => [annualPackage, weeklyPackage].filter(Boolean) as PurchasesPackage[],
+    [annualPackage, weeklyPackage]
   );
 
   const selectedPackage =
     planOptions.find((pkg) => pkg.identifier === selectedPackageIdentifier) ??
     annualPackage ??
-    monthlyPackage ??
+    weeklyPackage ??
     null;
 
   useEffect(() => {

@@ -35,7 +35,7 @@ type SubscriptionContextValue = {
   isRefreshing: boolean;
   isRestoring: boolean;
   isTrialActive: boolean;
-  monthlyPackage: PurchasesPackage | null;
+  weeklyPackage: PurchasesPackage | null;
   refresh: () => Promise<void>;
   requiresSubscription: boolean;
   restorePurchases: () => Promise<void>;
@@ -46,7 +46,7 @@ type SubscriptionContextValue = {
 const emptyOfferingOptions: SubscriptionOfferingOptions = {
   annual: null,
   current: null,
-  monthly: null,
+  weekly: null,
 };
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(null);
@@ -249,7 +249,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isRefreshing,
       isRestoring,
       isTrialActive,
-      monthlyPackage: offerings.monthly,
+      weeklyPackage: offerings.weekly,
       refresh,
       requiresSubscription,
       restorePurchases,
@@ -266,7 +266,7 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isRestoring,
       isTrialActive,
       offerings.annual,
-      offerings.monthly,
+      offerings.weekly,
       refresh,
       requiresSubscription,
       restorePurchases,
