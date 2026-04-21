@@ -54,6 +54,10 @@ function Write-Utf8NoBom {
     [Parameter(Mandatory = $true)] [string]$Content
   )
 
+  if ($Content -notmatch "(`r`n|`n)$") {
+    $Content += [System.Environment]::NewLine
+  }
+
   $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
   [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
 }

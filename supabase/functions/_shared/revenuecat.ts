@@ -143,6 +143,20 @@ export async function upsertBillingSubscription(
   syncSource: BillingSubscriptionRow['sync_source']
 ) {
   const row = buildBillingSubscriptionRow(userId, subscriber, syncSource);
+  const { data: existingRow, error: existingError } = await supabaseAdmin
+    .from('billing_subscriptions')
+    .select(billingSubscriptionSelect)
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (existingError) {
+    throw existingError;
+  }
+
+  if (!shouldReplaceBillingSubscription(existingRow as BillingSubscriptionRow | null, row)) {
+    return existingRow as BillingSubscriptionRow;
+  }
+
   const { data, error } = await supabaseAdmin
     .from('billing_subscriptions')
     .upsert(row, { onConflict: 'user_id' })
@@ -293,6 +307,45 @@ function buildBillingSubscriptionRow(
   };
 }
 
+function shouldReplaceBillingSubscription(
+  existingRow: BillingSubscriptionRow | null,
+  nextRow: BillingSubscriptionRow
+) {
+  if (!existingRow) {
+    return true;
+  }
+
+  const existingProvider = getBillingProvider(existingRow);
+  const nextProvider = getBillingProvider(nextRow);
+
+  if (existingProvider === nextProvider && nextProvider !== 'unknown') {
+    return true;
+  }
+
+  const existingRank = getBillingAccessRank(existingRow);
+  const nextRank = getBillingAccessRank(nextRow);
+
+  if (existingRank !== nextRank) {
+    return nextRank > existingRank;
+  }
+
+  const existingExpiry = timestampValue(existingRow.trial_ends_at ?? existingRow.expires_at);
+  const nextExpiry = timestampValue(nextRow.trial_ends_at ?? nextRow.expires_at);
+
+  if (existingExpiry !== nextExpiry) {
+    return nextExpiry >= existingExpiry;
+  }
+
+  const existingPurchase = timestampValue(existingRow.latest_purchase_at);
+  const nextPurchase = timestampValue(nextRow.latest_purchase_at);
+
+  if (existingPurchase !== nextPurchase) {
+    return nextPurchase >= existingPurchase;
+  }
+
+  return !hasBillingAccess(existingRow) && hasBillingAccess(nextRow);
+}
+
 function deriveWillRenew(subscription: RevenueCatSubscription | null, isActive: boolean) {
   if (!isActive || !subscription) {
     return false;
@@ -303,6 +356,43 @@ function deriveWillRenew(subscription: RevenueCatSubscription | null, isActive: 
   }
 
   return true;
+}
+
+function hasBillingAccess(subscription: BillingSubscriptionRow | null) {
+  return getBillingAccessRank(subscription) > 0;
+}
+
+function getBillingAccessRank(subscription: BillingSubscriptionRow | null) {
+  switch (normalizeBillingAccessLevel(subscription)) {
+    case 'active':
+      return 2;
+    case 'trial':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+function normalizeBillingAccessLevel(subscription: BillingSubscriptionRow | null) {
+  if (!subscription) {
+    return 'inactive' as const;
+  }
+
+  if (
+    (subscription.access_level === 'trial' || subscription.trial_active) &&
+    isFutureTimestamp(subscription.trial_ends_at ?? subscription.expires_at)
+  ) {
+    return 'trial' as const;
+  }
+
+  if (
+    (subscription.access_level === 'active' || subscription.is_active) &&
+    isFutureOrMissingTimestamp(subscription.expires_at)
+  ) {
+    return 'active' as const;
+  }
+
+  return 'inactive' as const;
 }
 
 function normalizeDate(value: string | null | undefined) {
@@ -316,6 +406,15 @@ function normalizeDate(value: string | null | undefined) {
   }
 
   return new Date(timestamp).toISOString();
+}
+
+function timestampValue(value: string | null | undefined) {
+  if (!value) {
+    return 0;
+  }
+
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 function normalizePeriodType(value: string | null | undefined) {
@@ -339,8 +438,55 @@ function isFutureOrNull(value: string | null) {
   return timestamp > Date.now();
 }
 
+function isFutureTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return false;
+  }
+
+  const timestamp = Date.parse(value);
+
+  if (Number.isNaN(timestamp)) {
+    return false;
+  }
+
+  return timestamp > Date.now();
+}
+
+function isFutureOrMissingTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return true;
+  }
+
+  return isFutureTimestamp(value);
+}
+
 function uniqueStrings(values: Array<string | null | undefined>) {
   return [...new Set(values.map((value) => value?.trim()).filter(Boolean))] as string[];
+}
+
+function getBillingProvider(row: BillingSubscriptionRow) {
+  const store = row.store?.trim().toLowerCase();
+
+  if (store === 'tranzila') {
+    return 'tranzila' as const;
+  }
+
+  if (row.revenuecat_original_app_user_id) {
+    return 'revenuecat' as const;
+  }
+
+  const payload = isRecord(row.sync_payload) ? row.sync_payload : null;
+  const provider = payload?.provider;
+
+  if (provider === 'tranzila' || provider === 'revenuecat') {
+    return provider;
+  }
+
+  if (payload?.subscription || payload?.entitlement_id || payload?.original_app_user_id) {
+    return 'revenuecat' as const;
+  }
+
+  return 'unknown' as const;
 }
 
 function isUuid(value: string) {
@@ -357,4 +503,8 @@ function getRequiredEnv(name: string) {
   }
 
   return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

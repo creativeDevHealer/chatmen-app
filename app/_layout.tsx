@@ -216,7 +216,7 @@ function KeyboardRuntimeSync() {
   const { user, isReady: isSessionReady } = useSession();
   const { hasActiveSubscription, isReady: isSubscriptionReady } = useSubscription();
   const apiKeyFromEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
-  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-3.1-pro-preview';
 
   useEffect(() => {
     if (!isSessionReady || !isSubscriptionReady) {

@@ -38,7 +38,7 @@ type GeminiResponse = {
   };
 };
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.1-pro-preview';
 
 export async function requestChatmenReply({
   history,

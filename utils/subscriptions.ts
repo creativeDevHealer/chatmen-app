@@ -157,6 +157,36 @@ export async function getBillingSubscription(userId: string): Promise<BillingSub
   return data as BillingSubscription | null;
 }
 
+export function hasBillingAccess(subscription: BillingSubscription | null) {
+  return getBillingAccessRank(subscription) > 0;
+}
+
+export function isBillingTrialActive(subscription: BillingSubscription | null) {
+  return normalizeBillingAccessLevel(subscription) === 'trial';
+}
+
+export function isRevenueCatManagedSubscription(subscription: BillingSubscription | null) {
+  if (!subscription) {
+    return false;
+  }
+
+  if (subscription.store?.trim().toLowerCase() === 'tranzila') {
+    return false;
+  }
+
+  if (subscription.revenuecat_original_app_user_id) {
+    return true;
+  }
+
+  const payload = isRecord(subscription.sync_payload) ? subscription.sync_payload : null;
+
+  return Boolean(payload?.subscription || payload?.entitlement_id || payload?.original_app_user_id);
+}
+
+export function shouldRefreshRevenueCatSubscription(subscription: BillingSubscription | null) {
+  return !subscription || !hasBillingAccess(subscription) || isRevenueCatManagedSubscription(subscription);
+}
+
 export async function refreshRevenueCatSubscription(
   userId: string,
   email?: string | null
@@ -424,7 +454,18 @@ function pickPreferredBillingSubscription(
     return snapshot;
   }
 
-  if (snapshot.is_active && !syncedSubscription.is_active) {
+  const snapshotRank = getBillingAccessRank(snapshot);
+  const syncedRank = getBillingAccessRank(syncedSubscription);
+
+  if (snapshotRank !== syncedRank) {
+    return snapshotRank > syncedRank ? snapshot : syncedSubscription;
+  }
+
+  if (
+    isRevenueCatManagedSubscription(snapshot) &&
+    !isRevenueCatManagedSubscription(syncedSubscription) &&
+    snapshotRank > 0
+  ) {
     return snapshot;
   }
 
@@ -454,6 +495,66 @@ function isAfter(candidate: string | null, baseline: string | null) {
   return candidateTime > baselineTime;
 }
 
+function getBillingAccessRank(subscription: BillingSubscription | null) {
+  switch (normalizeBillingAccessLevel(subscription)) {
+    case 'active':
+      return 2;
+    case 'trial':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+function normalizeBillingAccessLevel(
+  subscription: Pick<
+    BillingSubscription,
+    'access_level' | 'expires_at' | 'is_active' | 'trial_active' | 'trial_ends_at'
+  > | null
+) {
+  if (!subscription) {
+    return 'inactive' as const;
+  }
+
+  if (
+    (subscription.access_level === 'trial' || subscription.trial_active) &&
+    isFutureTimestamp(subscription.trial_ends_at ?? subscription.expires_at)
+  ) {
+    return 'trial' as const;
+  }
+
+  if (
+    (subscription.access_level === 'active' || subscription.is_active) &&
+    isFutureOrMissingTimestamp(subscription.expires_at)
+  ) {
+    return 'active' as const;
+  }
+
+  return 'inactive' as const;
+}
+
+function isFutureTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return false;
+  }
+
+  const parsed = Date.parse(value);
+
+  if (Number.isNaN(parsed)) {
+    return false;
+  }
+
+  return parsed > Date.now();
+}
+
+function isFutureOrMissingTimestamp(value: string | null | undefined) {
+  if (!value) {
+    return true;
+  }
+
+  return isFutureTimestamp(value);
+}
+
 function getTrackedEntitlement(customerInfo: CustomerInfo) {
   return (
     customerInfo.entitlements.active[revenueCatEntitlementId] ??
@@ -468,4 +569,8 @@ function getAccessLevel(entitlement: PurchasesEntitlementInfo | null): BillingSu
   }
 
   return entitlement.periodType === 'TRIAL' ? 'trial' : 'active';
+}
+
+function isRecord(value: Json): value is Record<string, Json | undefined> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

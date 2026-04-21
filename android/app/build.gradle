@@ -137,12 +137,12 @@ android {
         applicationId 'com.dply.chatmen'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0.1"
+        versionCode 3
+        versionName "1.0.2"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
         buildConfigField "String", "GEMINI_API_KEY", "\"${escapeBuildConfig(readEnv('EXPO_PUBLIC_GEMINI_API_KEY'))}\""
-        buildConfigField "String", "GEMINI_MODEL", "\"${escapeBuildConfig(readEnv('EXPO_PUBLIC_GEMINI_MODEL', 'gemini-2.5-flash'))}\""
+        buildConfigField "String", "GEMINI_MODEL", "\"${escapeBuildConfig(readEnv('EXPO_PUBLIC_GEMINI_MODEL', 'gemini-3.1-pro-preview'))}\""
     }
     signingConfigs {
         debug {

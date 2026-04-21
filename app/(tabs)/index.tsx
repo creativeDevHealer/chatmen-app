@@ -146,7 +146,7 @@ export default function ChatScreen() {
   return (
     <AppScreen scroll={false} contentStyle={styles.screenContent}>
       <View style={styles.fixedSection}>
-        <Text style={styles.title}>צ'אטים</Text>
+        <Text style={styles.title}>צ׳אטים</Text>
         <Text style={styles.subtitle}>אפשר להתחיל שיחת יעוץ עם הסוכן או להעלות צילום מסך של שיחה</Text>
 
         <View style={styles.actionsRow}>

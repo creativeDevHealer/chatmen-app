@@ -2048,7 +2048,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
     let apiKey = defaults?.string(forKey: geminiApiKeyKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let modelValue = defaults?.string(forKey: geminiModelKey)
-    let model = modelValue.isNilOrEmpty ? "gemini-2.5-flash" : (modelValue ?? "gemini-2.5-flash")
+    let model = modelValue.isNilOrEmpty ? "gemini-3.1-pro-preview" : (modelValue ?? "gemini-3.1-pro-preview")
 
     guard !apiKey.isEmpty else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [

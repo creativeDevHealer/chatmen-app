@@ -56,7 +56,6 @@ export default function SubscribeScreen() {
     }
   }, [planOptions, selectedPackage, selectedPackageIdentifier]);
 
-  const selectedTrialLabel = getTrialLabel(selectedPackage);
   const combinedError = actionError ?? error ?? configurationError;
 
   const handleSubscribe = async () => {
