@@ -290,20 +290,34 @@ export function getTrialLabel(selectedPackage: PurchasesPackage | null) {
   }
 
   const unitCount = Math.max(introPrice.periodNumberOfUnits * Math.max(introPrice.cycles, 1), 1);
-  const unitLabel = introPrice.periodUnit.toLowerCase();
-  const prefix = introPrice.price === 0 ? 'Free trial' : 'Intro offer';
+  const unitLabel = getHebrewPeriodUnit(introPrice.periodUnit, unitCount);
 
-  return `${unitCount}-${unitLabel} ${prefix.toLowerCase()}`;
+  if (introPrice.price === 0) {
+    return `${unitCount} ${unitLabel} ניסיון חינם`;
+  }
+
+  return `הצעת היכרות ל-${unitCount} ${unitLabel}`;
 }
 
 export function getPackageDisplayTitle(selectedPackage: PurchasesPackage | null) {
   switch (selectedPackage?.packageType) {
     case PACKAGE_TYPE.ANNUAL:
-      return 'Yearly';
+      return 'שנתי';
     case PACKAGE_TYPE.WEEKLY:
-      return 'Weekly';
+      return 'שבועי';
     default:
-      return selectedPackage?.product.title?.trim() || 'Subscription';
+      return selectedPackage?.product.title?.trim() || 'מנוי';
+  }
+}
+
+export function getPackageBillingLabel(selectedPackage: PurchasesPackage | null) {
+  switch (selectedPackage?.packageType) {
+    case PACKAGE_TYPE.ANNUAL:
+      return 'חיוב שנתי';
+    case PACKAGE_TYPE.WEEKLY:
+      return 'חיוב שבועי';
+    default:
+      return 'חיוב מנוי';
   }
 }
 
@@ -315,6 +329,23 @@ function getRevenueCatApiKey() {
       return revenueCatAndroidApiKey;
     default:
       return null;
+  }
+}
+
+function getHebrewPeriodUnit(periodUnit: string, unitCount: number) {
+  const normalized = periodUnit.toLowerCase();
+
+  switch (normalized) {
+    case 'day':
+      return unitCount === 1 ? 'יום' : 'ימים';
+    case 'week':
+      return unitCount === 1 ? 'שבוע' : 'שבועות';
+    case 'month':
+      return unitCount === 1 ? 'חודש' : 'חודשים';
+    case 'year':
+      return unitCount === 1 ? 'שנה' : 'שנים';
+    default:
+      return unitCount === 1 ? 'יחידה' : 'יחידות';
   }
 }
 

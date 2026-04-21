@@ -15,7 +15,11 @@ import { useSubscription } from '@/components/subscription-context';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
-import { getPackageDisplayTitle, getTrialLabel } from '@/utils/subscriptions';
+import {
+  getPackageBillingLabel,
+  getPackageDisplayTitle,
+  getTrialLabel,
+} from '@/utils/subscriptions';
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -145,14 +149,9 @@ export default function SubscribeScreen() {
               </View>
 
               <Text style={styles.planPrice}>{plan.product.priceString}</Text>
-              <Text style={styles.planMeta}>
-                {plan.product.subscriptionPeriod
-                  ? `${plan.product.subscriptionPeriod.replace('P', '').toLowerCase()} חיוב`
-                  : 'מנוי'}
-              </Text>
+              <Text style={styles.planMeta}>{getPackageBillingLabel(plan)}</Text>
               <Text style={styles.planDescription}>
-                {plan.product.description?.trim() ||
-                  `${getPackageDisplayTitle(plan)} access for Chatmen.`}
+                {plan.product.description?.trim() || `גישה ${getPackageDisplayTitle(plan)} ל-Chatmen.`}
               </Text>
             </ScalePressable>
           );
