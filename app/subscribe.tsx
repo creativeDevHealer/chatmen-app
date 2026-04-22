@@ -114,7 +114,7 @@ export default function SubscribeScreen() {
       }>
       <View style={styles.featureList}>
         {[
-          'ניתוח צילומי מסך עם Gemini',
+          'ניתוח צילומי מסך חכם',
           'הצעות תגובה ופרסונות בזמן אמת',
           'הצעות מקלדת לאורך כל השיחות שלכם',
         ].map((feature) => (

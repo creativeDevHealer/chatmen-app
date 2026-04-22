@@ -986,13 +986,14 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   private fun sanitizeAnalysisFailureMessage(rawMessage: String?): String {
     if (rawMessage.isNullOrBlank()) {
-      return "Gemini couldn't analyze this screenshot right now. Try again."
+      return "Couldn't analyze this screenshot right now. Try again."
     }
 
     val cleaned =
       rawMessage
         .replace(Regex("\\s+"), " ")
         .replace(Regex("^(java\\.[^:]+:|kotlin\\.[^:]+:|android\\.[^:]+:)\\s*", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\bGemini\\b", RegexOption.IGNORE_CASE), "the analysis service")
         .trim()
 
     return cleaned.take(320)

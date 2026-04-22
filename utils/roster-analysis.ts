@@ -99,7 +99,7 @@ export async function requestRosterAnalysis({
     const data = (await response.json()) as GeminiResponse;
 
     if (!response.ok) {
-      throw new Error(data.error?.message || 'Gemini roster analysis failed.');
+      throw new Error(data.error?.message || 'Roster analysis failed.');
     }
 
     const rawText = data.candidates?.[0]?.content?.parts
@@ -108,7 +108,7 @@ export async function requestRosterAnalysis({
       .trim();
 
     if (!rawText) {
-      throw new Error('Gemini returned an empty roster analysis.');
+      throw new Error('Roster analysis returned an empty response.');
     }
 
     return normalizeRosterAnalysis(parseAnalysisJson(rawText), screenshots);

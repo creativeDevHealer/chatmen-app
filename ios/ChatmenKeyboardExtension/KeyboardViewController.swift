@@ -1665,7 +1665,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
         return (
           "שגיאת ניתוח",
-          "לא ניתן להתחבר ל-Gemini. בדקו את חיבור האינטרנט ונסו שוב."
+          "לא ניתן להתחבר לשרת הניתוח. בדקו את חיבור האינטרנט ונסו שוב."
         )
       default:
         break
@@ -1687,7 +1687,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       case 400, 401, 403:
         return (
           "שגיאת ניתוח",
-          "הניתוח נדחה על ידי Gemini. בדקו את מפתח ה-API."
+          "הניתוח נדחה. בדקו את מפתח ה-API."
         )
       case 408, 504:
         return (
@@ -2067,7 +2067,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let (data, response) = try await geminiSession.data(for: request)
     guard let httpResponse = response as? HTTPURLResponse else {
       throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
-        NSLocalizedDescriptionKey: "Gemini returned an invalid response."
+        NSLocalizedDescriptionKey: "The analysis service returned an invalid response."
       ])
     }
 
@@ -2076,7 +2076,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       let message =
         ((root?["error"] as? [String: Any])?["message"] as? String)?
           .trimmingCharacters(in: .whitespacesAndNewlines) ??
-        "Gemini HTTP \(httpResponse.statusCode)"
+        "Analysis service HTTP \(httpResponse.statusCode)"
       throw NSError(domain: "ChatmenKeyboard", code: httpResponse.statusCode, userInfo: [
         NSLocalizedDescriptionKey: message
       ])
@@ -2092,7 +2092,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     if rawText.isEmpty {
       throw NSError(domain: "ChatmenKeyboard", code: 3, userInfo: [
-        NSLocalizedDescriptionKey: "Gemini returned an empty response."
+        NSLocalizedDescriptionKey: "The analysis service returned an empty response."
       ])
     }
 

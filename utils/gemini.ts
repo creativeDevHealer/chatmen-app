@@ -78,7 +78,7 @@ export async function requestChatmenReply({
   const data = (await response.json()) as GeminiResponse;
 
   if (!response.ok) {
-    throw new Error(data.error?.message || 'Gemini request failed.');
+    throw new Error(data.error?.message || 'Assistant request failed.');
   }
 
   const text = data.candidates?.[0]?.content?.parts
@@ -88,10 +88,10 @@ export async function requestChatmenReply({
 
   if (!text) {
     if (data.promptFeedback?.blockReason) {
-      throw new Error(`Gemini blocked this request: ${data.promptFeedback.blockReason}.`);
+      throw new Error(`Assistant blocked this request: ${data.promptFeedback.blockReason}.`);
     }
 
-    throw new Error('Gemini returned an empty response.');
+    throw new Error('Assistant returned an empty response.');
   }
 
   return normalizeAssistantText(text);
