@@ -15,11 +15,7 @@ import { useSubscription } from '@/components/subscription-context';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
-import {
-  getPackageBillingLabel,
-  getPackageDisplayTitle,
-  getTrialLabel,
-} from '@/utils/subscriptions';
+import { getPackageBillingLabel, getPackageDisplayTitle } from '@/utils/subscriptions';
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -131,7 +127,6 @@ export default function SubscribeScreen() {
         showsHorizontalScrollIndicator={false}>
         {planOptions.map((plan) => {
           const isSelected = selectedPackage?.identifier === plan.identifier;
-          const trialLabel = getTrialLabel(plan);
 
           return (
             <ScalePressable
@@ -141,11 +136,6 @@ export default function SubscribeScreen() {
               style={[styles.planCard, isSelected && styles.planCardSelected]}>
               <View style={styles.planHeaderRow}>
                 <Text style={styles.planTitle}>{getPackageDisplayTitle(plan)}</Text>
-                {trialLabel ? (
-                  <View style={styles.planBadge}>
-                    <Text style={styles.planBadgeText}>{trialLabel}</Text>
-                  </View>
-                ) : null}
               </View>
 
               <Text style={styles.planPrice}>{plan.product.priceString}</Text>
@@ -287,20 +277,6 @@ function getStyles(
       fontSize: scale(17, 0.94, 1.02),
       fontFamily: Fonts.display,
       lineHeight: scale(21, 0.94, 1.02),
-      includeFontPadding: false,
-      textAlign:'left'
-    },
-    planBadge: {
-      borderRadius: scale(999),
-      backgroundColor: Palette.goldSurface,
-      paddingHorizontal: scale(10),
-      paddingVertical: vertical(6),
-    },
-    planBadgeText: {
-      color: Palette.gold,
-      fontSize: scale(11.5, 0.94, 1.02),
-      fontFamily: Fonts.display,
-      lineHeight: scale(14, 0.94, 1.02),
       includeFontPadding: false,
       textAlign:'left'
     },

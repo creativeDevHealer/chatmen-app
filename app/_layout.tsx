@@ -147,10 +147,7 @@ function RootGate() {
     requiresSetup,
     shouldShowSetupIntro,
   } = useKeyboardStatus();
-  const {
-    isReady: isSubscriptionReady,
-    requiresSubscription,
-  } = useSubscription();
+  const { isReady: isSubscriptionReady } = useSubscription();
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
@@ -173,14 +170,6 @@ function RootGate() {
     }
 
     if (user) {
-      if (requiresSubscription) {
-        if (!isSubscribeRoute) {
-          router.replace('/subscribe');
-        }
-
-        return;
-      }
-
       if (isKeyboardSetupRoute || isSignInRoute || isAuthCallbackRoute || isSubscribeRoute) {
         router.replace('/(tabs)');
       }
@@ -202,7 +191,6 @@ function RootGate() {
     isSignInRoute,
     isSubscribeRoute,
     requiresSetup,
-    requiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,
@@ -214,7 +202,7 @@ function RootGate() {
 
 function KeyboardRuntimeSync() {
   const { user, isReady: isSessionReady } = useSession();
-  const { hasActiveSubscription, isReady: isSubscriptionReady } = useSubscription();
+  const { isReady: isSubscriptionReady } = useSubscription();
   const apiKeyFromEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
   const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-3.1-pro-preview';
 
@@ -225,7 +213,7 @@ function KeyboardRuntimeSync() {
       return;
     }
 
-    const eligible = Boolean(user?.id) && hasActiveSubscription;
+    const eligible = Boolean(user?.id);
     void syncChatmenKeyboardRuntimeConfig(
       eligible ? apiKeyFromEnv : null,
       eligible ? modelFromEnv : null
@@ -233,7 +221,6 @@ function KeyboardRuntimeSync() {
     void syncChatmenKeyboardAccess(eligible).catch(() => {});
   }, [
     apiKeyFromEnv,
-    hasActiveSubscription,
     isSessionReady,
     isSubscriptionReady,
     modelFromEnv,

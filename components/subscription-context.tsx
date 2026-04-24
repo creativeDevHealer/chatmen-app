@@ -18,7 +18,6 @@ import {
   getRevenueCatConfigurationError,
   getRevenueCatOfferingOptions,
   hasBillingAccess,
-  isBillingTrialActive,
   isNativeSubscriptionPlatform,
   purchaseRevenueCatPackage,
   refreshRevenueCatSubscription,
@@ -37,7 +36,6 @@ type SubscriptionContextValue = {
   isReady: boolean;
   isRefreshing: boolean;
   isRestoring: boolean;
-  isTrialActive: boolean;
   weeklyPackage: PurchasesPackage | null;
   refresh: () => Promise<void>;
   requiresSubscription: boolean;
@@ -243,7 +241,6 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
 
   const isReady = isHydrated && resolvedUserId === (user?.id ?? null);
   const hasActiveSubscription = hasBillingAccess(subscription);
-  const isTrialActive = isBillingTrialActive(subscription);
   const requiresSubscription = isReady && Boolean(user) && !hasActiveSubscription;
 
   const value = useMemo<SubscriptionContextValue>(
@@ -256,7 +253,6 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isReady,
       isRefreshing,
       isRestoring,
-      isTrialActive,
       weeklyPackage: offerings.weekly,
       refresh,
       requiresSubscription,
@@ -272,7 +268,6 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       isReady,
       isRefreshing,
       isRestoring,
-      isTrialActive,
       offerings.annual,
       offerings.weekly,
       refresh,

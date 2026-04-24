@@ -161,10 +161,6 @@ export function hasBillingAccess(subscription: BillingSubscription | null) {
   return getBillingAccessRank(subscription) > 0;
 }
 
-export function isBillingTrialActive(subscription: BillingSubscription | null) {
-  return normalizeBillingAccessLevel(subscription) === 'trial';
-}
-
 export function isRevenueCatManagedSubscription(subscription: BillingSubscription | null) {
   if (!subscription) {
     return false;
@@ -282,23 +278,6 @@ export async function getRevenueCatOfferingOptions(
   } satisfies SubscriptionOfferingOptions;
 }
 
-export function getTrialLabel(selectedPackage: PurchasesPackage | null) {
-  const introPrice = selectedPackage?.product.introPrice;
-
-  if (!introPrice) {
-    return null;
-  }
-
-  const unitCount = Math.max(introPrice.periodNumberOfUnits * Math.max(introPrice.cycles, 1), 1);
-  const unitLabel = getHebrewPeriodUnit(introPrice.periodUnit, unitCount);
-
-  if (introPrice.price === 0) {
-    return `${unitCount} ${unitLabel} ניסיון חינם`;
-  }
-
-  return `הצעת היכרות ל-${unitCount} ${unitLabel}`;
-}
-
 export function getPackageDisplayTitle(selectedPackage: PurchasesPackage | null) {
   switch (selectedPackage?.packageType) {
     case PACKAGE_TYPE.ANNUAL:
@@ -329,23 +308,6 @@ function getRevenueCatApiKey() {
       return revenueCatAndroidApiKey;
     default:
       return null;
-  }
-}
-
-function getHebrewPeriodUnit(periodUnit: string, unitCount: number) {
-  const normalized = periodUnit.toLowerCase();
-
-  switch (normalized) {
-    case 'day':
-      return unitCount === 1 ? 'יום' : 'ימים';
-    case 'week':
-      return unitCount === 1 ? 'שבוע' : 'שבועות';
-    case 'month':
-      return unitCount === 1 ? 'חודש' : 'חודשים';
-    case 'year':
-      return unitCount === 1 ? 'שנה' : 'שנים';
-    default:
-      return unitCount === 1 ? 'יחידה' : 'יחידות';
   }
 }
 

@@ -32,7 +32,6 @@ export default function AccountScreen() {
     hasActiveSubscription,
     isRefreshing,
     isRestoring,
-    isTrialActive,
     refresh,
     restorePurchases,
     subscription,
@@ -47,11 +46,11 @@ export default function AccountScreen() {
     }
 
     if (hasActiveSubscription) {
-      return isTrialActive ? 'תקופת ניסיון פעילה' : 'פעיל';
+      return 'פעיל';
     }
 
     return 'לא פעיל';
-  }, [configurationError, hasActiveSubscription, isTrialActive]);
+  }, [configurationError, hasActiveSubscription]);
 
   const manageUrl = useMemo(() => {
     if (isTranzilaSubscription) {
@@ -105,13 +104,9 @@ export default function AccountScreen() {
     await signOut();
   };
 
-  const statusDate = isTrialActive
-    ? subscription?.trial_ends_at ?? subscription?.expires_at
-    : subscription?.expires_at;
+  const statusDate = subscription?.expires_at;
   const statusDetail = statusDate
-    ? isTrialActive
-      ? `תקופת הניסיון פעילה עד ${new Date(statusDate).toLocaleDateString()}`
-      : `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
+    ? `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
     : subscription?.product_identifier
       ? `תוכנית: ${subscription.product_identifier}`
       : isTranzilaSubscription

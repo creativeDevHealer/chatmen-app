@@ -12,7 +12,7 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "30"
+                             "buildNumber":  "36"
                          },
                  "android":  {
                                  "icon":  "./android/icon.png",
@@ -64,8 +64,9 @@
 
                                           },
                                "eas":  {
-                                           "projectId":  "dd3af979-0368-48d1-a7af-b5045eba1b77"
+                                           "projectId":  "5917dc07-f928-45e8-84fb-e30b44636bf9"
                                        }
-                           }
+                           },
+                 "owner":  "creativehealer"
              }
 }
