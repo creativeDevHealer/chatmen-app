@@ -17,7 +17,6 @@ import { SessionProvider, useSession } from '@/components/session-context';
 import { SubscriptionProvider, useSubscription } from '@/components/subscription-context';
 import { Colors } from '@/constants/theme';
 import { syncChatmenKeyboardAccess, syncChatmenKeyboardRuntimeConfig } from '@/utils/chatmen-keyboard';
-import { supabase } from '@/utils/supabase';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -204,56 +203,27 @@ function RootGate() {
 function KeyboardRuntimeSync() {
   const { user, isReady: isSessionReady } = useSession();
   const { isReady: isSubscriptionReady } = useSubscription();
-  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || null;
-  const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_KEY?.trim() || null;
-  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-3.1-pro-preview';
+  const apiKeyFromEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
+  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
 
   useEffect(() => {
     if (!isSessionReady || !isSubscriptionReady) {
-      void syncChatmenKeyboardRuntimeConfig(null).catch(() => {});
+      void syncChatmenKeyboardRuntimeConfig(null, null).catch(() => {});
       void syncChatmenKeyboardAccess(false).catch(() => {});
       return;
     }
 
     const eligible = Boolean(user?.id);
-
-    const push = (accessToken: string | null) => {
-      void syncChatmenKeyboardRuntimeConfig(
-        eligible && accessToken
-          ? {
-              accessToken,
-              model: modelFromEnv,
-              supabaseAnonKey,
-              supabaseUrl,
-            }
-          : null
-      ).catch(() => {});
-      void syncChatmenKeyboardAccess(eligible && Boolean(accessToken)).catch(() => {});
-    };
-
-    if (!eligible) {
-      push(null);
-      return;
-    }
-
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => push(data.session?.access_token ?? null))
-      .catch(() => push(null));
-
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      push(session?.access_token ?? null);
-    });
-
-    return () => {
-      subscription.subscription.unsubscribe();
-    };
+    void syncChatmenKeyboardRuntimeConfig(
+      eligible ? apiKeyFromEnv : null,
+      eligible ? modelFromEnv : null
+    ).catch(() => {});
+    void syncChatmenKeyboardAccess(eligible).catch(() => {});
   }, [
+    apiKeyFromEnv,
     isSessionReady,
     isSubscriptionReady,
     modelFromEnv,
-    supabaseAnonKey,
-    supabaseUrl,
     user?.id,
   ]);
 

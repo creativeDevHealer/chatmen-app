@@ -385,9 +385,7 @@ private final class WeightedRowView: UIView {
 final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver {
   private let appGroupIdentifier = "group.com.dply.chatmen.shared"
   private let activePersonaKey = "keyboard.activePersona"
-  private let supabaseUrlKey = "keyboard.supabaseUrl"
-  private let supabaseAnonKeyKey = "keyboard.supabaseAnonKey"
-  private let supabaseAccessTokenKey = "keyboard.supabaseAccessToken"
+  private let geminiApiKeyKey = "keyboard.geminiApiKey"
   private let geminiModelKey = "keyboard.geminiModel"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let hasFullAccessKey = "keyboard.hasFullAccess"
@@ -603,14 +601,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private var isGeminiRuntimeConfigured: Bool {
-    let defaults = UserDefaults(suiteName: appGroupIdentifier)
-    let url = defaults?.string(forKey: supabaseUrlKey)?
+    let apiKey = UserDefaults(suiteName: appGroupIdentifier)?
+      .string(forKey: geminiApiKeyKey)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let anonKey = defaults?.string(forKey: supabaseAnonKeyKey)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let token = defaults?.string(forKey: supabaseAccessTokenKey)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    return !url.isEmpty && !anonKey.isEmpty && !token.isEmpty
+    return !apiKey.isEmpty
   }
 
   private func refreshChatmenAccessGate() {
@@ -2052,37 +2046,23 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func performGeminiRequest(body: [String: Any]) async throws -> ChatmenSuggestionResult {
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
-    let supabaseUrl = defaults?.string(forKey: supabaseUrlKey)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let supabaseAnonKey = defaults?.string(forKey: supabaseAnonKeyKey)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let accessToken = defaults?.string(forKey: supabaseAccessTokenKey)?
-      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let apiKey = defaults?.string(forKey: geminiApiKeyKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let modelValue = defaults?.string(forKey: geminiModelKey)
     let model = modelValue.isNilOrEmpty ? "gemini-2.5-flash" : (modelValue ?? "gemini-2.5-flash")
 
-    guard !supabaseUrl.isEmpty, !supabaseAnonKey.isEmpty, !accessToken.isEmpty else {
+    guard !apiKey.isEmpty else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
         NSLocalizedDescriptionKey: chatmenAiRequiresSubscriptionNotice,
       ])
     }
 
-    let trimmedUrl = supabaseUrl.hasSuffix("/") ? String(supabaseUrl.dropLast()) : supabaseUrl
-    guard let proxyUrl = URL(string: "\(trimmedUrl)/functions/v1/gemini-proxy") else {
-      throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
-        NSLocalizedDescriptionKey: "Invalid analysis service URL."
-      ])
-    }
-
-    var request = URLRequest(url: proxyUrl)
+    var request = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-    request.setValue(supabaseAnonKey, forHTTPHeaderField: "apikey")
+    request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
     request.timeoutInterval = geminiRequestTimeout
 
-    let proxyBody: [String: Any] = ["model": model, "body": body]
-    request.httpBody = try JSONSerialization.data(withJSONObject: proxyBody, options: [])
+    request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
 
     let (data, response) = try await geminiSession.data(for: request)
     guard let httpResponse = response as? HTTPURLResponse else {

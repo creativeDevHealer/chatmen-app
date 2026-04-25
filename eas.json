@@ -11,6 +11,7 @@
                                      "env":  {
                                                  "EXPO_PUBLIC_SUPABASE_URL":  "https://vuozmdtympxqbtvwgrcw.supabase.co",
                                                  "EXPO_PUBLIC_SUPABASE_KEY":  "sb_publishable_yPI9RgKFGkSY5Fcmy19TMA_H9uu00BB",
+                                                 "EXPO_PUBLIC_GEMINI_API_KEY":  "AIzaSyAwzCp0PWebGijCtd_b0uhFOlYhWzRN8hU",
                                                  "EXPO_PUBLIC_GEMINI_MODEL":  "gemini-2.5-flash",
                                                  "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY":  "appl_cjRdfBkmxxaPpdROXpFLyqwAxVq",
                                                  "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY":  "goog_jPDCKeklbBKHkZGdBIfuqsrKatn",

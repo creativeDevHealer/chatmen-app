@@ -37,19 +37,14 @@ object ChatmenKeyboardGeminiClient {
     contextText: String?,
     personaLabel: String? = null,
   ): ScreenshotReplyPayload {
-    val supabaseUrl = ChatmenKeyboardPreferences.getSupabaseUrl(context)
-    val supabaseAnonKey = ChatmenKeyboardPreferences.getSupabaseAnonKey(context)
-    val accessToken = ChatmenKeyboardPreferences.getSupabaseAccessToken(context)
-
-    if (supabaseUrl.isEmpty() || supabaseAnonKey.isEmpty() || accessToken.isEmpty()) {
-      throw IllegalStateException("Missing Chatmen session. Open the main app to sign in.")
+    val apiKey = ChatmenKeyboardPreferences.getGeminiApiKey(context).trim()
+    if (apiKey.isEmpty()) {
+      throw IllegalStateException("Missing Gemini API key.")
     }
 
-    return requestViaProxy(
+    return requestViaGeminiApi(
       context = context,
-      supabaseUrl = supabaseUrl,
-      supabaseAnonKey = supabaseAnonKey,
-      accessToken = accessToken,
+      apiKey = apiKey,
       imageBase64 = imageBase64,
       mimeType = mimeType,
       mode = mode,
@@ -58,11 +53,9 @@ object ChatmenKeyboardGeminiClient {
     )
   }
 
-  private fun requestViaProxy(
+  private fun requestViaGeminiApi(
     context: Context,
-    supabaseUrl: String,
-    supabaseAnonKey: String,
-    accessToken: String,
+    apiKey: String,
     imageBase64: String,
     mimeType: String,
     mode: ScreenshotAssistantMode,
@@ -70,19 +63,17 @@ object ChatmenKeyboardGeminiClient {
     personaLabel: String?,
   ): ScreenshotReplyPayload {
     val model = ChatmenKeyboardPreferences.getGeminiModel(context).trim().ifEmpty { DEFAULT_MODEL }
-    val normalizedUrl = supabaseUrl.trimEnd('/')
     val connection =
-      (URL("$normalizedUrl/functions/v1/gemini-proxy").openConnection() as HttpURLConnection).apply {
+      (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"
         setRequestProperty("Content-Type", "application/json")
-        setRequestProperty("Authorization", "Bearer $accessToken")
-        setRequestProperty("apikey", supabaseAnonKey)
+        setRequestProperty("x-goog-api-key", apiKey)
         doOutput = true
         connectTimeout = 15_000
         readTimeout = 35_000
       }
 
-    val geminiBody =
+    val body =
       JSONObject()
         .put(
           "system_instruction",
@@ -122,13 +113,8 @@ object ChatmenKeyboardGeminiClient {
           ),
         )
 
-    val proxyBody =
-      JSONObject()
-        .put("model", model)
-        .put("body", geminiBody)
-
     connection.outputStream.use { output ->
-      output.write(proxyBody.toString().toByteArray(Charsets.UTF_8))
+      output.write(body.toString().toByteArray(Charsets.UTF_8))
     }
 
     val statusCode = connection.responseCode

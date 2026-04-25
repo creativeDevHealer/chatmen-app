@@ -1,5 +1,4 @@
 import { PersonaLabel, personaDetails } from '@/constants/mock-data';
-import { callGeminiProxy } from '@/utils/gemini-proxy';
 
 export type GeminiConversationTurn = {
   attachmentCount?: number;
@@ -22,6 +21,25 @@ type RequestChatmenReplyOptions = {
   userName: string;
 };
 
+type GeminiResponse = {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+      }>;
+    };
+    finishReason?: string;
+  }>;
+  error?: {
+    message?: string;
+  };
+  promptFeedback?: {
+    blockReason?: string;
+  };
+};
+
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
 export async function requestChatmenReply({
   history,
   personaLabel,
@@ -29,16 +47,39 @@ export async function requestChatmenReply({
   screenshots,
   userName,
 }: RequestChatmenReplyOptions) {
-  const data = await callGeminiProxy({
-    system_instruction: {
-      parts: [
-        {
-          text: buildSystemInstruction(personaLabel, userName),
+  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim();
+  const model = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+
+  if (!apiKey) {
+    throw new Error('Missing EXPO_PUBLIC_GEMINI_API_KEY.');
+  }
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [
+            {
+              text: buildSystemInstruction(personaLabel, userName),
+            },
+          ],
         },
-      ],
-    },
-    contents: buildContents(history, prompt, screenshots, personaLabel),
-  });
+        contents: buildContents(history, prompt, screenshots, personaLabel),
+      }),
+    }
+  );
+
+  const data = (await response.json()) as GeminiResponse;
+
+  if (!response.ok) {
+    throw new Error(data.error?.message || 'Assistant request failed.');
+  }
 
   const text = data.candidates?.[0]?.content?.parts
     ?.map((part) => part.text ?? '')

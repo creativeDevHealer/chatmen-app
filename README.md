@@ -47,11 +47,9 @@ Because of the native keyboard work, this project should be treated as a native 
 
    - `EXPO_PUBLIC_SUPABASE_URL`: Supabase project URL
    - `EXPO_PUBLIC_SUPABASE_KEY`: Supabase publishable key
-   - `EXPO_PUBLIC_GEMINI_MODEL`: Gemini model name, for example `gemini-3.1-pro-preview`
+   - `EXPO_PUBLIC_GEMINI_API_KEY`: Gemini API key used by the app and keyboard runtime config
+   - `EXPO_PUBLIC_GEMINI_MODEL`: Gemini model name, for example `gemini-2.5-flash`
    - `SUPABASE_DB_URL`: Postgres connection string used by the schema script
-
-   The Gemini API key lives as a Supabase Edge Function secret, not in `.env`:
-   `supabase secrets set GEMINI_API_KEY=your-gemini-api-key`
 
 ## Running the app
 
