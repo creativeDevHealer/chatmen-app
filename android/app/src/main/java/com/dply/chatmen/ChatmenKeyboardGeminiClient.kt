@@ -24,7 +24,7 @@ data class ScreenshotReplyPayload(
 )
 
 object ChatmenKeyboardGeminiClient {
-  private const val DEFAULT_MODEL = "gemini-3.1-pro-preview"
+  private const val DEFAULT_MODEL = "gemini-2.5-flash"
   private const val TARGET_REPLY_COUNT = 10
   private const val MIN_REPLY_COUNT = 10
   private const val MAX_REPLY_COUNT = 10

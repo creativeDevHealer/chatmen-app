@@ -2059,7 +2059,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let accessToken = defaults?.string(forKey: supabaseAccessTokenKey)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let modelValue = defaults?.string(forKey: geminiModelKey)
-    let model = modelValue.isNilOrEmpty ? "gemini-3.1-pro-preview" : (modelValue ?? "gemini-3.1-pro-preview")
+    let model = modelValue.isNilOrEmpty ? "gemini-2.5-flash" : (modelValue ?? "gemini-2.5-flash")
 
     guard !supabaseUrl.isEmpty, !supabaseAnonKey.isEmpty, !accessToken.isEmpty else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
@@ -2136,7 +2136,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
         "responseMimeType": "application/json",
         "temperature": 0.85,
         "candidateCount": 1,
-        "maxOutputTokens": 256,
+        "maxOutputTokens": 1024,
         "thinkingConfig": [
           "thinkingBudget": 0
         ]
@@ -2171,7 +2171,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
         "responseMimeType": "application/json",
         "temperature": 0.82,
         "candidateCount": 1,
-        "maxOutputTokens": 384,
+        "maxOutputTokens": 1536,
         "thinkingConfig": [
           "thinkingBudget": 0
         ]

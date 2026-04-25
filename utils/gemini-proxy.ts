@@ -1,6 +1,6 @@
 import { supabase } from '@/utils/supabase';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.1-pro-preview';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 
 export type GeminiProxyResponse = {
   candidates?: Array<{

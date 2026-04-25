@@ -1,7 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL')?.trim() || 'gemini-3.1-pro-preview';
+const DEFAULT_MODEL = Deno.env.get('GEMINI_MODEL')?.trim() || 'gemini-2.5-flash';
 const ALLOWED_MODELS = new Set([
   'gemini-3.1-pro-preview',
   'gemini-2.5-pro',
