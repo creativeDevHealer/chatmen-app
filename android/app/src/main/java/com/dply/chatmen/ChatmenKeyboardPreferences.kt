@@ -6,41 +6,64 @@ object ChatmenKeyboardPreferences {
   private const val PREFS_NAME = "chatmen_keyboard_preferences"
   private const val KEY_ACTIVE_PERSONA = "active_persona"
   private const val KEY_KEYBOARD_LANGUAGE = "keyboard_language"
-  private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+  private const val KEY_SUPABASE_URL = "supabase_url"
+  private const val KEY_SUPABASE_ANON_KEY = "supabase_anon_key"
+  private const val KEY_SUPABASE_ACCESS_TOKEN = "supabase_access_token"
   private const val KEY_GEMINI_MODEL = "gemini_model"
   private const val KEY_CHATMEN_ACCESS_ENABLED = "chatmen_access_enabled"
   private const val LANGUAGE_ENGLISH = "en"
 
-  fun setGeminiRuntimeConfig(
+  fun setRuntimeConfig(
     context: Context,
-    apiKey: String?,
+    supabaseUrl: String?,
+    supabaseAnonKey: String?,
+    accessToken: String?,
     model: String?,
   ) {
     context
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .edit()
       .apply {
-        val trimmedKey = apiKey?.trim().orEmpty()
-        if (trimmedKey.isEmpty()) {
-          remove(KEY_GEMINI_API_KEY)
-        } else {
-          putString(KEY_GEMINI_API_KEY, trimmedKey)
-        }
-
-        val trimmedModel = model?.trim().orEmpty()
-        if (trimmedModel.isEmpty()) {
-          remove(KEY_GEMINI_MODEL)
-        } else {
-          putString(KEY_GEMINI_MODEL, trimmedModel)
-        }
+        putOrRemove(KEY_SUPABASE_URL, supabaseUrl)
+        putOrRemove(KEY_SUPABASE_ANON_KEY, supabaseAnonKey)
+        putOrRemove(KEY_SUPABASE_ACCESS_TOKEN, accessToken)
+        putOrRemove(KEY_GEMINI_MODEL, model)
       }
       .commit()
   }
 
-  fun getGeminiApiKey(context: Context): String {
+  private fun android.content.SharedPreferences.Editor.putOrRemove(
+    key: String,
+    value: String?,
+  ) {
+    val trimmed = value?.trim().orEmpty()
+    if (trimmed.isEmpty()) {
+      remove(key)
+    } else {
+      putString(key, trimmed)
+    }
+  }
+
+  fun getSupabaseUrl(context: Context): String {
     return context
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-      .getString(KEY_GEMINI_API_KEY, null)
+      .getString(KEY_SUPABASE_URL, null)
+      ?.trim()
+      .orEmpty()
+  }
+
+  fun getSupabaseAnonKey(context: Context): String {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_SUPABASE_ANON_KEY, null)
+      ?.trim()
+      .orEmpty()
+  }
+
+  fun getSupabaseAccessToken(context: Context): String {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_SUPABASE_ACCESS_TOKEN, null)
       ?.trim()
       .orEmpty()
   }
@@ -51,6 +74,12 @@ object ChatmenKeyboardPreferences {
       .getString(KEY_GEMINI_MODEL, null)
       ?.trim()
       .orEmpty()
+  }
+
+  fun isRuntimeConfigured(context: Context): Boolean {
+    return getSupabaseUrl(context).isNotEmpty() &&
+      getSupabaseAnonKey(context).isNotEmpty() &&
+      getSupabaseAccessToken(context).isNotEmpty()
   }
 
   fun setChatmenAccessEnabled(

@@ -1,4 +1,5 @@
 import { PickedDeviceImage } from '@/utils/device-gallery';
+import { callGeminiProxy } from '@/utils/gemini-proxy';
 
 export type RosterAnalysisPerson = {
   imageIndex: number;
@@ -20,87 +21,50 @@ type RequestRosterAnalysisOptions = {
   userName: string;
 };
 
-type GeminiResponse = {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{
-        text?: string;
-      }>;
-    };
-  }>;
-  error?: {
-    message?: string;
-  };
-};
-
-const DEFAULT_GEMINI_MODEL = 'gemini-3.1-pro-preview';
 const MAX_ROSTER_SCREENSHOTS = 10;
 
 export async function requestRosterAnalysis({
   screenshots,
   userName,
 }: RequestRosterAnalysisOptions): Promise<RosterAnalysisResult> {
-  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim();
-  const model = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-
-  if (!apiKey) {
-    return buildFallbackRosterAnalysis(screenshots);
-  }
-
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [
-              {
-                text: 'You output structured JSON for the Chatmen app. The app UI is Hebrew (Israel). Every user-visible string in the JSON must be natural Modern Hebrew only. Do not use English, Latin characters, or transliteration in archetype, summary, trend, names, or insights.',
-              },
-            ],
+    const data = await callGeminiProxy({
+      systemInstruction: {
+        parts: [
+          {
+            text: 'You output structured JSON for the Chatmen app. The app UI is Hebrew (Israel). Every user-visible string in the JSON must be natural Modern Hebrew only. Do not use English, Latin characters, or transliteration in archetype, summary, trend, names, or insights.',
           },
-          contents: [
+        ],
+      },
+      contents: [
+        {
+          role: 'user',
+          parts: [
             {
-              role: 'user',
-              parts: [
-                {
-                  text: buildRosterPrompt(userName, screenshots.length),
-                },
-                ...screenshots.slice(0, MAX_ROSTER_SCREENSHOTS).flatMap((screenshot, index) =>
-                  screenshot.base64
-                    ? [
-                        {
-                          text: `צילום מסך ${index + 1}`,
-                        },
-                        {
-                          inline_data: {
-                            mime_type: screenshot.mimeType,
-                            data: screenshot.base64,
-                          },
-                        },
-                      ]
-                    : []
-                ),
-              ],
+              text: buildRosterPrompt(userName, screenshots.length),
             },
+            ...screenshots.slice(0, MAX_ROSTER_SCREENSHOTS).flatMap((screenshot, index) =>
+              screenshot.base64
+                ? [
+                    {
+                      text: `צילום מסך ${index + 1}`,
+                    },
+                    {
+                      inline_data: {
+                        mime_type: screenshot.mimeType,
+                        data: screenshot.base64,
+                      },
+                    },
+                  ]
+                : []
+            ),
           ],
-          generationConfig: {
-            temperature: 0.45,
-          },
-        }),
-      }
-    );
-
-    const data = (await response.json()) as GeminiResponse;
-
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Roster analysis failed.');
-    }
+        },
+      ],
+      generationConfig: {
+        temperature: 0.45,
+      },
+    });
 
     const rawText = data.candidates?.[0]?.content?.parts
       ?.map((part) => part.text ?? '')

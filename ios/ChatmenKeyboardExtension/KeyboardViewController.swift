@@ -385,7 +385,9 @@ private final class WeightedRowView: UIView {
 final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver {
   private let appGroupIdentifier = "group.com.dply.chatmen.shared"
   private let activePersonaKey = "keyboard.activePersona"
-  private let geminiApiKeyKey = "keyboard.geminiApiKey"
+  private let supabaseUrlKey = "keyboard.supabaseUrl"
+  private let supabaseAnonKeyKey = "keyboard.supabaseAnonKey"
+  private let supabaseAccessTokenKey = "keyboard.supabaseAccessToken"
   private let geminiModelKey = "keyboard.geminiModel"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let hasFullAccessKey = "keyboard.hasFullAccess"
@@ -601,10 +603,14 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private var isGeminiRuntimeConfigured: Bool {
-    let apiKey = UserDefaults(suiteName: appGroupIdentifier)?
-      .string(forKey: geminiApiKeyKey)?
+    let defaults = UserDefaults(suiteName: appGroupIdentifier)
+    let url = defaults?.string(forKey: supabaseUrlKey)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    return !apiKey.isEmpty
+    let anonKey = defaults?.string(forKey: supabaseAnonKeyKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let token = defaults?.string(forKey: supabaseAccessTokenKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return !url.isEmpty && !anonKey.isEmpty && !token.isEmpty
   }
 
   private func refreshChatmenAccessGate() {
@@ -1687,7 +1693,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       case 400, 401, 403:
         return (
           "שגיאת ניתוח",
-          "הניתוח נדחה. בדקו את מפתח ה-API."
+          "הניתוח נדחה. בדקו את מפתח ה-API. (\(nsError.code): \(nsError.localizedDescription))"
         )
       case 408, 504:
         return (
@@ -2046,23 +2052,37 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func performGeminiRequest(body: [String: Any]) async throws -> ChatmenSuggestionResult {
     let defaults = UserDefaults(suiteName: appGroupIdentifier)
-    let apiKey = defaults?.string(forKey: geminiApiKeyKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let supabaseUrl = defaults?.string(forKey: supabaseUrlKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let supabaseAnonKey = defaults?.string(forKey: supabaseAnonKeyKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let accessToken = defaults?.string(forKey: supabaseAccessTokenKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let modelValue = defaults?.string(forKey: geminiModelKey)
     let model = modelValue.isNilOrEmpty ? "gemini-3.1-pro-preview" : (modelValue ?? "gemini-3.1-pro-preview")
 
-    guard !apiKey.isEmpty else {
+    guard !supabaseUrl.isEmpty, !supabaseAnonKey.isEmpty, !accessToken.isEmpty else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
         NSLocalizedDescriptionKey: chatmenAiRequiresSubscriptionNotice,
       ])
     }
 
-    var request = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!)
+    let trimmedUrl = supabaseUrl.hasSuffix("/") ? String(supabaseUrl.dropLast()) : supabaseUrl
+    guard let proxyUrl = URL(string: "\(trimmedUrl)/functions/v1/gemini-proxy") else {
+      throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid analysis service URL."
+      ])
+    }
+
+    var request = URLRequest(url: proxyUrl)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    request.setValue(supabaseAnonKey, forHTTPHeaderField: "apikey")
     request.timeoutInterval = geminiRequestTimeout
 
-    request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+    let proxyBody: [String: Any] = ["model": model, "body": body]
+    request.httpBody = try JSONSerialization.data(withJSONObject: proxyBody, options: [])
 
     let (data, response) = try await geminiSession.data(for: request)
     guard let httpResponse = response as? HTTPURLResponse else {

@@ -4,7 +4,9 @@
 
 static NSString * const ChatmenKeyboardAppGroupIdentifier = @"group.com.dply.chatmen.shared";
 static NSString * const ChatmenKeyboardActivePersonaKey = @"keyboard.activePersona";
-static NSString * const ChatmenKeyboardGeminiApiKeyKey = @"keyboard.geminiApiKey";
+static NSString * const ChatmenKeyboardSupabaseUrlKey = @"keyboard.supabaseUrl";
+static NSString * const ChatmenKeyboardSupabaseAnonKeyKey = @"keyboard.supabaseAnonKey";
+static NSString * const ChatmenKeyboardSupabaseAccessTokenKey = @"keyboard.supabaseAccessToken";
 static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
 static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
 static NSString * const ChatmenKeyboardHasFullAccessKey = @"keyboard.hasFullAccess";
@@ -124,7 +126,9 @@ RCT_REMAP_METHOD(setActivePersona,
 }
 
 RCT_REMAP_METHOD(setRuntimeConfig,
-                 setRuntimeConfig:(NSString *)apiKey
+                 setRuntimeConfig:(NSString *)supabaseUrl
+                 supabaseAnonKey:(NSString *)supabaseAnonKey
+                 accessToken:(NSString *)accessToken
                  model:(NSString *)model
                  resolver:(RCTPromiseResolveBlock)resolve
                  rejecter:(RCTPromiseRejectBlock)reject)
@@ -135,17 +139,18 @@ RCT_REMAP_METHOD(setRuntimeConfig,
     return;
   }
 
-  if (apiKey != nil && apiKey.length > 0) {
-    [defaults setObject:apiKey forKey:ChatmenKeyboardGeminiApiKeyKey];
-  } else {
-    [defaults removeObjectForKey:ChatmenKeyboardGeminiApiKeyKey];
-  }
+  void (^setOrRemove)(NSString *, NSString *) = ^(NSString *value, NSString *key) {
+    if (value != nil && value.length > 0) {
+      [defaults setObject:value forKey:key];
+    } else {
+      [defaults removeObjectForKey:key];
+    }
+  };
 
-  if (model != nil && model.length > 0) {
-    [defaults setObject:model forKey:ChatmenKeyboardGeminiModelKey];
-  } else {
-    [defaults removeObjectForKey:ChatmenKeyboardGeminiModelKey];
-  }
+  setOrRemove(supabaseUrl, ChatmenKeyboardSupabaseUrlKey);
+  setOrRemove(supabaseAnonKey, ChatmenKeyboardSupabaseAnonKeyKey);
+  setOrRemove(accessToken, ChatmenKeyboardSupabaseAccessTokenKey);
+  setOrRemove(model, ChatmenKeyboardGeminiModelKey);
 
   [defaults synchronize];
   resolve([NSNull null]);

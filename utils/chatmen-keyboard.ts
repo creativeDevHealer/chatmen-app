@@ -19,7 +19,12 @@ type ChatmenKeyboardModuleShape = {
   getStatus: () => Promise<NativeKeyboardStatus>;
   openInputMethodSettings: () => Promise<void>;
   setActivePersona: (label: string | null) => Promise<void>;
-  setRuntimeConfig?: (apiKey: string | null, model: string | null) => Promise<void>;
+  setRuntimeConfig?: (
+    supabaseUrl: string | null,
+    supabaseAnonKey: string | null,
+    accessToken: string | null,
+    model: string | null
+  ) => Promise<void>;
   setChatmenAccess?: (enabled: boolean) => Promise<void>;
   showInputMethodPicker: () => Promise<void>;
 };
@@ -113,15 +118,26 @@ export async function syncChatmenKeyboardActivePersona(
   await nativeModule.setActivePersona(label);
 }
 
+export type ChatmenKeyboardRuntimeConfig = {
+  accessToken: string | null;
+  model: string | null;
+  supabaseAnonKey: string | null;
+  supabaseUrl: string | null;
+};
+
 export async function syncChatmenKeyboardRuntimeConfig(
-  apiKey: string | null,
-  model: string | null
+  config: ChatmenKeyboardRuntimeConfig | null
 ): Promise<void> {
   if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.setRuntimeConfig) {
     return;
   }
 
-  await nativeModule.setRuntimeConfig(apiKey, model);
+  await nativeModule.setRuntimeConfig(
+    config?.supabaseUrl ?? null,
+    config?.supabaseAnonKey ?? null,
+    config?.accessToken ?? null,
+    config?.model ?? null
+  );
 }
 
 export async function syncChatmenKeyboardAccess(allowed: boolean): Promise<void> {

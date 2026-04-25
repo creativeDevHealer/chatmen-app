@@ -91,12 +91,20 @@ class ChatmenKeyboardModule(private val reactContext: ReactApplicationContext) :
 
   @ReactMethod
   fun setRuntimeConfig(
-    apiKey: String?,
+    supabaseUrl: String?,
+    supabaseAnonKey: String?,
+    accessToken: String?,
     model: String?,
     promise: Promise,
   ) {
     try {
-      ChatmenKeyboardPreferences.setGeminiRuntimeConfig(reactContext, apiKey, model)
+      ChatmenKeyboardPreferences.setRuntimeConfig(
+        reactContext,
+        supabaseUrl,
+        supabaseAnonKey,
+        accessToken,
+        model,
+      )
       promise.resolve(null)
     } catch (error: Exception) {
       promise.reject("E_CHATMEN_KEYBOARD_SET_RUNTIME", error)

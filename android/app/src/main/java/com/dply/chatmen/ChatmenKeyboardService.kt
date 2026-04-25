@@ -454,7 +454,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   private fun showCachedScreenshotAssistantResultsIfAvailable(): Boolean {
     if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this) ||
-      ChatmenKeyboardPreferences.getGeminiApiKey(this).isEmpty()
+      !ChatmenKeyboardPreferences.isRuntimeConfigured(this)
     ) {
       return false
     }
@@ -512,7 +512,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       return
     }
 
-    if (ChatmenKeyboardPreferences.getGeminiApiKey(this).isEmpty()) {
+    if (!ChatmenKeyboardPreferences.isRuntimeConfigured(this)) {
       activeScreenshotRecord = record
       pendingScreenshotRecord = null
       pendingScreenshotId = Long.MIN_VALUE
