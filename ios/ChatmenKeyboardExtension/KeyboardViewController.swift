@@ -2,15 +2,18 @@ import Photos
 import UIKit
 import UniformTypeIdentifiers
 
-private let maxGeminiScreenshotBytes = 5 * 1024 * 1024
-private let preferredGeminiScreenshotBytes = 1_500_000
-private let preferredGeminiScreenshotDimension: CGFloat = 1400
-private let fallbackGeminiScreenshotDimension: CGFloat = 1180
+private let maxGeminiScreenshotBytes = 6 * 1024 * 1024
+private let preferredGeminiScreenshotBytes = 2_400_000
+// Higher resolution preserves Hebrew text glyphs and chat-bubble metadata that
+// directly drives OCR and vibe-read quality. PNG is preferred because lossy
+// JPEG compression creates ringing on the small text typical of chat screenshots.
+private let preferredGeminiScreenshotDimension: CGFloat = 2048
+private let fallbackGeminiScreenshotDimension: CGFloat = 1600
+private let lowQualityGeminiScreenshotDimension: CGFloat = 1280
 private let geminiRequestTimeout: TimeInterval = 60
 private let geminiResourceTimeout: TimeInterval = 120
 private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
 private let screenshotRecencyWindow: TimeInterval = 60
-private let screenshotReplyCount = 10
 private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
 private let chatmenAiRequiresSubscriptionNotice =
   "יש להתחבר עם מנוי פעיל באפליקיית Chatmen כדי להשתמש בתכונות הבינה המלאכותית במקלדת."
@@ -385,8 +388,9 @@ private final class WeightedRowView: UIView {
 final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver {
   private let appGroupIdentifier = "group.com.dply.chatmen.shared"
   private let activePersonaKey = "keyboard.activePersona"
-  private let geminiApiKeyKey = "keyboard.geminiApiKey"
-  private let geminiModelKey = "keyboard.geminiModel"
+  private let proxySupabaseUrlKey = "keyboard.proxySupabaseUrl"
+  private let proxyAccessTokenKey = "keyboard.proxyAccessToken"
+  private let proxyTokenExpiresAtKey = "keyboard.proxyTokenExpiresAt"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let hasFullAccessKey = "keyboard.hasFullAccess"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
@@ -600,11 +604,32 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     UserDefaults(suiteName: appGroupIdentifier)?.bool(forKey: chatmenAccessGrantedKey) ?? false
   }
 
+  /// Kept under the legacy name so existing call sites don't drift; now reflects
+  /// whether the keyboard has the Supabase proxy URL + a non-empty access token
+  /// from the host app, instead of a raw Gemini API key.
   private var isGeminiRuntimeConfigured: Bool {
-    let apiKey = UserDefaults(suiteName: appGroupIdentifier)?
-      .string(forKey: geminiApiKeyKey)?
+    return loadProxyConfig() != nil
+  }
+
+  private struct ChatmenProxyConfig {
+    let supabaseUrl: String
+    let accessToken: String
+    let expiresAtMs: Double
+  }
+
+  private func loadProxyConfig() -> ChatmenProxyConfig? {
+    let defaults = UserDefaults(suiteName: appGroupIdentifier)
+    let url = defaults?.string(forKey: proxySupabaseUrlKey)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    return !apiKey.isEmpty
+    let token = defaults?.string(forKey: proxyAccessTokenKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let expiresAt = defaults?.double(forKey: proxyTokenExpiresAtKey) ?? 0
+
+    if url.isEmpty || token.isEmpty {
+      return nil
+    }
+
+    return ChatmenProxyConfig(supabaseUrl: url, accessToken: token, expiresAtMs: expiresAt)
   }
 
   private func refreshChatmenAccessGate() {
@@ -2045,93 +2070,154 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func performGeminiRequest(body: [String: Any]) async throws -> ChatmenSuggestionResult {
-    let defaults = UserDefaults(suiteName: appGroupIdentifier)
-    let apiKey = defaults?.string(forKey: geminiApiKeyKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let modelValue = defaults?.string(forKey: geminiModelKey)
-    let model = modelValue.isNilOrEmpty ? "gemini-2.5-flash" : (modelValue ?? "gemini-2.5-flash")
-
-    guard !apiKey.isEmpty else {
+    guard let proxy = loadProxyConfig() else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
         NSLocalizedDescriptionKey: chatmenAiRequiresSubscriptionNotice,
       ])
     }
 
-    var request = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!)
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-    request.timeoutInterval = geminiRequestTimeout
-
-    request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
-
-    let (data, response) = try await geminiSession.data(for: request)
-    guard let httpResponse = response as? HTTPURLResponse else {
-      throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
-        NSLocalizedDescriptionKey: "The analysis service returned an invalid response."
+    guard let url = makeProxyURL(supabaseUrl: proxy.supabaseUrl) else {
+      NSLog("[Chatmen] proxy: invalid Supabase URL=%@", proxy.supabaseUrl)
+      throw NSError(domain: "ChatmenKeyboard", code: 8, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid Chatmen proxy URL."
       ])
     }
 
+    let payload = try JSONSerialization.data(withJSONObject: body, options: [])
+
+    // Retry transient failures (network blip, 429, 5xx) with exponential backoff.
+    let retryDelaysMs: [UInt64] = [0, 600, 1500]
+    var lastError: Error?
+
+    for (attempt, delayMs) in retryDelaysMs.enumerated() {
+      if delayMs > 0 {
+        try? await Task.sleep(nanoseconds: delayMs * 1_000_000)
+      }
+
+      var request = URLRequest(url: url)
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.setValue("Bearer \(proxy.accessToken)", forHTTPHeaderField: "Authorization")
+      request.timeoutInterval = geminiRequestTimeout
+      request.httpBody = payload
+
+      do {
+        let (data, response) = try await geminiSession.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+          throw NSError(domain: "ChatmenKeyboard", code: 2, userInfo: [
+            NSLocalizedDescriptionKey: "The analysis service returned an invalid response."
+          ])
+        }
+
+        if (200..<300).contains(httpResponse.statusCode) {
+          return try parseProxySuccess(data: data)
+        }
+
+        let isRetryable = httpResponse.statusCode == 429 || (500...599).contains(httpResponse.statusCode)
+        let error = makeProxyHttpError(
+          status: httpResponse.statusCode,
+          data: data,
+          url: url,
+          attempt: attempt
+        )
+
+        if isRetryable && attempt < retryDelaysMs.count - 1 {
+          lastError = error
+          continue
+        }
+
+        throw error
+      } catch let urlError as URLError where attempt < retryDelaysMs.count - 1
+        && [.timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost]
+          .contains(urlError.code) {
+        NSLog(
+          "[Chatmen] proxy: transient URL error attempt=%d code=%d message=%@",
+          attempt, urlError.errorCode, urlError.localizedDescription
+        )
+        lastError = urlError
+        continue
+      }
+    }
+
+    throw lastError ?? NSError(domain: "ChatmenKeyboard", code: 9, userInfo: [
+      NSLocalizedDescriptionKey: "The analysis service is unavailable. Please try again."
+    ])
+  }
+
+  private func makeProxyURL(supabaseUrl: String) -> URL? {
+    let trimmed = supabaseUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+    return URL(string: "\(trimmed)/functions/v1/chatmen-reply")
+  }
+
+  private func parseProxySuccess(data: Data) throws -> ChatmenSuggestionResult {
     let root = (try? JSONSerialization.jsonObject(with: data, options: [])) as? [String: Any]
-    guard (200..<300).contains(httpResponse.statusCode) else {
-      let message =
-        ((root?["error"] as? [String: Any])?["message"] as? String)?
-          .trimmingCharacters(in: .whitespacesAndNewlines) ??
-        "Analysis service HTTP \(httpResponse.statusCode)"
-      throw NSError(domain: "ChatmenKeyboard", code: httpResponse.statusCode, userInfo: [
-        NSLocalizedDescriptionKey: message
-      ])
-    }
-
-    let candidates = root?["candidates"] as? [[String: Any]]
-    let parts = candidates?.first?["content"] as? [String: Any]
-    let textParts = parts?["parts"] as? [[String: Any]]
-    let rawText = textParts?
-      .compactMap { $0["text"] as? String }
-      .joined()
+    let rawText = (root?["rawText"] as? String)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
     if rawText.isEmpty {
+      let serverError = (root?["error"] as? String)?
+        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      NSLog("[Chatmen] proxy: empty response error=%@", serverError)
       throw NSError(domain: "ChatmenKeyboard", code: 3, userInfo: [
-        NSLocalizedDescriptionKey: "The analysis service returned an empty response."
+        NSLocalizedDescriptionKey: serverError.isEmpty
+          ? "The analysis service returned an empty response."
+          : serverError
       ])
     }
 
     return try parseGeminiResult(rawText)
   }
 
+  private func makeProxyHttpError(
+    status: Int,
+    data: Data,
+    url: URL,
+    attempt: Int
+  ) -> NSError {
+    let bodyPreview = String(data: data.prefix(800), encoding: .utf8) ?? "<binary>"
+    NSLog(
+      "[Chatmen] proxy: HTTP %d attempt=%d url=%@ body=%@",
+      status, attempt, url.absoluteString, bodyPreview
+    )
+
+    let parsed = (try? JSONSerialization.jsonObject(with: data, options: [])) as? [String: Any]
+    let serverMessage = (parsed?["error"] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+    let userMessage: String
+    if status == 401 {
+      userMessage = "הסשן פג. פתח את אפליקציית Chatmen כדי להתחבר מחדש."
+    } else if status == 402 || serverMessage == "subscription_required" {
+      userMessage = chatmenAiRequiresSubscriptionNotice
+    } else if !serverMessage.isEmpty {
+      userMessage = serverMessage
+    } else if status == 429 {
+      userMessage = "Rate limit reached. Please try again shortly."
+    } else if (500...599).contains(status) {
+      userMessage = "Chatmen service is temporarily unavailable (HTTP \(status))."
+    } else {
+      userMessage = "Analysis service HTTP \(status)"
+    }
+
+    return NSError(domain: "ChatmenKeyboard", code: status, userInfo: [
+      NSLocalizedDescriptionKey: userMessage
+    ])
+  }
+
   private func makeGeminiConversationRequestBody(
     context: String,
     personaLabel: String?
   ) -> [String: Any] {
-    let systemInstruction = buildSystemInstruction(personaLabel: personaLabel)
-    return [
-      "system_instruction": [
-        "parts": [
-          [
-            "text": systemInstruction
-          ]
-        ]
-      ],
-      "generationConfig": [
-        "responseMimeType": "application/json",
-        "temperature": 0.85,
-        "candidateCount": 1,
-        "maxOutputTokens": 1024,
-        "thinkingConfig": [
-          "thinkingBudget": 0
-        ]
-      ],
-      "contents": [
-        [
-          "role": "user",
-          "parts": [
-            [
-              "text": "Analyze this conversation context and return 6 natural reply options I could send next. Context: \(context)"
-            ]
-          ]
-        ]
-      ]
+    var body: [String: Any] = [
+      "mode": "kb-conversation",
+      "context": context,
     ]
+    if let personaLabel, !personaLabel.isEmpty {
+      body["persona"] = personaLabel
+    } else {
+      body["persona"] = NSNull()
+    }
+    return body
   }
 
   private func makeGeminiScreenshotRequestBody(
@@ -2139,130 +2225,24 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     context: String?,
     personaLabel: String?
   ) -> [String: Any] {
-    return [
-      "system_instruction": [
-        "parts": [
-          [
-            "text": buildScreenshotSystemInstruction(personaLabel: personaLabel)
-          ]
-        ]
+    var body: [String: Any] = [
+      "mode": "kb-screenshot",
+      "screenshot": [
+        "mimeType": payload.mimeType,
+        "base64": payload.base64,
       ],
-      "generationConfig": [
-        "responseMimeType": "application/json",
-        "temperature": 0.82,
-        "candidateCount": 1,
-        "maxOutputTokens": 1536,
-        "thinkingConfig": [
-          "thinkingBudget": 0
-        ]
-      ],
-      "contents": [
-        [
-          "role": "user",
-          "parts": [
-            [
-              "text": buildScreenshotUserPrompt(context: context)
-            ],
-            [
-              "inline_data": [
-                "mime_type": payload.mimeType,
-                "data": payload.base64
-              ]
-            ]
-          ]
-        ]
-      ]
     ]
-  }
-
-  private func buildSystemInstruction(personaLabel: String?) -> String {
-    let personaInstruction: String
-    if let personaLabel, !personaLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      personaInstruction = "Adopt the \"\(personaLabel)\" persona. \(personaDescription(for: personaLabel))"
+    if let personaLabel, !personaLabel.isEmpty {
+      body["persona"] = personaLabel
     } else {
-      personaInstruction = "Use the best fitting tone for the conversation."
+      body["persona"] = NSNull()
     }
-
-    return [
-      "You are Chatmen, an iOS keyboard texting assistant.",
-      "Read the provided conversation context and generate JSON only.",
-      "Return exactly this shape: {\"isRelevant\":true,\"message\":\"...\",\"options\":[\"...\",\"...\"]}.",
-      "If the context is not conversational or reply suggestions do not make sense, set isRelevant to false, set message to a short explanation, and return options as an empty array.",
-      "If relevant, return between 6 and 8 concise reply options.",
-      "Every option must be natural, text-ready, different from the others, and under 160 characters.",
-      "No markdown. No numbering. No extra prose outside JSON.",
-      "IMPORTANT: All reply options and messages must be written entirely in Hebrew.",
-      personaInstruction
-    ].joined(separator: " ")
-  }
-
-  private func buildScreenshotSystemInstruction(personaLabel: String?) -> String {
-    let personaInstruction: String
-    if let personaLabel, !personaLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      personaInstruction = "Adopt the \"\(personaLabel)\" persona. \(personaDescription(for: personaLabel)) Keep replies specific to the screenshot."
+    if let context, !context.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      body["context"] = context
     } else {
-      personaInstruction = "Use the best fitting tone for the conversation shown in the screenshot."
+      body["context"] = NSNull()
     }
-
-    return [
-      "You are Chatmen, an iOS keyboard texting assistant.",
-      "USER CONTEXT: A MALE user messaging a FEMALE in Israeli Hebrew.",
-      "Analyze the attached screenshot. Read the room and understand her vibe based on what she wrote.",
-      "CRITICAL SYSTEM INSTRUCTION: Return ONLY a valid, raw JSON object. DO NOT wrap the JSON in markdown blocks (no ```json). NO extra text outside the JSON whatsoever.",
-      "Format exactly: {\"isRelevant\":true,\"message\":\"...\",\"options\":[\"...\",\"...\"]}",
-      "If the screenshot is not a conversation, set isRelevant to false and return empty options.",
-      "If relevant, return exactly \(screenshotReplyCount) options.",
-      "All reply options and message text must be entirely in Hebrew.",
-      "GENERAL TEXTING RULES (NONCHALANT & CHILL VIBE):",
-      "1. Gender & Grammar: All messages MUST be from a Male to a Female. Use correct female pronouns/verbs (את, שלך, חושבת).",
-      "2. Natural Israeli Slang: Use casual, authentic words (e.g., \"תכלס\", \"וואלה\", \"קיצר\", \"חחח\", \"קל\"). Avoid formal or robotic language.",
-      "3. ZERO AGGRESSIVENESS & NO DATES: NEVER suggest a date or meeting. DO NOT ask for her number.",
-      "4. Effortless Vibe (CRITICAL): Do NOT try hard to keep the conversation going. It is 100% fine to send a short statement that leaves the ball in her court. Do not be needy or over-invested.",
-      "5. Formatting & Punctuation: No periods (.) or exclamation marks (!). ONLY questions end with a '?'.",
-      "6. Question Quota: EXACTLY 2 out of the \(screenshotReplyCount) options MUST be questions ending with '?'. The rest must be statements, observations, or chill reactions.",
-      "THE 10 ISOLATED CATEGORIES (Short, 1-6 words maximum):",
-      "1. The Minimalist: A 1-2 word casual reaction (e.g., \"וואלה\", \"חחחח לגמרי\", \"קל\").",
-      "2. The Chill Agreement: A relaxed statement agreeing with her vibe.",
-      "3. The Casual Question (1st Question): A simple, low-investment question related to what she said (Must end with '?').",
-      "4. The Dry Humor: A sarcastic, slightly dry or cynical response to her text.",
-      "5. The Light Tease: Gently teasing her, but keeping it very brief and cool.",
-      "6. The Empathetic Vibe: Validating her situation casually (e.g., \"איזה סיוט\", \"הכי כיף שיש\").",
-      "7. The Soft Assumption: A natural, chill observation about her (e.g., \"נראה לי את מזה...\").",
-      "8. The Smooth Pivot (2nd Question): Changing the topic to something light and fresh (Must end with '?').",
-      "9. The 'Me Too': A brief statement relating her text to your own experience.",
-      "10. The Nonchalant Statement: A confident, low-energy statement that doesn't explicitly demand a reply.",
-      personaInstruction
-    ].joined(separator: " ")
-  }
-
-  private func buildScreenshotUserPrompt(context: String?) -> String {
-    let trimmedContext = context?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let contextBlock = trimmedContext.flatMap { value in
-      value.isEmpty ? nil : "Use this extra context if it helps: \"\(value)\"."
-    } ?? ""
-
-    return "Analyze this screenshot and give me \(screenshotReplyCount) strong, screenshot-specific reply options I could send next. \(contextBlock)".trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  private func personaDescription(for label: String) -> String {
-    switch label.trimmingCharacters(in: .whitespacesAndNewlines) {
-    case "Balanced":
-      return "Stay grounded, calm, and easy to reply to."
-    case "Pickup":
-      return "Use bold flirt energy, sharper lines, and playful confidence."
-    case "Friendly":
-      return "Keep the tone warm, open, and approachable."
-    case "Romantic":
-      return "Lean soft, intimate, and emotionally warm."
-    case "Banter":
-      return "Use jokes, teasing, and quick playful back-and-forth."
-    case "Diplomat":
-      return "Handle sensitive moments with grace, composure, and tact."
-    case "Socialite":
-      return "Be polished, socially fluid, and group-savvy."
-    default:
-      return "Match the persona name while keeping replies natural and message-ready."
-    }
+    return body
   }
 
   private func screenshotPayload(for candidate: ChatmenScreenshotCandidate) async throws -> ChatmenScreenshotPayload {
@@ -2325,20 +2305,29 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     }
 
     _ = dataUTI
-    let preferredImage = resizedImageIfNeeded(image, maxDimension: preferredGeminiScreenshotDimension)
-    let preferredQualities: [CGFloat] = [0.88, 0.8, 0.72, 0.64]
 
-    for quality in preferredQualities {
-      if let jpegData = preferredImage.jpegData(compressionQuality: quality),
+    // PNG is lossless — it preserves the small Hebrew glyphs and 1px UI strokes
+    // that determine how well the model reads the conversation. We try PNG at
+    // descending dimensions first, then fall back to JPEG only when bandwidth
+    // forces it.
+    for dimension in [preferredGeminiScreenshotDimension, fallbackGeminiScreenshotDimension] {
+      let scaled = resizedImageIfNeeded(image, maxDimension: dimension)
+      if let pngData = scaled.pngData(), pngData.count <= preferredGeminiScreenshotBytes {
+        return (pngData, "image/png")
+      }
+    }
+
+    let highQualityJpeg = resizedImageIfNeeded(image, maxDimension: preferredGeminiScreenshotDimension)
+    for quality in [CGFloat(0.92), 0.86, 0.8, 0.74] {
+      if let jpegData = highQualityJpeg.jpegData(compressionQuality: quality),
         jpegData.count <= preferredGeminiScreenshotBytes
       {
         return (jpegData, "image/jpeg")
       }
     }
 
-    let compactImage = resizedImageIfNeeded(preferredImage, maxDimension: fallbackGeminiScreenshotDimension)
-    let fallbackQualities: [CGFloat] = [0.74, 0.66, 0.58, 0.5, 0.42]
-    for quality in fallbackQualities {
+    let compactImage = resizedImageIfNeeded(image, maxDimension: lowQualityGeminiScreenshotDimension)
+    for quality in [CGFloat(0.78), 0.7, 0.62, 0.55, 0.48] {
       if let jpegData = compactImage.jpegData(compressionQuality: quality),
         jpegData.count <= maxGeminiScreenshotBytes
       {

@@ -9,6 +9,9 @@ static NSString * const ChatmenKeyboardGeminiModelKey = @"keyboard.geminiModel";
 static NSString * const ChatmenKeyboardLastUsedAtKey = @"keyboard.lastUsedAt";
 static NSString * const ChatmenKeyboardHasFullAccessKey = @"keyboard.hasFullAccess";
 static NSString * const ChatmenKeyboardChatmenAccessGrantedKey = @"keyboard.chatmenAccessGranted";
+static NSString * const ChatmenKeyboardProxySupabaseUrlKey = @"keyboard.proxySupabaseUrl";
+static NSString * const ChatmenKeyboardProxyAccessTokenKey = @"keyboard.proxyAccessToken";
+static NSString * const ChatmenKeyboardProxyTokenExpiresAtKey = @"keyboard.proxyTokenExpiresAt";
 static NSString * const ChatmenKeyboardIdentifier = @"com.dply.chatmen.keyboard";
 
 @interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
@@ -163,6 +166,37 @@ RCT_REMAP_METHOD(setChatmenAccess,
   }
 
   [defaults setBool:enabled forKey:ChatmenKeyboardChatmenAccessGrantedKey];
+  [defaults synchronize];
+  resolve([NSNull null]);
+}
+
+RCT_REMAP_METHOD(setProxyConfig,
+                 setProxyConfig:(NSString *)supabaseUrl
+                 accessToken:(NSString *)accessToken
+                 expiresAtMs:(double)expiresAtMs
+                 resolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (defaults == nil) {
+    resolve([NSNull null]);
+    return;
+  }
+
+  if (supabaseUrl != nil && supabaseUrl.length > 0) {
+    [defaults setObject:supabaseUrl forKey:ChatmenKeyboardProxySupabaseUrlKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardProxySupabaseUrlKey];
+  }
+
+  if (accessToken != nil && accessToken.length > 0) {
+    [defaults setObject:accessToken forKey:ChatmenKeyboardProxyAccessTokenKey];
+    [defaults setDouble:expiresAtMs forKey:ChatmenKeyboardProxyTokenExpiresAtKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardProxyAccessTokenKey];
+    [defaults removeObjectForKey:ChatmenKeyboardProxyTokenExpiresAtKey];
+  }
+
   [defaults synchronize];
   resolve([NSNull null]);
 }

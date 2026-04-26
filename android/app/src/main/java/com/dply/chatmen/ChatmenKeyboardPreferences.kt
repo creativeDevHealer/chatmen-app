@@ -9,6 +9,9 @@ object ChatmenKeyboardPreferences {
   private const val KEY_GEMINI_API_KEY = "gemini_api_key"
   private const val KEY_GEMINI_MODEL = "gemini_model"
   private const val KEY_CHATMEN_ACCESS_ENABLED = "chatmen_access_enabled"
+  private const val KEY_PROXY_SUPABASE_URL = "proxy_supabase_url"
+  private const val KEY_PROXY_ACCESS_TOKEN = "proxy_access_token"
+  private const val KEY_PROXY_TOKEN_EXPIRES_AT = "proxy_token_expires_at"
   private const val LANGUAGE_ENGLISH = "en"
 
   fun setGeminiRuntimeConfig(
@@ -121,5 +124,50 @@ object ChatmenKeyboardPreferences {
       ?.lowercase()
       ?.takeIf { it.isNotEmpty() }
       ?: LANGUAGE_ENGLISH
+  }
+
+  fun setProxyConfig(
+    context: Context,
+    supabaseUrl: String?,
+    accessToken: String?,
+    expiresAtMs: Long,
+  ) {
+    context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .apply {
+        val trimmedUrl = supabaseUrl?.trim().orEmpty()
+        if (trimmedUrl.isEmpty()) {
+          remove(KEY_PROXY_SUPABASE_URL)
+        } else {
+          putString(KEY_PROXY_SUPABASE_URL, trimmedUrl)
+        }
+
+        val trimmedToken = accessToken?.trim().orEmpty()
+        if (trimmedToken.isEmpty()) {
+          remove(KEY_PROXY_ACCESS_TOKEN)
+          remove(KEY_PROXY_TOKEN_EXPIRES_AT)
+        } else {
+          putString(KEY_PROXY_ACCESS_TOKEN, trimmedToken)
+          putLong(KEY_PROXY_TOKEN_EXPIRES_AT, expiresAtMs)
+        }
+      }
+      .commit()
+  }
+
+  data class ProxyConfig(
+    val supabaseUrl: String,
+    val accessToken: String,
+    val expiresAtMs: Long,
+  )
+
+  fun getProxyConfig(context: Context): ProxyConfig? {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val url = prefs.getString(KEY_PROXY_SUPABASE_URL, null)?.trim().orEmpty()
+    val token = prefs.getString(KEY_PROXY_ACCESS_TOKEN, null)?.trim().orEmpty()
+    val expiresAt = prefs.getLong(KEY_PROXY_TOKEN_EXPIRES_AT, 0L)
+
+    if (url.isEmpty() || token.isEmpty()) return null
+    return ProxyConfig(url, token, expiresAt)
   }
 }

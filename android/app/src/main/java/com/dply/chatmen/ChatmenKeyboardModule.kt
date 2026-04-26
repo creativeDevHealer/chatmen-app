@@ -115,4 +115,24 @@ class ChatmenKeyboardModule(private val reactContext: ReactApplicationContext) :
       promise.reject("E_CHATMEN_KEYBOARD_SET_ACCESS", error)
     }
   }
+
+  @ReactMethod
+  fun setProxyConfig(
+    supabaseUrl: String?,
+    accessToken: String?,
+    expiresAtMs: Double,
+    promise: Promise,
+  ) {
+    try {
+      ChatmenKeyboardPreferences.setProxyConfig(
+        reactContext,
+        supabaseUrl,
+        accessToken,
+        expiresAtMs.toLong(),
+      )
+      promise.resolve(null)
+    } catch (error: Exception) {
+      promise.reject("E_CHATMEN_KEYBOARD_SET_PROXY", error)
+    }
+  }
 }

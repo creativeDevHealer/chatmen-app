@@ -312,8 +312,6 @@ $dotEnvValues = Read-DotEnvFile -Path (Join-Path $projectDir ".env")
 foreach ($publicEnvKey in @(
   "EXPO_PUBLIC_SUPABASE_URL",
   "EXPO_PUBLIC_SUPABASE_KEY",
-  "EXPO_PUBLIC_GEMINI_API_KEY",
-  "EXPO_PUBLIC_GEMINI_MODEL",
   "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY",
   "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY",
   "EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID",
@@ -347,7 +345,7 @@ elseif ($submitIos.PSObject.Properties["ascAppId"] -and [string]::IsNullOrWhiteS
 
 Write-Utf8NoBom -Path $easJsonPath -Content ($easJson | ConvertTo-Json -Depth 20)
 Write-Host "Updated eas.json submit profile for iOS"
-Write-Host "Configured EAS build env keys: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY, EXPO_PUBLIC_GEMINI_API_KEY, EXPO_PUBLIC_GEMINI_MODEL"
+Write-Host "Configured EAS build env keys: EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_KEY"
 
 $env:EXPO_ASC_API_KEY_PATH = $keyFilePath
 $env:EXPO_ASC_KEY_ID = [string]$ascConfig.keyId

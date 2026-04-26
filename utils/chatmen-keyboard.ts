@@ -20,6 +20,11 @@ type ChatmenKeyboardModuleShape = {
   openInputMethodSettings: () => Promise<void>;
   setActivePersona: (label: string | null) => Promise<void>;
   setRuntimeConfig?: (apiKey: string | null, model: string | null) => Promise<void>;
+  setProxyConfig?: (
+    supabaseUrl: string | null,
+    accessToken: string | null,
+    expiresAt: number,
+  ) => Promise<void>;
   setChatmenAccess?: (enabled: boolean) => Promise<void>;
   showInputMethodPicker: () => Promise<void>;
 };
@@ -48,27 +53,31 @@ export async function getChatmenKeyboardStatus(): Promise<ChatmenKeyboardStatus>
   const status = await nativeModule.getStatus();
 
   if (Platform.OS === 'ios') {
+    const nativeEnabled = Boolean(status.enabled);
+    const nativeFullAccess = Boolean(status.fullAccess);
+    const nativeConfirmed = nativeEnabled && nativeFullAccess;
     const now = Date.now();
     const settingsOpenedAt = readNumberFromLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY);
     const hasRecentSettingsRoundTrip =
       settingsOpenedAt > 0 && now - settingsOpenedAt <= IOS_KEYBOARD_SETTINGS_PROMOTION_WINDOW_MS;
-    const hasConfirmedSetup =
-      readBooleanFromLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY) ||
-      hasRecentSettingsRoundTrip ||
-      (Boolean(status.enabled) && Boolean(status.fullAccess));
 
-    if (hasConfirmedSetup) {
+    // iOS UIKeyboardInputModes can briefly miss a freshly-enabled keyboard, so we treat the
+    // 10-minute window after the user opens Settings as "trust the user" — but outside that
+    // window, native is the source of truth and we drop the stored confirmation.
+    if (nativeConfirmed) {
       writeBooleanToLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY, true);
+      writeNumberToLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY, 0);
+    } else if (!hasRecentSettingsRoundTrip) {
+      writeBooleanToLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY, false);
     }
 
-    if (Boolean(status.enabled) && Boolean(status.fullAccess)) {
-      writeNumberToLocalStorage(IOS_KEYBOARD_SETTINGS_OPENED_AT_KEY, 0);
-    }
+    const trustCachedConfirmation =
+      hasRecentSettingsRoundTrip && readBooleanFromLocalStorage(IOS_KEYBOARD_SETUP_CONFIRMED_KEY);
 
     return {
       active: Boolean(status.active),
-      enabled: Boolean(status.enabled) || hasConfirmedSetup,
-      fullAccess: Boolean(status.fullAccess) || hasConfirmedSetup,
+      enabled: nativeEnabled || hasRecentSettingsRoundTrip || trustCachedConfirmation,
+      fullAccess: nativeFullAccess || hasRecentSettingsRoundTrip || trustCachedConfirmation,
       id: status.id ?? null,
       supported: true,
     };
@@ -122,6 +131,18 @@ export async function syncChatmenKeyboardRuntimeConfig(
   }
 
   await nativeModule.setRuntimeConfig(apiKey, model);
+}
+
+export async function syncChatmenKeyboardProxyConfig(
+  supabaseUrl: string | null,
+  accessToken: string | null,
+  expiresAt: number | null
+): Promise<void> {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.setProxyConfig) {
+    return;
+  }
+
+  await nativeModule.setProxyConfig(supabaseUrl, accessToken, expiresAt ?? 0);
 }
 
 export async function syncChatmenKeyboardAccess(allowed: boolean): Promise<void> {

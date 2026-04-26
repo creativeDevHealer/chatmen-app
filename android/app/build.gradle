@@ -141,8 +141,6 @@ android {
         versionName "1.0.2"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
-        buildConfigField "String", "GEMINI_API_KEY", "\"${escapeBuildConfig(readEnv('EXPO_PUBLIC_GEMINI_API_KEY'))}\""
-        buildConfigField "String", "GEMINI_MODEL", "\"${escapeBuildConfig(readEnv('EXPO_PUBLIC_GEMINI_MODEL', 'gemini-2.5-flash'))}\""
     }
     signingConfigs {
         debug {

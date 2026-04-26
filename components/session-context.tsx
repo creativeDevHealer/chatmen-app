@@ -13,8 +13,11 @@ import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { syncChatmenKeyboardProxyConfig } from '@/utils/chatmen-keyboard';
 import { UserProfile, ensureProfileForUser, getProfileDisplayName } from '@/utils/profiles';
 import { supabase } from '@/utils/supabase';
+
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? null;
 
 const HAS_ACCOUNT_STORAGE_KEY = '@chatmen/has-account';
 
@@ -51,6 +54,23 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const syncSession = useCallback(async (session: Session | null) => {
     const requestId = syncRequestId.current + 1;
     syncRequestId.current = requestId;
+
+    syncChatmenKeyboardProxyConfig(
+      supabaseUrl,
+      session?.access_token ?? null,
+      typeof session?.expires_at === 'number' ? session.expires_at * 1000 : null,
+    )
+      .then(() => {
+        console.log(
+          '[chatmen] proxy config synced',
+          Boolean(supabaseUrl),
+          Boolean(session?.access_token),
+        );
+      })
+      .catch((error) => {
+        // Native module may be missing in dev clients; ignore — falls back to in-app paths.
+        console.warn('[chatmen] proxy config sync failed', error);
+      });
 
     if (!session?.user) {
       if (requestId !== syncRequestId.current) {

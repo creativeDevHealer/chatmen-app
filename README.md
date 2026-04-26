@@ -8,7 +8,7 @@ Chatmen is an Expo Router app with custom native keyboard integrations for iOS a
 - Persona-based reply styling
 - Screenshot-driven chat analysis flows
 - A custom iOS keyboard extension in `ios/ChatmenKeyboardExtension`
-- A custom Android keyboard service in `android/app/src/main/java/com/anonymous/chatmen`
+- A custom Android keyboard service in `android/app/src/main/java/com/dply/chatmen`
 
 Because of the native keyboard work, this project should be treated as a native Expo app, not an Expo Go-only app.
 
@@ -45,11 +45,27 @@ Because of the native keyboard work, this project should be treated as a native 
 
 3. Fill in the values in `.env`:
 
+   Supabase:
    - `EXPO_PUBLIC_SUPABASE_URL`: Supabase project URL
-   - `EXPO_PUBLIC_SUPABASE_KEY`: Supabase publishable key
-   - `EXPO_PUBLIC_GEMINI_API_KEY`: Gemini API key used by the app and keyboard runtime config
-   - `EXPO_PUBLIC_GEMINI_MODEL`: Gemini model name, for example `gemini-2.5-flash`
+   - `EXPO_PUBLIC_SUPABASE_KEY`: Supabase publishable (anon) key
    - `SUPABASE_DB_URL`: Postgres connection string used by the schema script
+
+   Gemini (server-side only — never set as `EXPO_PUBLIC_*`):
+   - `GEMINI_API_KEY`: Gemini API key, set as a Supabase Edge Function secret
+     (`supabase secrets set GEMINI_API_KEY=...`). The `chatmen-reply` Edge
+     Function holds the key and is the only thing that talks to Google.
+   - `GEMINI_MODEL`: optional model override; defaults to `gemini-2.5-flash`.
+   The clients (RN app, iOS keyboard extension, Android IME) call
+   `/functions/v1/chatmen-reply` with the user's Supabase JWT.
+
+   RevenueCat (subscriptions / paywall):
+   - `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`: RevenueCat iOS public SDK key (`appl_…`)
+   - `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`: RevenueCat Android public SDK key (`goog_…`)
+   - `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID`: entitlement identifier shown in the app
+   - `EXPO_PUBLIC_REVENUECAT_OFFERING_ID`: default offering identifier
+   - `REVENUECAT_ENTITLEMENT_ID`: entitlement identifier used by Supabase functions
+   - `REVENUECAT_SECRET_API_KEY`: RevenueCat secret API key for server-side sync (`sk_…`)
+   - `REVENUECAT_WEBHOOK_AUTH`: shared secret used to verify the RevenueCat webhook
 
 ## Running the app
 
@@ -116,7 +132,7 @@ npm run web
 - `utils/`: Supabase access, Gemini calls, screenshot picking, and analysis helpers
 - `scripts/`: repo maintenance and schema utilities
 - `ios/ChatmenKeyboardExtension/`: iOS custom keyboard extension
-- `android/app/src/main/java/com/anonymous/chatmen/`: Android keyboard and native modules
+- `android/app/src/main/java/com/dply/chatmen/`: Android keyboard and native modules
 
 ## Development notes
 

@@ -1,4 +1,5 @@
 import { PickedDeviceImage } from '@/utils/device-gallery';
+import { callChatmenReply } from '@/utils/chatmen-reply';
 
 export type RosterAnalysisPerson = {
   imageIndex: number;
@@ -20,133 +21,39 @@ type RequestRosterAnalysisOptions = {
   userName: string;
 };
 
-type GeminiResponse = {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{
-        text?: string;
-      }>;
-    };
-  }>;
-  error?: {
-    message?: string;
-  };
-};
-
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 const MAX_ROSTER_SCREENSHOTS = 10;
 
 export async function requestRosterAnalysis({
   screenshots,
   userName,
 }: RequestRosterAnalysisOptions): Promise<RosterAnalysisResult> {
-  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim();
-  const model = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const usableScreenshots = screenshots.slice(0, MAX_ROSTER_SCREENSHOTS).filter(
+    (screenshot) => screenshot.base64
+  );
 
-  if (!apiKey) {
+  if (!usableScreenshots.length) {
     return buildFallbackRosterAnalysis(screenshots);
   }
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [
-              {
-                text: 'You output structured JSON for the Chatmen app. The app UI is Hebrew (Israel). Every user-visible string in the JSON must be natural Modern Hebrew only. Do not use English, Latin characters, or transliteration in archetype, summary, trend, names, or insights.',
-              },
-            ],
-          },
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: buildRosterPrompt(userName, screenshots.length),
-                },
-                ...screenshots.slice(0, MAX_ROSTER_SCREENSHOTS).flatMap((screenshot, index) =>
-                  screenshot.base64
-                    ? [
-                        {
-                          text: `צילום מסך ${index + 1}`,
-                        },
-                        {
-                          inline_data: {
-                            mime_type: screenshot.mimeType,
-                            data: screenshot.base64,
-                          },
-                        },
-                      ]
-                    : []
-                ),
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.45,
-          },
-        }),
-      }
-    );
-
-    const data = (await response.json()) as GeminiResponse;
-
-    if (!response.ok) {
-      throw new Error(data.error?.message || 'Roster analysis failed.');
-    }
-
-    const rawText = data.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? '')
-      .join('')
-      .trim();
+    const { rawText } = await callChatmenReply({
+      mode: 'roster',
+      userName,
+      screenshots: usableScreenshots.map((screenshot) => ({
+        mimeType: screenshot.mimeType,
+        base64: screenshot.base64 as string,
+      })),
+    });
 
     if (!rawText) {
       throw new Error('Roster analysis returned an empty response.');
     }
 
     return normalizeRosterAnalysis(parseAnalysisJson(rawText), screenshots);
-  } catch {
+  } catch (error) {
+    console.warn('[roster-analysis] falling back to mock result:', error);
     return buildFallbackRosterAnalysis(screenshots);
   }
-}
-
-function buildRosterPrompt(userName: string, screenshotCount: number) {
-  const maxPeople = Math.max(1, Math.min(MAX_ROSTER_SCREENSHOTS, screenshotCount || 1));
-
-  return [
-    `אתה מנתח הרוסטר של צ'אטמן עבור המשתמש "${userName}".`,
-    `נתח ${screenshotCount} צילומי מסך של שיחה כרוסטר דייטינג/חברתי אחד.`,
-    'החזר JSON גולמי בלבד. בלי markdown ובלי גדרות קוד.',
-    'השתמש בדיוק במבנה:',
-    '{"score": number, "trend": string, "archetype": string, "summary": string, "people": [{"imageIndex": number, "name": string, "insight": string}]}',
-    'חוקים:',
-    'score: מספר שלם בין 0 ל-100.',
-    'trend: חייב להיות בדיוק אחד מהמחרוזות הבאות בעברית: עולה, יציב, דורש שיפור, לוהט.',
-    'archetype: כינוי קצר וברור בעברית בלבד (למשל: "הזיקית החמקנית", "הסוגר השקט", "העקשנות המשחקת").',
-    'summary: משפט אחד תמציתי בעברית בלבד, עד 110 תווים.',
-    `people: בדיוק ${maxPeople} רשומות כשיש ${maxPeople} צילומים.`,
-    'כל רשומה מתארת צילום מסך אחד בלבד.',
-    `imageIndex: שלם בין 1 ל-${maxPeople}.`,
-    'כל imageIndex חייב להופיע פעם אחת בלבד.',
-    'אל תמזג או תסדר מחדש צילומים. שורה אחת לכל צילום.',
-    'השם והתובנה חייבים להתאים לצילום של imageIndex.',
-    'עדיף שם אנשי אמיתי אם מופיע בצילום.',
-    'אל תשתמש בתוויות גנריות כמו "אדם 1", "צ\'אט 1", "שיחה 1" אם יש הקשר בצילום.',
-    'אם אין שם, תן תווית קצרה בעברית מההקשר: למשל "צ\'אט עבודה", "ליד חם", "שירות לקוחות", "דייט אפליקציה".',
-    'כל insight: קצר וקונקרטי בעברית בלבד, עד 70 תווים.',
-    'תן ציון ותובנות שימושיות אם הטקסט בצילומים קריא, גם אם השיחה מקצועית או לא רומנטית.',
-    'אל תאמר שאין תוכן אלא אם הצילומים ריקים או בלתי קריאים לגמרי.',
-    'הימנע מציון 0 אלא אם אין תוכן כלל.',
-    'אל תשתמש במילוי מקום כמו "אין תובנות עדיין".',
-    'כל התוכן שיוצג למשתמש חייב להיות בעברית טבעית (ישראל). בלי אנגלית בשום שדה טקסט.',
-  ].join(' ');
 }
 
 function parseAnalysisJson(text: string) {
@@ -178,7 +85,7 @@ function normalizeRosterAnalysis(
   screenshots: PickedDeviceImage[]
 ): RosterAnalysisResult {
   const screenshotCount = screenshots.length;
-  const score = clampScore(raw.score, screenshotCount);
+  const score = clampScore(raw.score);
   const peopleCount = Math.max(1, Math.min(MAX_ROSTER_SCREENSHOTS, screenshotCount || 1));
   const normalizedPeople = Array.isArray(raw.people) ? raw.people : [];
   const orderedPeople = orderPeopleByScreenshot(normalizedPeople, peopleCount);
@@ -268,18 +175,12 @@ function orderPeopleByScreenshot(people: unknown[], peopleCount: number) {
   return slots;
 }
 
-function clampScore(value: unknown, screenshotCount: number) {
+function clampScore(value: unknown) {
   if (typeof value !== 'number' || Number.isNaN(value)) {
     return 50;
   }
 
-  const rounded = Math.max(0, Math.min(100, Math.round(value)));
-
-  if (screenshotCount > 0 && rounded === 0) {
-    return 18;
-  }
-
-  return rounded;
+  return Math.max(0, Math.min(100, Math.round(value)));
 }
 
 const TREND_HEBREW = {
