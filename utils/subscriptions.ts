@@ -135,6 +135,8 @@ export async function getBillingSubscription(userId: string): Promise<BillingSub
         'will_renew',
         'product_identifier',
         'store',
+        'stripe_customer_id',
+        'stripe_subscription_id',
         'period_type',
         'expires_at',
         'trial_ends_at',
@@ -155,6 +157,37 @@ export async function getBillingSubscription(userId: string): Promise<BillingSub
   }
 
   return data as BillingSubscription | null;
+}
+
+export type SubscriptionSource = 'apple' | 'google' | 'stripe' | 'tranzila' | 'unknown';
+
+export function getSubscriptionSource(
+  subscription: BillingSubscription | null
+): SubscriptionSource {
+  if (!subscription) {
+    return 'unknown';
+  }
+
+  if (subscription.stripe_customer_id || subscription.stripe_subscription_id) {
+    return 'stripe';
+  }
+
+  const store = subscription.store?.trim().toLowerCase() ?? '';
+
+  if (store === 'stripe') return 'stripe';
+  if (store === 'tranzila') return 'tranzila';
+  if (store.includes('app') || store.includes('ios') || store === 'mac_app_store') {
+    return 'apple';
+  }
+  if (store.includes('play') || store.includes('android') || store.includes('google')) {
+    return 'google';
+  }
+
+  return 'unknown';
+}
+
+export function isStripeManagedSubscription(subscription: BillingSubscription | null) {
+  return getSubscriptionSource(subscription) === 'stripe';
 }
 
 export function hasBillingAccess(subscription: BillingSubscription | null) {
@@ -403,6 +436,8 @@ function buildBillingSubscriptionSnapshot(
     product_identifier: payload.product_identifier ?? null,
     revenuecat_original_app_user_id: payload.revenuecat_original_app_user_id ?? null,
     store: payload.store ?? null,
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
     sync_payload: payload.sync_payload ?? {},
     sync_source: payload.sync_source ?? 'app',
     trial_active: payload.trial_active ?? false,
@@ -566,4 +601,64 @@ function getAccessLevel(entitlement: PurchasesEntitlementInfo | null): BillingSu
 
 function isRecord(value: Json): value is Record<string, Json | undefined> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+type StripePortalResponse = {
+  url: string;
+};
+
+export async function createStripePortalUrl(returnUrl?: string): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    throw new Error('Sign in to manage your subscription.');
+  }
+
+  const { data, error } = await supabase.functions.invoke<StripePortalResponse>(
+    'create-stripe-portal',
+    {
+      body: returnUrl ? { returnUrl } : {},
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    }
+  );
+
+  if (error) {
+    throw new Error(await extractFunctionsError(error, 'Could not open the subscription portal.'));
+  }
+
+  if (!data?.url) {
+    throw new Error('Stripe did not return a portal URL.');
+  }
+
+  return data.url;
+}
+
+// supabase.functions.invoke wraps non-2xx responses in a FunctionsHttpError that
+// hides the JSON body. Read the body off the underlying Response so the SPA
+// surfaces the actual server error instead of "non-2xx status code".
+async function extractFunctionsError(error: unknown, fallback: string): Promise<string> {
+  type WithContext = { message?: string; context?: { response?: Response } };
+  const candidate = error as WithContext;
+  const response = candidate.context?.response;
+
+  if (response) {
+    try {
+      const cloned = response.clone();
+      const text = await cloned.text();
+      if (text) {
+        try {
+          const parsed = JSON.parse(text) as { error?: string };
+          if (parsed.error) return parsed.error;
+        } catch {
+          return text;
+        }
+      }
+    } catch {
+      // fall through to fallback below
+    }
+  }
+
+  return candidate.message || fallback;
 }

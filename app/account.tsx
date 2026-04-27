@@ -1,7 +1,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -18,6 +19,7 @@ import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
+import { createStripePortalUrl, getSubscriptionSource } from '@/utils/subscriptions';
 
 const FALLBACK_ANDROID_PACKAGE = 'com.dply.chatmen';
 
@@ -37,8 +39,11 @@ export default function AccountScreen() {
     subscription,
   } = useSubscription();
 
-  const normalizedStore = subscription?.store?.trim().toLowerCase() ?? null;
-  const isTranzilaSubscription = normalizedStore === 'tranzila';
+  const subscriptionSource = useMemo(() => getSubscriptionSource(subscription), [subscription]);
+  const isStripeSubscription = subscriptionSource === 'stripe';
+  const isTranzilaSubscription = subscriptionSource === 'tranzila';
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const [portalError, setPortalError] = useState<string | null>(null);
 
   const subscriptionStatus = useMemo(() => {
     if (configurationError) {
@@ -52,45 +57,61 @@ export default function AccountScreen() {
     return 'לא פעיל';
   }, [configurationError, hasActiveSubscription]);
 
-  const manageUrl = useMemo(() => {
-    if (isTranzilaSubscription) {
-      return null;
-    }
-
-    if (normalizedStore?.includes('app') || normalizedStore?.includes('ios')) {
+  const storeManageUrl = useMemo(() => {
+    if (subscriptionSource === 'apple') {
       return 'https://apps.apple.com/account/subscriptions';
     }
 
-    if (
-      normalizedStore?.includes('play') ||
-      normalizedStore?.includes('android') ||
-      normalizedStore?.includes('google')
-    ) {
+    if (subscriptionSource === 'google') {
       const packageName =
         Constants.expoConfig?.android?.package ?? FALLBACK_ANDROID_PACKAGE;
       return `https://play.google.com/store/account/subscriptions?package=${packageName}`;
     }
 
-    if (Platform.OS === 'ios') {
-      return 'https://apps.apple.com/account/subscriptions';
-    }
+    if (subscriptionSource === 'unknown') {
+      if (Platform.OS === 'ios') {
+        return 'https://apps.apple.com/account/subscriptions';
+      }
 
-    if (Platform.OS === 'android') {
-      const packageName =
-        Constants.expoConfig?.android?.package ?? FALLBACK_ANDROID_PACKAGE;
-      return `https://play.google.com/store/account/subscriptions?package=${packageName}`;
+      if (Platform.OS === 'android') {
+        const packageName =
+          Constants.expoConfig?.android?.package ?? FALLBACK_ANDROID_PACKAGE;
+        return `https://play.google.com/store/account/subscriptions?package=${packageName}`;
+      }
     }
 
     return null;
-  }, [isTranzilaSubscription, normalizedStore]);
+  }, [subscriptionSource]);
 
   const handleManagePress = async () => {
-    if (!manageUrl) {
+    if (isStripeSubscription) {
+      setPortalError(null);
+      setIsOpeningPortal(true);
+      try {
+        const url = await createStripePortalUrl();
+        await WebBrowser.openBrowserAsync(url, {
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        });
+        // Refresh on return so cancellation/upgrade reflect immediately.
+        await refresh();
+      } catch (nextError) {
+        setPortalError(
+          nextError instanceof Error ? nextError.message : 'לא הצלחנו לפתוח את עמוד ניהול המנוי.'
+        );
+      } finally {
+        setIsOpeningPortal(false);
+      }
       return;
     }
 
-    await Linking.openURL(manageUrl);
+    if (storeManageUrl) {
+      await Linking.openURL(storeManageUrl);
+    }
   };
+
+  const manageButtonDisabled = isStripeSubscription
+    ? isOpeningPortal
+    : !storeManageUrl;
 
   const handleRestorePress = async () => {
     await restorePurchases();
@@ -105,13 +126,20 @@ export default function AccountScreen() {
   };
 
   const statusDate = subscription?.expires_at;
-  const statusDetail = statusDate
-    ? `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
+  const renewalLabel = subscription?.will_renew === false && statusDate
+    ? `מסתיים ב־${new Date(statusDate).toLocaleDateString()}`
+    : statusDate
+      ? `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
+      : null;
+  const statusDetail = renewalLabel
+    ? renewalLabel
     : subscription?.product_identifier
       ? `תוכנית: ${subscription.product_identifier}`
-      : isTranzilaSubscription
-        ? 'המנוי מנוהל דרך רכישת הווב של Chatmen'
-        : 'אין תוכנית פעילה';
+      : isStripeSubscription
+        ? 'המנוי מנוהל דרך Chatmen Web (Stripe)'
+        : isTranzilaSubscription
+          ? 'המנוי מנוהל דרך רכישת הווב של Chatmen'
+          : 'אין תוכנית פעילה';
 
   const accountEmail = profile?.email ?? user?.email ?? 'אין כתובת אימייל';
 
@@ -155,23 +183,51 @@ export default function AccountScreen() {
         </View>
       </Reveal>
 
-      {(error || configurationError) && (
+      {(error || configurationError || portalError) && (
         <Reveal delay={110} duration={320} from="bottom">
           <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{error ?? configurationError}</Text>
+            <Text style={styles.errorText}>{portalError ?? error ?? configurationError}</Text>
           </View>
         </Reveal>
       )}
 
       <Reveal delay={130} duration={340} from="bottom">
         <View style={styles.actions}>
-          {!isTranzilaSubscription ? (
+          {isStripeSubscription ? (
             <>
               <ScalePressable
                 onPress={handleManagePress}
-                disabled={!manageUrl}
+                disabled={manageButtonDisabled}
                 scaleTo={0.985}
-                style={[styles.primaryButton, !manageUrl && styles.buttonDisabled]}>
+                style={[styles.primaryButton, manageButtonDisabled && styles.buttonDisabled]}>
+                {isOpeningPortal ? (
+                  <ActivityIndicator color={Palette.text} size="small" />
+                ) : (
+                  <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
+                )}
+              </ScalePressable>
+
+              <View style={styles.noticeBanner}>
+                <Text style={styles.noticeText}>
+                  לחיצה על &quot;ניהול מנוי&quot; פותחת את עמוד הניהול המאובטח של Stripe
+                  שבו תוכל/י לבטל מנוי, להחליף תוכנית או לעדכן אמצעי תשלום.
+                </Text>
+              </View>
+            </>
+          ) : isTranzilaSubscription ? (
+            <View style={styles.noticeBanner}>
+              <Text style={styles.noticeText}>
+                המנוי שלך מנוהל דרך רכישת הווב של Chatmen ואין צורך בשחזור רכישות מחנות
+                האפליקציות.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <ScalePressable
+                onPress={handleManagePress}
+                disabled={manageButtonDisabled}
+                scaleTo={0.985}
+                style={[styles.primaryButton, manageButtonDisabled && styles.buttonDisabled]}>
                 <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
               </ScalePressable>
 
@@ -187,13 +243,6 @@ export default function AccountScreen() {
                 )}
               </ScalePressable>
             </>
-          ) : (
-            <View style={styles.noticeBanner}>
-              <Text style={styles.noticeText}>
-                המנוי שלך מנוהל דרך רכישת הווב של Chatmen ואין צורך בשחזור רכישות מחנות
-                האפליקציות.
-              </Text>
-            </View>
           )}
 
           <ScalePressable

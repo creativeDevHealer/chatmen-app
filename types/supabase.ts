@@ -126,6 +126,8 @@ export type Database = {
           product_identifier: string | null;
           revenuecat_original_app_user_id: string | null;
           store: string | null;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
           sync_payload: Json;
           sync_source: 'app' | 'manual' | 'webhook';
           trial_active: boolean;
@@ -146,6 +148,8 @@ export type Database = {
           product_identifier?: string | null;
           revenuecat_original_app_user_id?: string | null;
           store?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
           sync_payload?: Json;
           sync_source?: 'app' | 'manual' | 'webhook';
           trial_active?: boolean;
@@ -166,6 +170,8 @@ export type Database = {
           product_identifier?: string | null;
           revenuecat_original_app_user_id?: string | null;
           store?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
           sync_payload?: Json;
           sync_source?: 'app' | 'manual' | 'webhook';
           trial_active?: boolean;
