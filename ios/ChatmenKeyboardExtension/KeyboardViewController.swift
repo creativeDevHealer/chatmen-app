@@ -385,7 +385,7 @@ private final class WeightedRowView: UIView {
 }
 
 @MainActor
-final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver {
+final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeObserver, UIScrollViewDelegate {
   private let appGroupIdentifier = "group.com.dply.chatmen.shared"
   private let activePersonaKey = "keyboard.activePersona"
   private let proxySupabaseUrlKey = "keyboard.proxySupabaseUrl"
@@ -410,6 +410,16 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let assistantContainer = UIView()
   private let assistantScrollView = UIScrollView()
   private let assistantStack = UIStackView()
+  private let assistantScrollHintView: UIImageView = {
+    let configuration = UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+    let image = UIImage(systemName: "chevron.down", withConfiguration: configuration)
+    let view = UIImageView(image: image)
+    view.tintColor = UIColor.label.withAlphaComponent(0.55)
+    view.translatesAutoresizingMaskIntoConstraints = false
+    view.alpha = 0
+    view.isUserInteractionEnabled = false
+    return view
+  }()
   private lazy var assistantFadeMaskLayer: CAGradientLayer = {
     let layer = CAGradientLayer()
     layer.colors = [
@@ -417,7 +427,9 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       UIColor.white.cgColor,
       UIColor.white.withAlphaComponent(0).cgColor,
     ]
-    layer.locations = [0.0, 0.86, 1.0]
+    // Fade starts at 72% — much more aggressive than the previous 86%, so the
+    // last visible card visibly dissolves into the keyboard surface.
+    layer.locations = [0.0, 0.72, 1.0]
     layer.startPoint = CGPoint(x: 0.5, y: 0)
     layer.endPoint = CGPoint(x: 0.5, y: 1)
     return layer
@@ -730,6 +742,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     assistantScrollView.indicatorStyle = .white
     assistantScrollView.alwaysBounceVertical = true
     assistantScrollView.backgroundColor = .clear
+    assistantScrollView.delegate = self
     assistantScrollView.translatesAutoresizingMaskIntoConstraints = false
 
     assistantStack.axis = .vertical
@@ -738,6 +751,12 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     assistantContainer.addSubview(assistantScrollView)
     assistantScrollView.addSubview(assistantStack)
+    assistantContainer.addSubview(assistantScrollHintView)
+    NSLayoutConstraint.activate([
+      assistantScrollHintView.centerXAnchor.constraint(equalTo: assistantContainer.centerXAnchor),
+      assistantScrollHintView.bottomAnchor.constraint(equalTo: assistantContainer.bottomAnchor, constant: -8),
+    ])
+    startAssistantScrollHintBreathing()
 
     NSLayoutConstraint.activate([
       assistantScrollView.topAnchor.constraint(equalTo: assistantContainer.topAnchor),
@@ -1026,12 +1045,60 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     defaults?.synchronize()
   }
 
+  /// Drives the chevron-down scroll hint at the bottom of the suggestions
+  /// viewport. Visible only when there's content below the fold AND the user
+  /// hasn't already scrolled near the bottom — so it disappears on scroll and
+  /// stays hidden if the list fits without scrolling.
+  private func refreshScrollHintVisibility() {
+    let scrollView = assistantScrollView
+    let overflow = scrollView.contentSize.height - scrollView.bounds.height
+    let distanceFromBottom = overflow - scrollView.contentOffset.y
+    let shouldShow =
+      assistantState != .hidden &&
+      isShowingSuggestions &&
+      overflow > 8 &&
+      distanceFromBottom > 12
+
+    let targetAlpha: CGFloat = shouldShow ? 1 : 0
+    if abs(assistantScrollHintView.alpha - targetAlpha) < 0.01 { return }
+    UIView.animate(withDuration: 0.18) { [weak self] in
+      self?.assistantScrollHintView.alpha = targetAlpha
+    }
+  }
+
+  private var isShowingSuggestions: Bool {
+    if case .suggestions = assistantState { return true }
+    return false
+  }
+
+  private func startAssistantScrollHintBreathing() {
+    let bobDistance: CGFloat = 4
+    UIView.animate(
+      withDuration: 0.9,
+      delay: 0,
+      options: [.repeat, .autoreverse, .curveEaseInOut, .allowUserInteraction]
+    ) { [weak self] in
+      self?.assistantScrollHintView.transform = CGAffineTransform(translationX: 0, y: bobDistance)
+    }
+  }
+
+  // MARK: - UIScrollViewDelegate
+
+  func scrollViewDidScroll(_ scrollView: UIScrollView) {
+    if scrollView === assistantScrollView {
+      refreshScrollHintVisibility()
+    }
+  }
+
   private func renderAssistant() {
     updateTopLabel()
 
     // The compose-button-as-keyboard-icon only makes sense when the assistant
     // overlay is on screen. Toggle it here so it tracks every state change.
     composeButton.isHidden = assistantState == .hidden
+    if assistantState == .hidden {
+      assistantScrollHintView.alpha = 0
+    }
 
     switch assistantState {
     case .hidden:
@@ -1095,6 +1162,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
       for option in suggestions {
         assistantStack.addArrangedSubview(makeSuggestionCard(option))
+      }
+
+      DispatchQueue.main.async { [weak self] in
+        self?.refreshScrollHintVisibility()
       }
     }
   }

@@ -13,6 +13,7 @@
   <color name="chatmen_keyboard_space_key">#5A5A5F</color>
   <color name="chatmen_keyboard_space_key_pressed">#6A6A70</color>
   <color name="chatmen_keyboard_text">#F1F1F3</color>
+  <color name="chatmen_keyboard_scroll_hint">#B3F1F1F3</color>
   <color name="chatmen_keyboard_muted">#D9D9DE</color>
   <color name="chatmen_keyboard_brand_button">#F25B57</color>
   <color name="chatmen_keyboard_brand_button_ripple">#33FFFFFF</color>

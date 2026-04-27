@@ -1,6 +1,7 @@
 package com.dply.chatmen
 
 import android.Manifest
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.ContentUris
 import android.content.res.Configuration
@@ -31,6 +32,7 @@ import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputMethodManager
 import android.widget.GridLayout
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -124,6 +126,8 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private lateinit var screenshotAssistantResultsScroll: ScrollView
   private lateinit var screenshotAssistantOptionList: LinearLayout
   private lateinit var screenshotAssistantLoadingText: TextView
+  private lateinit var screenshotAssistantScrollHint: ImageView
+  private var scrollHintAnimator: ObjectAnimator? = null
   private lateinit var emojiSwipeDetector: GestureDetectorCompat
   private var shifted = false
   private var keyboardMode = KeyboardMode.ALPHA
@@ -181,6 +185,11 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     screenshotAssistantLoading = root.findViewById(R.id.screenshot_assistant_loading)
     screenshotAssistantResults = root.findViewById(R.id.screenshot_assistant_results)
     screenshotAssistantResultsScroll = root.findViewById(R.id.screenshot_assistant_results_scroll)
+    screenshotAssistantScrollHint = root.findViewById(R.id.screenshot_assistant_scroll_hint)
+    screenshotAssistantResultsScroll.viewTreeObserver.addOnScrollChangedListener {
+      refreshScrollHintVisibility()
+    }
+    startScrollHintBreathing()
     screenshotAssistantOptionList = root.findViewById(R.id.screenshot_assistant_option_list)
     screenshotAssistantLoadingText = root.findViewById(R.id.screenshot_assistant_loading_text)
     loadingDots =
@@ -250,6 +259,11 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     screenshotAssistantLoadingText.setTextColor(ContextCompat.getColor(this, R.color.chatmen_keyboard_text))
     brandButton.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_utility_button)
     composeButton.background = ContextCompat.getDrawable(this, R.drawable.chatmen_keyboard_utility_button)
+    if (::screenshotAssistantScrollHint.isInitialized) {
+      screenshotAssistantScrollHint.setColorFilter(
+        ContextCompat.getColor(this, R.color.chatmen_keyboard_scroll_hint),
+      )
+    }
 
     for (i in screenshotAssistantOptionList.childCount - 1 downTo 0) {
       val child = screenshotAssistantOptionList.getChildAt(i)
@@ -646,7 +660,46 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         )
       }
 
-    screenshotAssistantResultsScroll.post { screenshotAssistantResultsScroll.scrollTo(0, 0) }
+    screenshotAssistantResultsScroll.post {
+      screenshotAssistantResultsScroll.scrollTo(0, 0)
+      refreshScrollHintVisibility()
+    }
+  }
+
+  /**
+   * Drives the chevron-down hint at the bottom of the suggestions viewport.
+   * Visible when there's content below the fold; fades out as the user scrolls
+   * near the end. Static fade alone wasn't a strong enough hint.
+   */
+  private fun refreshScrollHintVisibility() {
+    if (!::screenshotAssistantScrollHint.isInitialized) return
+
+    val scroll = screenshotAssistantResultsScroll
+    val list = screenshotAssistantOptionList
+    val overflow = list.height - scroll.height
+    val distanceFromBottom = overflow - scroll.scrollY
+    val resultsVisible = screenshotAssistantResults.visibility == View.VISIBLE
+    val shouldShow = resultsVisible && overflow > dpInt(8f) && distanceFromBottom > dpInt(12f)
+
+    val targetAlpha = if (shouldShow) 1f else 0f
+    if (kotlin.math.abs(screenshotAssistantScrollHint.alpha - targetAlpha) < 0.01f) return
+
+    screenshotAssistantScrollHint.animate().cancel()
+    screenshotAssistantScrollHint.animate().alpha(targetAlpha).setDuration(180L).start()
+  }
+
+  private fun startScrollHintBreathing() {
+    if (!::screenshotAssistantScrollHint.isInitialized) return
+    scrollHintAnimator?.cancel()
+    val bobPx = dpInt(4f).toFloat()
+    scrollHintAnimator =
+      ObjectAnimator.ofFloat(screenshotAssistantScrollHint, View.TRANSLATION_Y, 0f, bobPx).apply {
+        duration = 900L
+        repeatCount = ValueAnimator.INFINITE
+        repeatMode = ValueAnimator.REVERSE
+        interpolator = DecelerateInterpolator()
+        start()
+      }
   }
 
   private fun renderAssistantNotice(message: String) {
@@ -761,6 +814,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
           screenshotAssistantLoading.visibility = View.GONE
           screenshotAssistantResults.visibility = View.GONE
           if (::composeButton.isInitialized) composeButton.visibility = View.GONE
+          if (::screenshotAssistantScrollHint.isInitialized) {
+            screenshotAssistantScrollHint.animate().cancel()
+            screenshotAssistantScrollHint.alpha = 0f
+          }
           if (restoreBanner) {
             showDetectedHeaderIfAvailable()
           } else {
@@ -774,6 +831,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     screenshotAssistantOverlay.alpha = 1f
     screenshotAssistantOverlay.visibility = View.GONE
     if (::composeButton.isInitialized) composeButton.visibility = View.GONE
+    if (::screenshotAssistantScrollHint.isInitialized) {
+      screenshotAssistantScrollHint.animate().cancel()
+      screenshotAssistantScrollHint.alpha = 0f
+    }
     screenshotAssistantLoading.visibility = View.GONE
     screenshotAssistantResults.visibility = View.GONE
     if (restoreBanner) {

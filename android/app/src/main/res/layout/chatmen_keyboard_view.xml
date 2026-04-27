@@ -220,24 +220,41 @@
         android:paddingTop="6dp"
         android:visibility="gone">
 
-        <ScrollView
-          android:id="@+id/screenshot_assistant_results_scroll"
+        <FrameLayout
           android:layout_width="match_parent"
-          android:layout_height="236dp"
-          android:layout_marginTop="12dp"
-          android:fadingEdgeLength="28dp"
-          android:fillViewport="true"
-          android:overScrollMode="ifContentScrolls"
-          android:requiresFadingEdge="vertical"
-          android:scrollbars="vertical">
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp">
 
-          <LinearLayout
-            android:id="@+id/screenshot_assistant_option_list"
+          <ScrollView
+            android:id="@+id/screenshot_assistant_results_scroll"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="4dp" />
-        </ScrollView>
+            android:layout_height="236dp"
+            android:fadingEdgeLength="64dp"
+            android:fillViewport="true"
+            android:overScrollMode="ifContentScrolls"
+            android:requiresFadingEdge="vertical"
+            android:scrollbarThumbVertical="@android:color/white"
+            android:scrollbars="vertical">
+
+            <LinearLayout
+              android:id="@+id/screenshot_assistant_option_list"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:paddingBottom="4dp" />
+          </ScrollView>
+
+          <ImageView
+            android:id="@+id/screenshot_assistant_scroll_hint"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:alpha="0"
+            android:contentDescription="@null"
+            android:src="@drawable/chatmen_keyboard_scroll_hint"
+            android:tint="@color/chatmen_keyboard_scroll_hint" />
+        </FrameLayout>
       </LinearLayout>
     </LinearLayout>
   </FrameLayout>

@@ -147,7 +147,7 @@ function RootGate() {
     requiresSetup,
     shouldShowSetupIntro,
   } = useKeyboardStatus();
-  const { isReady: isSubscriptionReady } = useSubscription();
+  const { isReady: isSubscriptionReady, requiresSubscription } = useSubscription();
   const firstSegment = segments[0];
   const isKeyboardSetupRoute = firstSegment === 'keyboard-setup';
   const isSignInRoute = firstSegment === 'sign-in';
@@ -170,6 +170,14 @@ function RootGate() {
     }
 
     if (user) {
+      if (requiresSubscription) {
+        if (!isSubscribeRoute) {
+          router.replace('/subscribe');
+        }
+
+        return;
+      }
+
       if (isKeyboardSetupRoute || isSignInRoute || isAuthCallbackRoute || isSubscribeRoute) {
         router.replace('/(tabs)');
       }
@@ -191,6 +199,7 @@ function RootGate() {
     isSignInRoute,
     isSubscribeRoute,
     requiresSetup,
+    requiresSubscription,
     router,
     shouldRouteToKeyboardSetup,
     shouldShowSetupIntro,
@@ -202,21 +211,31 @@ function RootGate() {
 
 function KeyboardRuntimeSync() {
   const { user, isReady: isSessionReady } = useSession();
-  const { isReady: isSubscriptionReady } = useSubscription();
+  const { hasActiveSubscription, isReady: isSubscriptionReady } = useSubscription();
+  const apiKeyFromEnv = process.env.EXPO_PUBLIC_GEMINI_API_KEY?.trim() || null;
+  const modelFromEnv = process.env.EXPO_PUBLIC_GEMINI_MODEL?.trim() || 'gemini-2.0-flash';
 
   useEffect(() => {
-    // Clear any legacy Gemini API key still cached from older builds — the
-    // keyboards now reach Gemini through the Supabase Edge Function and never
-    // hold the key directly.
-    void syncChatmenKeyboardRuntimeConfig(null, null).catch(() => {});
-
     if (!isSessionReady || !isSubscriptionReady) {
+      void syncChatmenKeyboardRuntimeConfig(null, null).catch(() => {});
       void syncChatmenKeyboardAccess(false).catch(() => {});
       return;
     }
 
-    void syncChatmenKeyboardAccess(Boolean(user?.id)).catch(() => {});
-  }, [isSessionReady, isSubscriptionReady, user?.id]);
+    const eligible = Boolean(user?.id) && hasActiveSubscription;
+    void syncChatmenKeyboardRuntimeConfig(
+      eligible ? apiKeyFromEnv : null,
+      eligible ? modelFromEnv : null
+    ).catch(() => {});
+    void syncChatmenKeyboardAccess(eligible).catch(() => {});
+  }, [
+    apiKeyFromEnv,
+    hasActiveSubscription,
+    isSessionReady,
+    isSubscriptionReady,
+    modelFromEnv,
+    user?.id,
+  ]);
 
   return null;
 }
