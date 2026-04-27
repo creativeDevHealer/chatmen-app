@@ -78,10 +78,11 @@
       android:layout_height="34dp"
       android:background="@drawable/chatmen_keyboard_utility_button"
       android:contentDescription="@string/chatmen_keyboard_name"
-      android:padding="7dp"
+      android:padding="6dp"
       android:scaleType="centerInside"
-      android:src="@drawable/chatmen_keyboard_compose"
-      android:tint="@android:color/white" />
+      android:src="@drawable/chatmen_keyboard_keyboard_icon"
+      android:tint="@android:color/white"
+      android:visibility="gone" />
   </LinearLayout>
 
   <FrameLayout
@@ -224,9 +225,11 @@
           android:layout_width="match_parent"
           android:layout_height="236dp"
           android:layout_marginTop="12dp"
+          android:fadingEdgeLength="28dp"
           android:fillViewport="true"
           android:overScrollMode="ifContentScrolls"
-          android:scrollbars="none">
+          android:requiresFadingEdge="vertical"
+          android:scrollbars="vertical">
 
           <LinearLayout
             android:id="@+id/screenshot_assistant_option_list"

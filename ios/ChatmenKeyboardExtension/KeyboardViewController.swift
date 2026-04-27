@@ -410,6 +410,18 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let assistantContainer = UIView()
   private let assistantScrollView = UIScrollView()
   private let assistantStack = UIStackView()
+  private lazy var assistantFadeMaskLayer: CAGradientLayer = {
+    let layer = CAGradientLayer()
+    layer.colors = [
+      UIColor.white.cgColor,
+      UIColor.white.cgColor,
+      UIColor.white.withAlphaComponent(0).cgColor,
+    ]
+    layer.locations = [0.0, 0.86, 1.0]
+    layer.startPoint = CGPoint(x: 0.5, y: 0)
+    layer.endPoint = CGPoint(x: 0.5, y: 1)
+    return layer
+  }()
 
   private let keyboardContainer = UIStackView()
   private let rowOne = WeightedRowView()
@@ -495,6 +507,12 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     refreshKeyboardBackdropAppearance()
+    if assistantContainer.bounds != assistantFadeMaskLayer.frame {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      assistantFadeMaskLayer.frame = assistantContainer.bounds
+      CATransaction.commit()
+    }
   }
 
   override func textDidChange(_ textInput: UITextInput?) {
@@ -685,8 +703,11 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       screenshotBannerLabel.bottomAnchor.constraint(equalTo: topBarCenterContainer.bottomAnchor),
     ])
 
-    configureUtilityButton(composeButton, symbolName: "square.and.pencil")
+    configureUtilityButton(composeButton, symbolName: "keyboard")
     composeButton.addTarget(self, action: #selector(handleComposeTap), for: .touchUpInside)
+    // Hidden by default; only revealed while the assistant overlay is on
+    // screen, where it serves as the way back to the typing keyboard.
+    composeButton.isHidden = true
 
     topBar.addArrangedSubview(brandButton)
     topBar.addArrangedSubview(topBarCenterContainer)
@@ -701,8 +722,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private func setupAssistantViews() {
     assistantContainer.backgroundColor = .clear
     assistantContainer.isHidden = true
+    // Soft fade-out at the bottom of the suggestions viewport — a clear
+    // "more below" affordance before any user interaction.
+    assistantContainer.layer.mask = assistantFadeMaskLayer
 
-    assistantScrollView.showsVerticalScrollIndicator = false
+    assistantScrollView.showsVerticalScrollIndicator = true
+    assistantScrollView.indicatorStyle = .white
+    assistantScrollView.alwaysBounceVertical = true
     assistantScrollView.backgroundColor = .clear
     assistantScrollView.translatesAutoresizingMaskIntoConstraints = false
 
@@ -1002,6 +1028,10 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   private func renderAssistant() {
     updateTopLabel()
+
+    // The compose-button-as-keyboard-icon only makes sense when the assistant
+    // overlay is on screen. Toggle it here so it tracks every state change.
+    composeButton.isHidden = assistantState == .hidden
 
     switch assistantState {
     case .hidden:

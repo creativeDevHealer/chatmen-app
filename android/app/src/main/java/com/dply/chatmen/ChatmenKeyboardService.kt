@@ -595,6 +595,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     screenshotAssistantResults.visibility = View.GONE
     screenshotAssistantOptionList.removeAllViews()
     screenshotAssistantLoadingText.text = getString(R.string.chatmen_keyboard_thinking)
+    composeButton.visibility = View.VISIBLE
     startScreenshotLoadingAnimation()
   }
 
@@ -603,6 +604,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     screenshotAssistantOverlay.visibility = View.VISIBLE
     screenshotAssistantLoading.visibility = View.GONE
     screenshotAssistantResults.visibility = View.VISIBLE
+    composeButton.visibility = View.VISIBLE
     if (result.isError) {
       showStaticHeader(getString(R.string.chatmen_keyboard_analysis_error_title).uppercase())
       renderAssistantNotice(result.message)
@@ -758,6 +760,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
           screenshotAssistantOverlay.visibility = View.GONE
           screenshotAssistantLoading.visibility = View.GONE
           screenshotAssistantResults.visibility = View.GONE
+          if (::composeButton.isInitialized) composeButton.visibility = View.GONE
           if (restoreBanner) {
             showDetectedHeaderIfAvailable()
           } else {
@@ -770,6 +773,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
     screenshotAssistantOverlay.alpha = 1f
     screenshotAssistantOverlay.visibility = View.GONE
+    if (::composeButton.isInitialized) composeButton.visibility = View.GONE
     screenshotAssistantLoading.visibility = View.GONE
     screenshotAssistantResults.visibility = View.GONE
     if (restoreBanner) {

@@ -164,7 +164,35 @@ async function handleKeyboardScreenshot(req: KeyboardScreenshotRequest) {
     ],
   });
 
-  return { rawText: extractGeminiText(data) };
+  return { rawText: reverseOptionsInRawJson(extractGeminiText(data)) };
+}
+
+/**
+ * Empirically, gemini-2.5-flash places its strongest screenshot replies LAST in
+ * the `options` array (the chain-of-thought through `vibeRead`/`lastIncomingMessage`
+ * seems to commit to the obvious safe replies first and explore stronger ones
+ * later). Users see the first suggestion first, so reverse the array here so
+ * "best" sits at the top of the keyboard's vertical list. This is a single
+ * point of control for both iOS and Android keyboards.
+ */
+function reverseOptionsInRawJson(rawText: string): string {
+  const withoutFences = rawText.replace(/```json|```/gi, '').trim();
+  const firstBrace = withoutFences.indexOf('{');
+  const lastBrace = withoutFences.lastIndexOf('}');
+
+  if (firstBrace === -1 || lastBrace <= firstBrace) {
+    return rawText;
+  }
+
+  try {
+    const parsed = JSON.parse(withoutFences.slice(firstBrace, lastBrace + 1));
+    if (Array.isArray(parsed?.options)) {
+      parsed.options = [...parsed.options].reverse();
+    }
+    return JSON.stringify(parsed);
+  } catch {
+    return rawText;
+  }
 }
 
 async function handleKeyboardConversation(req: KeyboardConversationRequest) {
