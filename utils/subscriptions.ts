@@ -603,11 +603,23 @@ function isRecord(value: Json): value is Record<string, Json | undefined> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-type StripePortalResponse = {
-  url: string;
+type SubscriptionMutationResponse = {
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: number | null;
 };
 
-export async function createStripePortalUrl(returnUrl?: string): Promise<string> {
+export async function cancelStripeSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('cancel-stripe-subscription', 'לא הצלחנו לבטל את המנוי.');
+}
+
+export async function resumeStripeSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('resume-stripe-subscription', 'לא הצלחנו לחדש את המנוי.');
+}
+
+async function invokeSubscriptionMutation(
+  functionName: 'cancel-stripe-subscription' | 'resume-stripe-subscription',
+  fallbackMessage: string
+): Promise<SubscriptionMutationResponse> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -616,23 +628,23 @@ export async function createStripePortalUrl(returnUrl?: string): Promise<string>
     throw new Error('Sign in to manage your subscription.');
   }
 
-  const { data, error } = await supabase.functions.invoke<StripePortalResponse>(
-    'create-stripe-portal',
+  const { data, error } = await supabase.functions.invoke<SubscriptionMutationResponse>(
+    functionName,
     {
-      body: returnUrl ? { returnUrl } : {},
+      body: {},
       headers: { Authorization: `Bearer ${session.access_token}` },
     }
   );
 
   if (error) {
-    throw new Error(await extractFunctionsError(error, 'Could not open the subscription portal.'));
+    throw new Error(await extractFunctionsError(error, fallbackMessage));
   }
 
-  if (!data?.url) {
-    throw new Error('Stripe did not return a portal URL.');
+  if (!data) {
+    throw new Error(fallbackMessage);
   }
 
-  return data.url;
+  return data;
 }
 
 // supabase.functions.invoke wraps non-2xx responses in a FunctionsHttpError that

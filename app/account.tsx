@@ -1,10 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Linking,
   Platform,
   StyleSheet,
@@ -19,7 +19,11 @@ import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
-import { createStripePortalUrl, getSubscriptionSource } from '@/utils/subscriptions';
+import {
+  cancelStripeSubscription,
+  getSubscriptionSource,
+  resumeStripeSubscription,
+} from '@/utils/subscriptions';
 
 const FALLBACK_ANDROID_PACKAGE = 'com.dply.chatmen';
 
@@ -42,12 +46,23 @@ export default function AccountScreen() {
   const subscriptionSource = useMemo(() => getSubscriptionSource(subscription), [subscription]);
   const isStripeSubscription = subscriptionSource === 'stripe';
   const isTranzilaSubscription = subscriptionSource === 'tranzila';
-  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [portalError, setPortalError] = useState<string | null>(null);
+  const [isMutatingSubscription, setIsMutatingSubscription] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
+
+  // For Stripe-billed subscriptions: cancellation lives entirely in-app.
+  // We toggle between "cancel" (will renew) and "resume" (cancel pending) based
+  // on will_renew. After the period ends, hasActiveSubscription flips false.
+  const willRenew = subscription?.will_renew ?? false;
+  const isCancelPending = isStripeSubscription && hasActiveSubscription && !willRenew;
+  const canCancel = isStripeSubscription && hasActiveSubscription && willRenew;
 
   const subscriptionStatus = useMemo(() => {
     if (configurationError) {
       return 'המנוי לא מוגדר';
+    }
+
+    if (isCancelPending) {
+      return 'מסתיים בקרוב';
     }
 
     if (hasActiveSubscription) {
@@ -55,7 +70,7 @@ export default function AccountScreen() {
     }
 
     return 'לא פעיל';
-  }, [configurationError, hasActiveSubscription]);
+  }, [configurationError, hasActiveSubscription, isCancelPending]);
 
   const storeManageUrl = useMemo(() => {
     if (subscriptionSource === 'apple') {
@@ -83,35 +98,56 @@ export default function AccountScreen() {
     return null;
   }, [subscriptionSource]);
 
-  const handleManagePress = async () => {
-    if (isStripeSubscription) {
-      setPortalError(null);
-      setIsOpeningPortal(true);
-      try {
-        const url = await createStripePortalUrl();
-        await WebBrowser.openBrowserAsync(url, {
-          presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-        });
-        // Refresh on return so cancellation/upgrade reflect immediately.
-        await refresh();
-      } catch (nextError) {
-        setPortalError(
-          nextError instanceof Error ? nextError.message : 'לא הצלחנו לפתוח את עמוד ניהול המנוי.'
-        );
-      } finally {
-        setIsOpeningPortal(false);
-      }
-      return;
+  const performSubscriptionMutation = async (
+    action: () => Promise<unknown>,
+    fallbackMessage: string
+  ) => {
+    setSubscriptionError(null);
+    setIsMutatingSubscription(true);
+    try {
+      await action();
+      await refresh();
+    } catch (nextError) {
+      setSubscriptionError(
+        nextError instanceof Error ? nextError.message : fallbackMessage
+      );
+    } finally {
+      setIsMutatingSubscription(false);
     }
+  };
 
+  const handleCancelPress = () => {
+    Alert.alert(
+      'ביטול מנוי',
+      'המנוי יישאר פעיל עד תום התקופה ששולמה ולא יחודש לאחר מכן. אפשר לחדש בכל עת לפני תום התקופה.',
+      [
+        { text: 'חזרה', style: 'cancel' },
+        {
+          text: 'אישור ביטול',
+          style: 'destructive',
+          onPress: () => {
+            void performSubscriptionMutation(
+              cancelStripeSubscription,
+              'לא הצלחנו לבטל את המנוי.'
+            );
+          },
+        },
+      ]
+    );
+  };
+
+  const handleResumePress = () => {
+    void performSubscriptionMutation(
+      resumeStripeSubscription,
+      'לא הצלחנו לחדש את המנוי.'
+    );
+  };
+
+  const handleStoreManagePress = async () => {
     if (storeManageUrl) {
       await Linking.openURL(storeManageUrl);
     }
   };
-
-  const manageButtonDisabled = isStripeSubscription
-    ? isOpeningPortal
-    : !storeManageUrl;
 
   const handleRestorePress = async () => {
     await restorePurchases();
@@ -126,20 +162,23 @@ export default function AccountScreen() {
   };
 
   const statusDate = subscription?.expires_at;
-  const renewalLabel = subscription?.will_renew === false && statusDate
-    ? `מסתיים ב־${new Date(statusDate).toLocaleDateString()}`
-    : statusDate
-      ? `מתחדש עד ${new Date(statusDate).toLocaleDateString()}`
-      : null;
+  const formattedEnd = statusDate ? new Date(statusDate).toLocaleDateString() : null;
+  const renewalLabel = isCancelPending
+    ? formattedEnd
+      ? `מסתיים ב־${formattedEnd}`
+      : 'יסתיים בתום התקופה ששולמה'
+    : subscription?.will_renew === false && formattedEnd
+      ? `מסתיים ב־${formattedEnd}`
+      : formattedEnd
+        ? `מתחדש עד ${formattedEnd}`
+        : null;
   const statusDetail = renewalLabel
     ? renewalLabel
     : subscription?.product_identifier
       ? `תוכנית: ${subscription.product_identifier}`
-      : isStripeSubscription
-        ? 'המנוי מנוהל דרך Chatmen Web (Stripe)'
-        : isTranzilaSubscription
-          ? 'המנוי מנוהל דרך רכישת הווב של Chatmen'
-          : 'אין תוכנית פעילה';
+      : isStripeSubscription || isTranzilaSubscription
+        ? 'המנוי מנוהל דרך Chatmen Web'
+        : 'אין תוכנית פעילה';
 
   const accountEmail = profile?.email ?? user?.email ?? 'אין כתובת אימייל';
 
@@ -183,10 +222,12 @@ export default function AccountScreen() {
         </View>
       </Reveal>
 
-      {(error || configurationError || portalError) && (
+      {(error || configurationError || subscriptionError) && (
         <Reveal delay={110} duration={320} from="bottom">
           <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{portalError ?? error ?? configurationError}</Text>
+            <Text style={styles.errorText}>
+              {subscriptionError ?? error ?? configurationError}
+            </Text>
           </View>
         </Reveal>
       )}
@@ -195,24 +236,48 @@ export default function AccountScreen() {
         <View style={styles.actions}>
           {isStripeSubscription ? (
             <>
-              <ScalePressable
-                onPress={handleManagePress}
-                disabled={manageButtonDisabled}
-                scaleTo={0.985}
-                style={[styles.primaryButton, manageButtonDisabled && styles.buttonDisabled]}>
-                {isOpeningPortal ? (
-                  <ActivityIndicator color={Palette.text} size="small" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
-                )}
-              </ScalePressable>
+              {canCancel ? (
+                <ScalePressable
+                  onPress={handleCancelPress}
+                  disabled={isMutatingSubscription}
+                  scaleTo={0.985}
+                  style={[
+                    styles.primaryButton,
+                    isMutatingSubscription && styles.buttonDisabled,
+                  ]}>
+                  {isMutatingSubscription ? (
+                    <ActivityIndicator color={Palette.text} size="small" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>ביטול מנוי</Text>
+                  )}
+                </ScalePressable>
+              ) : null}
 
-              <View style={styles.noticeBanner}>
-                <Text style={styles.noticeText}>
-                  לחיצה על &quot;ניהול מנוי&quot; פותחת את עמוד הניהול המאובטח של Stripe
-                  שבו תוכל/י לבטל מנוי, להחליף תוכנית או לעדכן אמצעי תשלום.
-                </Text>
-              </View>
+              {isCancelPending ? (
+                <>
+                  <ScalePressable
+                    onPress={handleResumePress}
+                    disabled={isMutatingSubscription}
+                    scaleTo={0.985}
+                    style={[
+                      styles.primaryButton,
+                      isMutatingSubscription && styles.buttonDisabled,
+                    ]}>
+                    {isMutatingSubscription ? (
+                      <ActivityIndicator color={Palette.text} size="small" />
+                    ) : (
+                      <Text style={styles.primaryButtonText}>חידוש מנוי</Text>
+                    )}
+                  </ScalePressable>
+
+                  <View style={styles.noticeBanner}>
+                    <Text style={styles.noticeText}>
+                      המנוי יסתיים בתום התקופה ששולמה. ניתן לחדש את המנוי בכל עת
+                      לפני סיום התקופה.
+                    </Text>
+                  </View>
+                </>
+              ) : null}
             </>
           ) : isTranzilaSubscription ? (
             <View style={styles.noticeBanner}>
@@ -224,10 +289,10 @@ export default function AccountScreen() {
           ) : (
             <>
               <ScalePressable
-                onPress={handleManagePress}
-                disabled={manageButtonDisabled}
+                onPress={handleStoreManagePress}
+                disabled={!storeManageUrl}
                 scaleTo={0.985}
-                style={[styles.primaryButton, manageButtonDisabled && styles.buttonDisabled]}>
+                style={[styles.primaryButton, !storeManageUrl && styles.buttonDisabled]}>
                 <Text style={styles.primaryButtonText}>ניהול מנוי</Text>
               </ScalePressable>
 
