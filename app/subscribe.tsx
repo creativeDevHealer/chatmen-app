@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,6 +17,11 @@ import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 import { getPackageBillingLabel, getPackageDisplayTitle } from '@/utils/subscriptions';
+
+// Required by Apple Guideline 3.1.2: terms (Apple's standard EULA) and privacy
+// policy must be reachable from the paywall.
+const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const PRIVACY_URL = 'https://chatmen-info.vercel.app/he/privacy.html';
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -161,6 +167,30 @@ export default function SubscribeScreen() {
           </Text>
         </View>
       ) : null}
+
+      <View style={styles.disclosure}>
+        <Text style={styles.disclosureText}>
+          המנוי הוא מנוי בחידוש אוטומטי. התשלום יחויב לחשבון ה-Apple ID שלך עם אישור הרכישה.
+          המנוי מתחדש אוטומטית באותו מחיר ובאותה תקופה אלא אם מבטלים אותו לפחות 24 שעות לפני
+          תום התקופה הנוכחית. החשבון יחויב על החידוש בתוך 24 השעות שלפני תום התקופה.
+          ניתן לנהל ולבטל את המנוי בהגדרות חשבון Apple ID במכשיר לאחר הרכישה.
+        </Text>
+        <View style={styles.disclosureLinks}>
+          <ScalePressable
+            onPress={() => void Linking.openURL(TERMS_URL)}
+            scaleTo={0.96}
+            style={styles.linkButton}>
+            <Text style={styles.linkButtonText}>תנאי שימוש</Text>
+          </ScalePressable>
+          <Text style={styles.linkSeparator}>·</Text>
+          <ScalePressable
+            onPress={() => void Linking.openURL(PRIVACY_URL)}
+            scaleTo={0.96}
+            style={styles.linkButton}>
+            <Text style={styles.linkButtonText}>מדיניות פרטיות</Text>
+          </ScalePressable>
+        </View>
+      </View>
 
       <ScalePressable
         disabled={!selectedPackage || isPurchasing || !!configurationError}
@@ -332,6 +362,39 @@ function getStyles(
       fontSize: scale(14, 0.94, 1.02),
       lineHeight: scale(20, 0.94, 1.02),
       fontFamily: Fonts.sans,
+    },
+    disclosure: {
+      gap: vertical(8),
+      paddingTop: vertical(8),
+    },
+    disclosureText: {
+      color: Palette.textMuted,
+      fontSize: scale(11.5, 0.94, 1.02),
+      lineHeight: scale(16, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+      textAlign: 'left',
+    },
+    disclosureLinks: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: scale(8),
+    },
+    linkButton: {
+      paddingVertical: vertical(2),
+      paddingHorizontal: scale(2),
+    },
+    linkButtonText: {
+      color: Palette.text,
+      fontSize: scale(12, 0.94, 1.02),
+      lineHeight: scale(16, 0.94, 1.02),
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
+      textDecorationLine: 'underline',
+    },
+    linkSeparator: {
+      color: Palette.textMuted,
+      fontSize: scale(12, 0.94, 1.02),
     },
     primaryButton: {
       minHeight: vertical(56, 0.94, 1.02),
