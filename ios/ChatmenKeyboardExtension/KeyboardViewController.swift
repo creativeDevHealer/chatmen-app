@@ -1810,10 +1810,15 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       }
 
       switch nsError.code {
-      case 400, 401, 403:
+      case 401:
+        return (
+          "נדרשת התחברות מחדש",
+          "פתחו את אפליקציית Chatmen והתחברו מחדש כדי להמשיך."
+        )
+      case 400, 403:
         return (
           "שגיאת ניתוח",
-          "הניתוח נדחה. בדקו את מפתח ה-API. (\(nsError.code): \(nsError.localizedDescription))"
+          "הניתוח נדחה. פתחו את אפליקציית Chatmen ונסו שוב."
         )
       case 408, 504:
         return (
