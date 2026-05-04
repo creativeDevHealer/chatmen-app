@@ -27,7 +27,13 @@
                                                   "ascApiKeyIssuerId":  "48ac331a-acb0-4bf8-a81c-b71416819c69",
                                                   "ascApiKeyId":  "6GK6SU4P9T",
                                                   "ascAppId":  "6761711033"
-                                              }
+                                              },
+                                      "android":  {
+                                                      "serviceAccountKeyPath":  ".eas-keys/google-play-key.json",
+                                                      "track":  "internal",
+                                                      "releaseStatus":  "draft",
+                                                      "changesNotSentForReview":  false
+                                                  }
                                   }
                }
 }

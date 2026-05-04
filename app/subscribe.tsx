@@ -18,10 +18,25 @@ import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
 import { getPackageBillingLabel, getPackageDisplayTitle } from '@/utils/subscriptions';
 
-// Required by Apple Guideline 3.1.2: terms (Apple's standard EULA) and privacy
-// policy must be reachable from the paywall.
-const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+// Required by Apple Guideline 3.1.2 and Google Play subscription policy: terms
+// and privacy policy must be reachable from the paywall.
+const APPLE_TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const GOOGLE_TERMS_URL = 'https://chatmen-info.vercel.app/he/terms.html';
+const TERMS_URL = Platform.OS === 'android' ? GOOGLE_TERMS_URL : APPLE_TERMS_URL;
 const PRIVACY_URL = 'https://chatmen-info.vercel.app/he/privacy.html';
+
+const APPLE_DISCLOSURE =
+  'המנוי הוא מנוי בחידוש אוטומטי. התשלום יחויב לחשבון ה-Apple ID שלך עם אישור הרכישה. ' +
+  'המנוי מתחדש אוטומטית באותו מחיר ובאותה תקופה אלא אם מבטלים אותו לפחות 24 שעות לפני ' +
+  'תום התקופה הנוכחית. החשבון יחויב על החידוש בתוך 24 השעות שלפני תום התקופה. ' +
+  'ניתן לנהל ולבטל את המנוי בהגדרות חשבון Apple ID במכשיר לאחר הרכישה.';
+
+const GOOGLE_DISCLOSURE =
+  'המנוי הוא מנוי בחידוש אוטומטי. התשלום יחויב לחשבון Google Play שלך עם אישור הרכישה. ' +
+  'המנוי מתחדש אוטומטית באותו מחיר ובאותה תקופה אלא אם מבטלים אותו לפני תום התקופה הנוכחית. ' +
+  'ניתן לנהל ולבטל את המנוי בכל עת דרך Google Play (חשבון → תשלומים ומנויים → מנויים).';
+
+const SUBSCRIPTION_DISCLOSURE = Platform.OS === 'android' ? GOOGLE_DISCLOSURE : APPLE_DISCLOSURE;
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -169,12 +184,7 @@ export default function SubscribeScreen() {
       ) : null}
 
       <View style={styles.disclosure}>
-        <Text style={styles.disclosureText}>
-          המנוי הוא מנוי בחידוש אוטומטי. התשלום יחויב לחשבון ה-Apple ID שלך עם אישור הרכישה.
-          המנוי מתחדש אוטומטית באותו מחיר ובאותה תקופה אלא אם מבטלים אותו לפחות 24 שעות לפני
-          תום התקופה הנוכחית. החשבון יחויב על החידוש בתוך 24 השעות שלפני תום התקופה.
-          ניתן לנהל ולבטל את המנוי בהגדרות חשבון Apple ID במכשיר לאחר הרכישה.
-        </Text>
+        <Text style={styles.disclosureText}>{SUBSCRIPTION_DISCLOSURE}</Text>
         <View style={styles.disclosureLinks}>
           <ScalePressable
             onPress={() => void Linking.openURL(TERMS_URL)}

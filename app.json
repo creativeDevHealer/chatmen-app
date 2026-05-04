@@ -12,9 +12,10 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "45"
+                             "buildNumber":  "46"
                          },
                  "android":  {
+                                 "versionCode":  6,
                                  "icon":  "./android/icon.png",
                                  "adaptiveIcon":  {
                                                       "backgroundColor":  "#07111B",
