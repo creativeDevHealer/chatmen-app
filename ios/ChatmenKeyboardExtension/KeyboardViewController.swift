@@ -799,16 +799,25 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     openHostAppURL(url)
   }
 
-  // Keyboard extensions cannot call UIApplication.shared.open directly. Walk
-  // the responder chain to find an object that responds to openURL: — this is
-  // the documented workaround used by other custom keyboards. Requires
-  // RequestsOpenAccess=true in the extension Info.plist (already set).
+  // Keyboard extensions cannot call UIApplication.shared.open directly (the
+  // Swift-level API is annotated unavailable to extensions). Walk the responder
+  // chain for UIApplication, then invoke the modern, non-deprecated selector
+  // openURL:options:completionHandler: via runtime IMP — current iOS versions
+  // explicitly refuse the deprecated openURL: with "BUG IN CLIENT OF UIKIT".
+  // Requires RequestsOpenAccess=true in the extension Info.plist (already set).
   private func openHostAppURL(_ url: URL) {
-    let selector = sel_registerName("openURL:")
+    let selector = NSSelectorFromString("openURL:options:completionHandler:")
+    typealias OpenURLFunction = @convention(c) (
+      AnyObject, Selector, URL, NSDictionary, Any?
+    ) -> Void
+
     var responder: UIResponder? = self
     while let current = responder {
-      if current.responds(to: selector) {
-        _ = current.perform(selector, with: url)
+      if let application = current as? UIApplication,
+        let method = class_getInstanceMethod(type(of: application), selector) {
+        let imp = method_getImplementation(method)
+        let function = unsafeBitCast(imp, to: OpenURLFunction.self)
+        function(application, selector, url, NSDictionary(), nil)
         return
       }
       responder = current.next
