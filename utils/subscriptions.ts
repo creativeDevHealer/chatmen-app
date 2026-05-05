@@ -26,6 +26,10 @@ type RevenueCatSyncResponse = {
   subscription: BillingSubscription | null;
 };
 
+type SubscribeSimulateResponse = {
+  subscription: BillingSubscription | null;
+};
+
 const revenueCatIosApiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?.trim() || null;
 const revenueCatAndroidApiKey =
   process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?.trim() || null;
@@ -239,6 +243,42 @@ export async function purchaseRevenueCatPackage(
   }
   const result = await Purchases.purchasePackage(selectedPackage);
   return syncRevenueCatSubscriptionState(userId, result.customerInfo);
+}
+
+// QA / Play review bypass: returns a simulated active subscription when the
+// Supabase project has ANDROID_SIMULATE_SUBSCRIBE_KEY set, otherwise null so
+// the caller falls through to the real RevenueCat purchase flow.
+export async function simulateAndroidSubscribe(): Promise<BillingSubscription | null> {
+  if (Platform.OS !== 'android') {
+    return null;
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    return null;
+  }
+
+  const { data, error } = await supabase.functions.invoke<SubscribeSimulateResponse>(
+    'subscribe-simulate',
+    {
+      body: {},
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    }
+  );
+
+  if (error) {
+    type WithStatus = { context?: { response?: Response } };
+    const status = (error as WithStatus).context?.response?.status;
+    if (status === 403) {
+      return null;
+    }
+    return null;
+  }
+
+  return data?.subscription ?? null;
 }
 
 export async function restoreRevenueCatSubscription(

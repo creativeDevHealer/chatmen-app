@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import type { PurchasesPackage } from 'react-native-purchases';
 
 import { useSession } from '@/components/session-context';
@@ -24,6 +24,7 @@ import {
   resetRevenueCatCustomer,
   restoreRevenueCatSubscription,
   shouldRefreshRevenueCatSubscription,
+  simulateAndroidSubscribe,
   SubscriptionOfferingOptions,
 } from '@/utils/subscriptions';
 
@@ -194,6 +195,21 @@ export function SubscriptionProvider({ children }: PropsWithChildren) {
       setError(null);
 
       try {
+        // Android-only Play Console review bypass. The simulate function
+        // returns null unless ANDROID_SIMULATE_SUBSCRIBE_KEY is set on the
+        // Supabase project; in that case we skip RevenueCat entirely and
+        // grant a simulated active subscription so reviewers can exercise
+        // the post-paywall flow without a real Google Play purchase.
+        if (Platform.OS === 'android') {
+          const simulated = await simulateAndroidSubscribe();
+          if (simulated) {
+            setSubscription(simulated);
+            setResolvedUserId(user.id);
+            setIsHydrated(true);
+            return;
+          }
+        }
+
         const nextSubscription = await purchaseRevenueCatPackage(
           user.id,
           selectedPackage,

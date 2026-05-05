@@ -12,7 +12,7 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "50"
+                             "buildNumber":  "51"
                          },
                  "android":  {
                                  "versionCode":  6,
