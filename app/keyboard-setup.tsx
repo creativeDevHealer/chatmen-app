@@ -1,7 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  PermissionsAndroid,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { StartupScreen } from '@/components/startup-screen';
 import { useKeyboardStatus } from '@/components/keyboard-status-context';
@@ -50,6 +57,47 @@ export default function KeyboardSetupScreen() {
       setIsOpeningSettings(false);
     }
   }, [openSettings]);
+
+  // Android-only: the keyboard service needs READ_MEDIA_IMAGES (or
+  // READ_EXTERNAL_STORAGE on API < 33) to observe MediaStore for new
+  // screenshots. The service is not an Activity so it can't request
+  // permissions itself — the host app has to ask.
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    const apiLevel = typeof Platform.Version === 'number' ? Platform.Version : 0;
+    const target =
+      apiLevel >= 33
+        ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
+        : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const already = await PermissionsAndroid.check(target);
+        if (already || cancelled) {
+          return;
+        }
+        await PermissionsAndroid.request(target, {
+          title: 'גישה לתמונות',
+          message:
+            'מקלדת Chatmen צריכה גישה לתמונות כדי לזהות צילומי מסך אוטומטית.',
+          buttonPositive: 'אישור',
+          buttonNegative: 'ביטול',
+        });
+      } catch {
+        // Permission request can fail on misconfigured devices; the keyboard
+        // simply won't auto-detect screenshots until granted via Settings.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

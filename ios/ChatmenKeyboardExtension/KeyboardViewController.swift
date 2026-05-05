@@ -14,6 +14,10 @@ private let geminiRequestTimeout: TimeInterval = 60
 private let geminiResourceTimeout: TimeInterval = 120
 private let screenshotNotificationName = Notification.Name("UIApplicationUserDidTakeScreenshotNotification")
 private let screenshotRecencyWindow: TimeInterval = 60
+// QA 3.2: if the keyboard stays hidden longer than this, the next show is
+// treated as a likely chat-switch (the user navigated away). Brief blink-outs
+// within the same chat re-show before the timer fires and keep the cache.
+private let hideInvalidationDelay: TimeInterval = 1.5
 private let screenshotDetectedBannerText = "\u{2192} זוהה צילום מסך. הקישו להתחלה!"
 private let chatmenAiRequiresSubscriptionNotice =
   "יש להתחבר עם מנוי פעיל באפליקיית Chatmen כדי להשתמש בתכונות הבינה המלאכותית במקלדת."
@@ -394,6 +398,13 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let hasFullAccessKey = "keyboard.hasFullAccess"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
+  // QA 3.2: stored independently of lastSeen so it only suppresses analysis on
+  // explicit chat-switch, not on every keyboard reopen.
+  private let consumedScreenshotIdentifierKey = "keyboard.consumedScreenshotIdentifier"
+  // QA 3.2 cross-app: persisted alongside the in-memory stamp so that an
+  // extension-process restart between host apps (Telegram → WhatsApp etc.)
+  // doesn't lose the session signature and let a stale candidate sneak through.
+  private let screenshotCapturedSessionIdKey = "keyboard.screenshotCapturedSessionId"
   private let keyboardLanguageKey = "keyboard.language"
   private let chatmenAccessGrantedKey = "keyboard.chatmenAccessGranted"
 
@@ -465,6 +476,17 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private var screenshotRefreshTimer: Timer?
   private var pendingDetectedScreenshotIdentifier: String?
   private var suppressDetectedBanner = false
+  // QA 3.2: UUID of the host-app input field (textDocumentProxy.documentIdentifier)
+  // when the current screenshot candidate was first promoted. Compared against
+  // the live document id on each viewDidAppear; a mismatch means the user has
+  // navigated to a different chat and we drop the candidate before it can be
+  // analyzed in the wrong context.
+  private var currentInputSessionId: UUID?
+  private var screenshotCapturedSessionId: UUID?
+  // QA 3.2: pending invalidation triggered when the keyboard stays hidden
+  // longer than HIDE_INVALIDATION_DELAY. Cancelled if the keyboard
+  // reappears in time (brief blink-out within the same chat).
+  private var hideInvalidationWorkItem: DispatchWorkItem?
   private lazy var geminiSession: URLSession = {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = geminiRequestTimeout
@@ -483,6 +505,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     }
     PHPhotoLibrary.shared().unregisterChangeObserver(self)
     screenshotRefreshTimer?.invalidate()
+    hideInvalidationWorkItem?.cancel()
   }
 
   override func viewDidLoad() {
@@ -508,12 +531,97 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    cancelHideInvalidation()
     refreshSharedState()
     markKeyboardAsUsed()
     refreshKeyboardBackdropAppearance()
     startScreenshotRefreshTimerIfNeeded()
+    invalidateScreenshotContextIfSessionChanged()
     refreshLatestScreenshotCandidate(showOnlyIfRecent: true, allowSimulatorFallback: isRunningInSimulator)
     refreshChatmenAccessGate()
+  }
+
+  private func cancelHideInvalidation() {
+    hideInvalidationWorkItem?.cancel()
+    hideInvalidationWorkItem = nil
+  }
+
+  private func scheduleHideInvalidation() {
+    cancelHideInvalidation()
+    let item = DispatchWorkItem { [weak self] in
+      guard let self else { return }
+      self.hideInvalidationWorkItem = nil
+      self.invalidateScreenshotContextForExtendedHide()
+    }
+    hideInvalidationWorkItem = item
+    DispatchQueue.main.asyncAfter(deadline: .now() + hideInvalidationDelay, execute: item)
+  }
+
+  private func invalidateScreenshotContextForExtendedHide() {
+    if let consumedId = latestScreenshotCandidate?.localIdentifier {
+      sharedDefaults?.set(consumedId, forKey: consumedScreenshotIdentifierKey)
+    }
+    dismissCurrentScreenshotContext()
+    cachedRequestSignature = nil
+    cachedSuggestions = []
+    assistantState = .hidden
+    assistantHeaderText = nil
+    screenshotCapturedSessionId = nil
+    sharedDefaults?.removeObject(forKey: screenshotCapturedSessionIdKey)
+  }
+
+  private var keyboardDocumentIdentifier: UUID? {
+    if #available(iOS 14, *) {
+      return textDocumentProxy.documentIdentifier
+    }
+    return nil
+  }
+
+  // QA 3.2: when the host app rebinds the keyboard to a different text field
+  // (e.g. user navigated WhatsApp from Chat A's compose box to Chat B's),
+  // documentIdentifier changes. If we still hold a screenshot stamped from the
+  // previous session, drop it + cached results. Brief blink-outs that come
+  // back to the same field have the same UUID and are no-ops here.
+  private func invalidateScreenshotContextIfSessionChanged() {
+    let newSessionId = keyboardDocumentIdentifier
+
+    // Restore from persisted defaults if memory was wiped (e.g. extension
+    // process was reloaded when switching from Telegram to WhatsApp).
+    if screenshotCapturedSessionId == nil,
+      let storedString = sharedDefaults?.string(forKey: screenshotCapturedSessionIdKey),
+      let storedUUID = UUID(uuidString: storedString) {
+      screenshotCapturedSessionId = storedUUID
+    }
+
+    if let stampedSessionId = screenshotCapturedSessionId,
+      let newSessionId,
+      stampedSessionId != newSessionId {
+      // Only mark a specific photo as consumed if we actually have one in
+      // memory. lastSeenScreenshotIdentifierKey can already be the user's
+      // brand-new screenshot (the photo library observer updates it as soon
+      // as a fresh shot lands) — stamping that would suppress detection.
+      if let consumedId = latestScreenshotCandidate?.localIdentifier {
+        sharedDefaults?.set(consumedId, forKey: consumedScreenshotIdentifierKey)
+      }
+      dismissCurrentScreenshotContext()
+      cachedRequestSignature = nil
+      cachedSuggestions = []
+      assistantState = .hidden
+      assistantHeaderText = nil
+      screenshotCapturedSessionId = nil
+      sharedDefaults?.removeObject(forKey: screenshotCapturedSessionIdKey)
+    } else if screenshotCapturedSessionId == nil,
+      latestScreenshotCandidate != nil,
+      let newSessionId {
+      // Backfill: viewDidLoad's refresh may have set a candidate before we had
+      // a session id to stamp. Treat the first session we observe as the one
+      // that owns the candidate; future viewDidAppears can then detect a real
+      // chat switch.
+      screenshotCapturedSessionId = newSessionId
+      sharedDefaults?.set(newSessionId.uuidString, forKey: screenshotCapturedSessionIdKey)
+    }
+
+    currentInputSessionId = newSessionId
   }
 
   override func viewDidLayoutSubviews() {
@@ -539,6 +647,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     suggestionTask?.cancel()
     screenshotRefreshTimer?.invalidate()
     screenshotRefreshTimer = nil
+    scheduleHideInvalidation()
   }
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -1955,6 +2064,18 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       latestScreenshotCandidate = findLatestScreenshotCandidate(showOnlyIfRecent: false)
     }
 
+    // QA 3.2: if this exact file was already invalidated due to a chat-switch,
+    // refuse to re-resurrect it as a candidate — even though it's still the
+    // latest photo in the library. A new screenshot (different id) would land
+    // here normally and clear past this guard.
+    let consumedScreenshotIdentifier = sharedDefaults?.string(
+      forKey: consumedScreenshotIdentifierKey
+    )
+    if let candidateId = latestScreenshotCandidate?.localIdentifier,
+      candidateId == consumedScreenshotIdentifier {
+      latestScreenshotCandidate = nil
+    }
+
     let currentIdentifier = latestScreenshotCandidate?.localIdentifier
     let didChangeInMemory = currentIdentifier != previousIdentifier
     let didChangeAcrossSessions = currentIdentifier != storedIdentifier
@@ -1980,6 +2101,16 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
     if shouldPromoteDetectedScreenshot {
       pendingDetectedScreenshotIdentifier = currentIdentifier
+      // QA 3.2: only stamp the session on initial promotion (a genuinely fresh
+      // screenshot). Re-discoveries of the same id do not pass this branch, so
+      // the stamp keeps the session in which the screenshot was first detected.
+      // Also persist so a process restart in another host app can compare.
+      screenshotCapturedSessionId = currentInputSessionId
+      if let sessionId = currentInputSessionId {
+        sharedDefaults?.set(sessionId.uuidString, forKey: screenshotCapturedSessionIdKey)
+      } else {
+        sharedDefaults?.removeObject(forKey: screenshotCapturedSessionIdKey)
+      }
       suppressDetectedBanner = false
       suggestionTask?.cancel()
       assistantState = .hidden

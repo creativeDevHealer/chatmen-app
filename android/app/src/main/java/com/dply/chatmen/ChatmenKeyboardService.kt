@@ -57,6 +57,12 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     private const val KEYCODE_SPACER = -1099
     private const val MIN_SCREENSHOT_LOADING_MS = 650L
     private const val SCREENSHOT_RECENCY_WINDOW_MS = 60_000L
+    // QA 3.2: if the input view stays hidden longer than this, the next show
+    // is treated as a likely chat-switch (the user navigated away and came
+    // back — even within the same host app like Telegram, where the EditText
+    // is reused so fingerprint comparison alone can't catch it). Brief
+    // blink-outs within the same chat cancel the timer and keep the cache.
+    private const val HIDE_INVALIDATION_DELAY_MS = 1_500L
     private const val MAX_GEMINI_SCREENSHOT_BYTES = 5 * 1024 * 1024
     private const val SCREENSHOT_READ_RETRIES = 5
     private const val SCREENSHOT_READ_RETRY_DELAY_MS = 180L
@@ -166,6 +172,13 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private var cachedScreenshotRecordId = Long.MIN_VALUE
   private var cachedScreenshotAnalysisResult: ScreenshotAnalysisResult? = null
   private var suppressDetectedBanner = false
+  // QA 3.2: fingerprint of the host-app input field that captured the current
+  // screenshot candidate. When the user navigates to a different chat, the
+  // EditorInfo's fieldId changes; comparing in onStartInputView lets us drop
+  // the cached screenshot before it can be analyzed in the wrong context.
+  private var currentInputSessionFingerprint: String? = null
+  private var screenshotCapturedFingerprint: String? = null
+  private var hideInvalidationRunnable: Runnable? = null
   private lateinit var brandButton: ImageButton
   private lateinit var composeButton: ImageButton
 
@@ -342,20 +355,99 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
   override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
     super.onStartInputView(info, restarting)
+    cancelHideInvalidation()
     applyChatmenAccessGate()
     registerScreenshotObserverIfNeeded()
+    invalidateScreenshotContextIfSessionChanged(info)
     if (!showPendingScreenshotIfRecent()) {
       inspectLatestMedia(showOnlyIfRecent = true)
     }
+  }
+
+  private fun cancelHideInvalidation() {
+    hideInvalidationRunnable?.let { mainHandler.removeCallbacks(it) }
+    hideInvalidationRunnable = null
+  }
+
+  private fun scheduleHideInvalidation() {
+    cancelHideInvalidation()
+    val task = Runnable {
+      hideInvalidationRunnable = null
+      invalidateScreenshotContextForExtendedHide()
+    }
+    hideInvalidationRunnable = task
+    mainHandler.postDelayed(task, HIDE_INVALIDATION_DELAY_MS)
+  }
+
+  private fun invalidateScreenshotContextForExtendedHide() {
+    val seenId = activeScreenshotRecord?.id ?: pendingScreenshotRecord?.id
+    if (seenId != null && seenId != Long.MIN_VALUE) {
+      lastHandledMediaId = seenId
+    }
+    clearActiveScreenshot()
+    cachedScreenshotAnalysisResult = null
+    cachedScreenshotRecordId = Long.MIN_VALUE
+    screenshotAnalysisGeneration++
+  }
+
+  private fun computeInputSessionFingerprint(info: EditorInfo?): String? {
+    val ei = info ?: return null
+    if (ei.fieldId == 0) return null
+    return "${ei.packageName ?: ""}::${ei.fieldId}"
+  }
+
+  // Single write path so the in-memory stamp and the persisted copy never
+  // disagree. Persisted copy survives an IME service restart between host apps.
+  private fun stampScreenshotCapturedFingerprint(fingerprint: String?) {
+    screenshotCapturedFingerprint = fingerprint
+    ChatmenKeyboardPreferences.setScreenshotCapturedFingerprint(this, fingerprint)
+  }
+
+  // QA 3.2: triggered on every input view show. If the current input field is
+  // different from the one that captured the cached screenshot, the user has
+  // navigated to a different chat — drop the cache so analysis can't fire on
+  // a screenshot from the previous conversation. Brief blink-outs that re-bind
+  // the same field have the same fieldId, so they don't trigger this.
+  private fun invalidateScreenshotContextIfSessionChanged(info: EditorInfo?) {
+    val newFingerprint = computeInputSessionFingerprint(info)
+
+    // Restore from prefs if memory was wiped (IME service restarted between
+    // host apps, e.g. Telegram → WhatsApp under memory pressure).
+    if (screenshotCapturedFingerprint == null) {
+      screenshotCapturedFingerprint =
+        ChatmenKeyboardPreferences.getScreenshotCapturedFingerprint(this)
+    }
+
+    val stamped = screenshotCapturedFingerprint
+
+    if (stamped != null && newFingerprint != null && stamped != newFingerprint) {
+      // Only mark a specific screenshot as consumed if we actually have one in
+      // memory. The "latest in MediaStore" might be the user's BRAND NEW
+      // screenshot they just took — never stamp that.
+      val seenId = activeScreenshotRecord?.id ?: pendingScreenshotRecord?.id
+      if (seenId != null && seenId != Long.MIN_VALUE) {
+        lastHandledMediaId = seenId
+      }
+      clearActiveScreenshot()
+      cachedScreenshotAnalysisResult = null
+      cachedScreenshotRecordId = Long.MIN_VALUE
+      screenshotAnalysisGeneration++
+      hideScreenshotBanner(animated = false)
+      hideScreenshotAssistant(animated = false)
+    }
+
+    currentInputSessionFingerprint = newFingerprint
   }
 
   override fun onFinishInputView(finishingInput: Boolean) {
     super.onFinishInputView(finishingInput)
     hideScreenshotBanner(animated = false)
     hideScreenshotAssistant(animated = false)
+    scheduleHideInvalidation()
   }
 
   override fun onDestroy() {
+    cancelHideInvalidation()
     unregisterScreenshotObserver()
     stopScreenshotLoadingAnimation()
     assistantExecutor.shutdownNow()
@@ -1094,6 +1186,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     pendingScreenshotId = Long.MIN_VALUE
     pendingScreenshotTimestampMs = 0L
     suppressDetectedBanner = false
+    stampScreenshotCapturedFingerprint(null)
   }
 
   private fun registerScreenshotObserverIfNeeded() {
@@ -1149,6 +1242,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       lastHandledMediaId = latest.id
       invalidateCachedScreenshotAnalysisIfDifferent(latest.id)
       activeScreenshotRecord = latest
+      stampScreenshotCapturedFingerprint(currentInputSessionFingerprint)
       suppressDetectedBanner = false
       hideScreenshotAssistant(animated = false)
       showScreenshotBanner()
@@ -1158,6 +1252,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     pendingScreenshotId = latest.id
     pendingScreenshotTimestampMs = latest.timestampMs
     pendingScreenshotRecord = latest
+    stampScreenshotCapturedFingerprint(currentInputSessionFingerprint)
     invalidateCachedScreenshotAnalysisIfDifferent(latest.id)
     suppressDetectedBanner = false
   }
@@ -1180,6 +1275,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     lastHandledMediaId = latest.id
     invalidateCachedScreenshotAnalysisIfDifferent(latest.id)
     activeScreenshotRecord = latest
+    stampScreenshotCapturedFingerprint(currentInputSessionFingerprint)
     suppressDetectedBanner = false
     hideScreenshotAssistant(animated = false)
     showScreenshotBanner()
@@ -1200,6 +1296,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     lastHandledMediaId = pendingScreenshotId
     pendingScreenshotRecord?.let { invalidateCachedScreenshotAnalysisIfDifferent(it.id) }
     activeScreenshotRecord = pendingScreenshotRecord
+    stampScreenshotCapturedFingerprint(currentInputSessionFingerprint)
     pendingScreenshotId = Long.MIN_VALUE
     pendingScreenshotTimestampMs = 0L
     pendingScreenshotRecord = null

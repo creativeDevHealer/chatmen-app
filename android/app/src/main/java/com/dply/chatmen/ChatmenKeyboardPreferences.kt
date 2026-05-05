@@ -12,7 +12,32 @@ object ChatmenKeyboardPreferences {
   private const val KEY_PROXY_SUPABASE_URL = "proxy_supabase_url"
   private const val KEY_PROXY_ACCESS_TOKEN = "proxy_access_token"
   private const val KEY_PROXY_TOKEN_EXPIRES_AT = "proxy_token_expires_at"
+  // QA 3.2: persisted so that an IME process restart between host apps
+  // (Telegram → WhatsApp) doesn't lose the input-session signature that the
+  // cached screenshot was tied to.
+  private const val KEY_SCREENSHOT_CAPTURED_FINGERPRINT = "screenshot_captured_fingerprint"
   private const val LANGUAGE_ENGLISH = "en"
+
+  fun setScreenshotCapturedFingerprint(context: Context, fingerprint: String?) {
+    context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .apply {
+        if (fingerprint.isNullOrEmpty()) {
+          remove(KEY_SCREENSHOT_CAPTURED_FINGERPRINT)
+        } else {
+          putString(KEY_SCREENSHOT_CAPTURED_FINGERPRINT, fingerprint)
+        }
+      }
+      .apply()
+  }
+
+  fun getScreenshotCapturedFingerprint(context: Context): String? {
+    return context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_SCREENSHOT_CAPTURED_FINGERPRINT, null)
+      ?.takeIf { it.isNotEmpty() }
+  }
 
   fun setGeminiRuntimeConfig(
     context: Context,
