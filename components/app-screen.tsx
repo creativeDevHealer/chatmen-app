@@ -17,6 +17,7 @@ type AppScreenProps = PropsWithChildren<{
   onBack?: () => void;
   scroll?: boolean;
   showBack?: boolean;
+  showMenu?: boolean;
 }>;
 
 export function AppScreen({
@@ -25,6 +26,7 @@ export function AppScreen({
   onBack,
   scroll = true,
   showBack = false,
+  showMenu = true,
 }: AppScreenProps) {
   const { openMenu } = useAppShell();
   const isFocused = useIsFocused();
@@ -54,17 +56,19 @@ export function AppScreen({
             </View>
           </Reveal>
 
-          <View style={styles.headerRight}>
-            <Reveal delay={90} duration={420} from="right">
-              <ScalePressable
-                onPress={openMenu}
-                hitSlop={8}
-                style={styles.menuButton}
-                scaleTo={0.9}>
-                <MaterialIcons name="menu" size={ui.scale(28)} color={Palette.text} />
-              </ScalePressable>
-            </Reveal>
-          </View>
+          {showMenu ? (
+            <View style={styles.headerRight}>
+              <Reveal delay={90} duration={420} from="right">
+                <ScalePressable
+                  onPress={openMenu}
+                  hitSlop={8}
+                  style={styles.menuButton}
+                  scaleTo={0.9}>
+                  <MaterialIcons name="menu" size={ui.scale(28)} color={Palette.text} />
+                </ScalePressable>
+              </Reveal>
+            </View>
+          ) : null}
         </View>
 
         {scroll ? (

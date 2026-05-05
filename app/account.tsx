@@ -183,7 +183,7 @@ export default function AccountScreen() {
   const accountEmail = profile?.email ?? user?.email ?? 'אין כתובת אימייל';
 
   return (
-    <AppScreen scroll showBack onBack={() => router.back()}>
+    <AppScreen scroll showBack showMenu={false} onBack={() => router.back()}>
       <Reveal delay={40} duration={360} from="left">
         <View style={styles.header}>
           <Text style={styles.title}>חשבון</Text>

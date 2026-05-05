@@ -3,7 +3,9 @@ package com.dply.chatmen
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.content.ActivityNotFoundException
 import android.content.ContentUris
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -211,6 +213,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       }
     }
     composeButton.setOnClickListener { returnToTypingMode() }
+    root.findViewById<TextView>(R.id.chatmen_access_open_app).setOnClickListener {
+      openSubscribePageInHostApp()
+    }
     root.findViewById<TextView>(R.id.chatmen_access_switch_keyboard).setOnClickListener {
       openOtherInputMethod()
     }
@@ -295,6 +300,17 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       }
     } else {
       imm.showInputMethodPicker()
+    }
+  }
+
+  private fun openSubscribePageInHostApp() {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("chatmen://subscribe")).apply {
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    try {
+      startActivity(intent)
+    } catch (error: ActivityNotFoundException) {
+      Log.w(TAG, "Unable to launch host app for subscribe deep link", error)
     }
   }
 

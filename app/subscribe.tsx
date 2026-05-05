@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Linking,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -37,6 +36,45 @@ const GOOGLE_DISCLOSURE =
   'ניתן לנהל ולבטל את המנוי בכל עת דרך Google Play (חשבון → תשלומים ומנויים → מנויים).';
 
 const SUBSCRIPTION_DISCLOSURE = Platform.OS === 'android' ? GOOGLE_DISCLOSURE : APPLE_DISCLOSURE;
+
+function computeAnnualSavingsPercent(
+  annual: PurchasesPackage | null,
+  weekly: PurchasesPackage | null
+): number | null {
+  const annualPrice = annual?.product.price;
+  const weeklyPrice = weekly?.product.price;
+
+  if (!annualPrice || !weeklyPrice) {
+    return null;
+  }
+
+  const equivalentAnnualAtWeeklyRate = weeklyPrice * 52;
+
+  if (annualPrice >= equivalentAnnualAtWeeklyRate) {
+    return null;
+  }
+
+  return Math.round((1 - annualPrice / equivalentAnnualAtWeeklyRate) * 100);
+}
+
+// Reuses the currency symbol/separator from a RevenueCat priceString so the
+// derived per-week amount renders consistently with the storefront locale.
+function formatPriceLike(template: string, value: number): string {
+  const match = template.match(/-?[\d.,]+/);
+
+  if (!match || match.index == null) {
+    return value.toFixed(2);
+  }
+
+  const number = match[0];
+  const usesCommaDecimal = number.includes(',') && !number.includes('.');
+  const formatted = value.toFixed(2);
+  const replacement = usesCommaDecimal ? formatted.replace('.', ',') : formatted;
+
+  return `${template.slice(0, match.index)}${replacement}${template.slice(
+    match.index + number.length
+  )}`;
+}
 
 export default function SubscribeScreen() {
   const ui = useResponsiveMetrics();
@@ -142,12 +180,23 @@ export default function SubscribeScreen() {
         ))}
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.planList}
-        horizontal
-        showsHorizontalScrollIndicator={false}>
+      <View style={styles.planList}>
         {planOptions.map((plan) => {
           const isSelected = selectedPackage?.identifier === plan.identifier;
+          const isAnnual = plan.identifier === annualPackage?.identifier;
+          const savingsPercent = isAnnual
+            ? computeAnnualSavingsPercent(annualPackage, weeklyPackage)
+            : null;
+          const weeklyEquivalent = isAnnual ? plan.product.price / 52 : null;
+          const headlinePrice =
+            weeklyEquivalent != null
+              ? formatPriceLike(plan.product.priceString, weeklyEquivalent)
+              : plan.product.priceString;
+          const showStrikethrough =
+            isAnnual && savingsPercent != null && weeklyPackage != null;
+          const billingLine = isAnnual
+            ? `${getPackageBillingLabel(plan)} ${plan.product.priceString}`
+            : getPackageBillingLabel(plan);
 
           return (
             <ScalePressable
@@ -155,19 +204,34 @@ export default function SubscribeScreen() {
               onPress={() => setSelectedPackageIdentifier(plan.identifier)}
               scaleTo={0.985}
               style={[styles.planCard, isSelected && styles.planCardSelected]}>
+              {isAnnual ? (
+                <View pointerEvents="none" style={styles.planBadgeWrap}>
+                  <View style={styles.planBadge}>
+                    <Text style={styles.planBadgeText}>
+                      {savingsPercent != null ? `חסכו ${savingsPercent}%` : 'מומלץ'}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
               <View style={styles.planHeaderRow}>
                 <Text style={styles.planTitle}>{getPackageDisplayTitle(plan)}</Text>
               </View>
 
-              <Text style={styles.planPrice}>{plan.product.priceString}</Text>
-              <Text style={styles.planMeta}>{getPackageBillingLabel(plan)}</Text>
-              <Text style={styles.planDescription}>
-                {plan.product.description?.trim() || `גישה ${getPackageDisplayTitle(plan)} ל-Chatmen.`}
-              </Text>
+              <View style={styles.planPriceRow}>
+                <Text style={styles.pricePeriod}>לשבוע</Text>
+                <Text style={styles.priceCurrent}>{headlinePrice}</Text>
+                {showStrikethrough ? (
+                  <Text style={styles.priceStruck}>
+                    {weeklyPackage.product.priceString}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.planMeta}>{billingLine}</Text>
             </ScalePressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {combinedError ? (
         <View style={styles.errorBanner}>
@@ -289,22 +353,49 @@ function getStyles(
       textAlign:'left'
     },
     planList: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
       gap: scale(12),
-      paddingRight: scale(4),
     },
     planCard: {
-      width: scale(228, 0.9, 1.04),
+      flex: 1,
+      minWidth: 0,
       borderRadius: scale(18),
       borderWidth: 1,
       borderColor: Palette.line,
       backgroundColor: '#151518',
-      paddingHorizontal: scale(16),
+      paddingHorizontal: scale(14),
       paddingVertical: vertical(16),
       gap: vertical(8),
     },
     planCardSelected: {
       borderColor: Palette.accent,
       backgroundColor: 'rgba(255,69,58,0.08)',
+    },
+    planBadgeWrap: {
+      position: 'absolute',
+      top: -scale(11),
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      zIndex: 1,
+    },
+    planBadge: {
+      borderRadius: scale(999),
+      backgroundColor: Palette.accent,
+      paddingHorizontal: scale(10),
+      paddingVertical: vertical(3),
+      borderWidth: 1,
+      borderColor: Palette.background,
+    },
+    planBadgeText: {
+      color: Palette.text,
+      fontSize: scale(11, 0.94, 1.02),
+      lineHeight: scale(14, 0.94, 1.02),
+      letterSpacing: scale(0.6, 0.92, 1.04),
+      textTransform: 'uppercase',
+      fontFamily: Fonts.display,
+      includeFontPadding: false,
     },
     planHeaderRow: {
       flexDirection: 'row',
@@ -320,30 +411,41 @@ function getStyles(
       includeFontPadding: false,
       textAlign:'left'
     },
-    planPrice: {
+    planPriceRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      flexWrap: 'wrap',
+      gap: scale(6),
+    },
+    pricePeriod: {
+      color: Palette.textMuted,
+      fontSize: scale(13, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+      includeFontPadding: false,
+    },
+    priceCurrent: {
       color: Palette.text,
-      fontSize: scale(28, 0.9, 1.02),
-      lineHeight: scale(32, 0.9, 1.02),
+      fontSize: scale(24, 0.9, 1.02),
+      lineHeight: scale(28, 0.9, 1.02),
       fontFamily: Fonts.display,
       includeFontPadding: false,
-      textAlign:'left'
+    },
+    priceStruck: {
+      color: Palette.textMuted,
+      fontSize: scale(15, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
+      fontFamily: Fonts.sans,
+      textDecorationLine: 'line-through',
+      includeFontPadding: false,
     },
     planMeta: {
       color: Palette.textMuted,
       fontSize: scale(13, 0.94, 1.02),
-      lineHeight: scale(16, 0.94, 1.02),
-      textTransform: 'uppercase',
-      letterSpacing: scale(0.9, 0.92, 1.04),
-      fontFamily: Fonts.display,
-      textAlign:'left',
-      includeFontPadding: false,
-    },
-    planDescription: {
-      color: Palette.textMuted,
-      fontSize: scale(14, 0.94, 1.02),
-      lineHeight: scale(20, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
       fontFamily: Fonts.sans,
-      textAlign:'left'
+      textAlign: 'left',
+      includeFontPadding: false,
     },
     errorBanner: {
       borderRadius: scale(16),
@@ -379,8 +481,8 @@ function getStyles(
     },
     disclosureText: {
       color: Palette.textMuted,
-      fontSize: scale(11.5, 0.94, 1.02),
-      lineHeight: scale(16, 0.94, 1.02),
+      fontSize: scale(13, 0.94, 1.02),
+      lineHeight: scale(18, 0.94, 1.02),
       fontFamily: Fonts.sans,
       textAlign: 'left',
     },

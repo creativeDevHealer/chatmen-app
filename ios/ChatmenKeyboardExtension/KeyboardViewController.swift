@@ -607,18 +607,27 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     gateBody.numberOfLines = 0
     gateBody.textAlignment = .center
 
+    let openAppButton = UIButton(type: .custom)
+    openAppButton.setTitle("הירשמו באפליקציה", for: .normal)
+    openAppButton.setTitleColor(.white, for: .normal)
+    openAppButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+    openAppButton.backgroundColor = KeyboardChrome.brandAccent
+    openAppButton.layer.cornerRadius = 10
+    openAppButton.clipsToBounds = true
+    openAppButton.contentEdgeInsets = UIEdgeInsets(top: 10, left: 18, bottom: 10, right: 18)
+    openAppButton.addTarget(self, action: #selector(handleOpenSubscribeFromGate), for: .touchUpInside)
+
     let switchImeButton = UIButton(type: .custom)
     switchImeButton.setTitle("החלפת מקלדת", for: .normal)
-    switchImeButton.setTitleColor(.white, for: .normal)
-    switchImeButton.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
-    switchImeButton.backgroundColor = KeyboardChrome.brandAccent
-    switchImeButton.layer.cornerRadius = 10
-    switchImeButton.clipsToBounds = true
-    switchImeButton.contentEdgeInsets = UIEdgeInsets(top: 10, left: 18, bottom: 10, right: 18)
+    switchImeButton.setTitleColor(.secondaryLabel, for: .normal)
+    switchImeButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
+    switchImeButton.backgroundColor = .clear
+    switchImeButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
     switchImeButton.addTarget(self, action: #selector(handleSwitchKeyboardFromGate), for: .touchUpInside)
 
     accessGateStack.addArrangedSubview(gateTitle)
     accessGateStack.addArrangedSubview(gateBody)
+    accessGateStack.addArrangedSubview(openAppButton)
     accessGateStack.addArrangedSubview(switchImeButton)
 
     view.addSubview(accessGateStack)
@@ -671,6 +680,30 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   @objc
   private func handleSwitchKeyboardFromGate() {
     advanceToNextInputMode()
+  }
+
+  @objc
+  private func handleOpenSubscribeFromGate() {
+    guard let url = URL(string: "chatmen://subscribe") else {
+      return
+    }
+    openHostAppURL(url)
+  }
+
+  // Keyboard extensions cannot call UIApplication.shared.open directly. Walk
+  // the responder chain to find an object that responds to openURL: — this is
+  // the documented workaround used by other custom keyboards. Requires
+  // RequestsOpenAccess=true in the extension Info.plist (already set).
+  private func openHostAppURL(_ url: URL) {
+    let selector = sel_registerName("openURL:")
+    var responder: UIResponder? = self
+    while let current = responder {
+      if current.responds(to: selector) {
+        _ = current.perform(selector, with: url)
+        return
+      }
+      responder = current.next
+    }
   }
 
   private func setupTopBar() {
