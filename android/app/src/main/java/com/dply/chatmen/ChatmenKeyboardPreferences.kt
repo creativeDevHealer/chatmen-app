@@ -193,6 +193,15 @@ object ChatmenKeyboardPreferences {
     val expiresAt = prefs.getLong(KEY_PROXY_TOKEN_EXPIRES_AT, 0L)
 
     if (url.isEmpty() || token.isEmpty()) return null
+
+    // Treat tokens already expired (or expiring within 60s) as missing so the
+    // user sees the intentional "open Chatmen to reconnect" UI instead of a
+    // mid-request 401 from the proxy. The host app refreshes on launch and
+    // pushes a new token via setProxyConfig.
+    if (expiresAt > 0L && expiresAt <= System.currentTimeMillis() + 60_000L) {
+      return null
+    }
+
     return ProxyConfig(url, token, expiresAt)
   }
 }

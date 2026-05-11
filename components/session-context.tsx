@@ -113,7 +113,26 @@ export function SessionProvider({ children }: PropsWithChildren) {
           data: { session },
         } = await supabase.auth.getSession();
 
-        await syncSession(session);
+        let activeSession = session;
+
+        // If the cached access_token is expired or about to expire, refresh
+        // before syncing to the keyboard extension — otherwise the keyboard
+        // gets handed a stale Bearer and 401s on first use.
+        if (session?.expires_at) {
+          const expiresMs = session.expires_at * 1000;
+          if (expiresMs - Date.now() < 60_000) {
+            try {
+              const { data, error } = await supabase.auth.refreshSession();
+              if (!error && data.session) {
+                activeSession = data.session;
+              }
+            } catch (error) {
+              console.warn('[chatmen] bootstrap refresh failed', error);
+            }
+          }
+        }
+
+        await syncSession(activeSession);
       } finally {
         if (active) {
           setIsReady(true);

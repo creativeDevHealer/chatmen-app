@@ -2,7 +2,7 @@
     "expo":  {
                  "name":  "chatmen",
                  "slug":  "chatmen",
-                 "version":  "1.0.1",
+                 "version":  "1.0.2",
                  "orientation":  "portrait",
                  "icon":  "./assets/images/icon.png",
                  "scheme":  "chatmen",
@@ -12,7 +12,7 @@
                              "supportsTablet":  true,
                              "bundleIdentifier":  "com.dply.chatmen",
                              "appleTeamId":  "18913006357",
-                             "buildNumber":  "51"
+                             "buildNumber":  "54"
                          },
                  "android":  {
                                  "versionCode":  6,

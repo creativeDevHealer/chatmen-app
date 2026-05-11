@@ -777,6 +777,21 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
       return nil
     }
 
+    // Treat tokens already expired (or expiring within 60s) as missing so the
+    // user sees the intentional "open Chatmen to reconnect" UI instead of a
+    // mid-request 401 from the proxy. The host app refreshes on launch and
+    // syncs the new token to shared UserDefaults.
+    if expiresAt > 0 {
+      let nowMs = Date().timeIntervalSince1970 * 1000
+      if expiresAt <= nowMs + 60_000 {
+        NSLog(
+          "[Chatmen] proxy: cached token expired (expiresAt=%.0f now=%.0f)",
+          expiresAt, nowMs
+        )
+        return nil
+      }
+    }
+
     return ChatmenProxyConfig(supabaseUrl: url, accessToken: token, expiresAtMs: expiresAt)
   }
 
