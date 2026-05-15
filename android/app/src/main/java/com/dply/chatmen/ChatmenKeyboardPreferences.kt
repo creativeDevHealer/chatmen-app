@@ -12,6 +12,8 @@ object ChatmenKeyboardPreferences {
   private const val KEY_PROXY_SUPABASE_URL = "proxy_supabase_url"
   private const val KEY_PROXY_ACCESS_TOKEN = "proxy_access_token"
   private const val KEY_PROXY_TOKEN_EXPIRES_AT = "proxy_token_expires_at"
+  private const val KEY_PROXY_REFRESH_TOKEN = "proxy_refresh_token"
+  private const val KEY_PROXY_SUPABASE_ANON_KEY = "proxy_supabase_anon_key"
   // QA 3.2: persisted so that an IME process restart between host apps
   // (Telegram → WhatsApp) doesn't lose the input-session signature that the
   // cached screenshot was tied to.
@@ -156,6 +158,8 @@ object ChatmenKeyboardPreferences {
     supabaseUrl: String?,
     accessToken: String?,
     expiresAtMs: Long,
+    refreshToken: String?,
+    supabaseAnonKey: String?,
   ) {
     context
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -176,6 +180,21 @@ object ChatmenKeyboardPreferences {
           putString(KEY_PROXY_ACCESS_TOKEN, trimmedToken)
           putLong(KEY_PROXY_TOKEN_EXPIRES_AT, expiresAtMs)
         }
+
+        val trimmedRefresh = refreshToken?.trim().orEmpty()
+        if (trimmedRefresh.isEmpty()) {
+          remove(KEY_PROXY_REFRESH_TOKEN)
+        } else {
+          putString(KEY_PROXY_REFRESH_TOKEN, trimmedRefresh)
+        }
+
+        // The Supabase publishable (anon) key is required as the `apikey` header
+        // when the keyboard refreshes the access token. Keep it across sign-outs
+        // (it's not secret — bundled in host env), so don't clear when null.
+        val trimmedAnon = supabaseAnonKey?.trim().orEmpty()
+        if (trimmedAnon.isNotEmpty()) {
+          putString(KEY_PROXY_SUPABASE_ANON_KEY, trimmedAnon)
+        }
       }
       .commit()
   }
@@ -184,24 +203,57 @@ object ChatmenKeyboardPreferences {
     val supabaseUrl: String,
     val accessToken: String,
     val expiresAtMs: Long,
-  )
+    val refreshToken: String,
+    val supabaseAnonKey: String,
+  ) {
+    val isAccessTokenUsable: Boolean
+      get() {
+        if (accessToken.isEmpty()) return false
+        if (expiresAtMs <= 0L) return true
+        return expiresAtMs > System.currentTimeMillis() + 60_000L
+      }
 
+    val canRefresh: Boolean
+      get() = refreshToken.isNotEmpty() && supabaseAnonKey.isNotEmpty()
+  }
+
+  /**
+   * Returns the cached proxy config without rejecting expired tokens; callers
+   * (see ChatmenKeyboardGeminiClient) are expected to invoke refresh when
+   * `isAccessTokenUsable` is false but `canRefresh` is true. The keyboard cannot
+   * wake the host, so it must mint its own access token from the refresh token.
+   */
   fun getProxyConfig(context: Context): ProxyConfig? {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val url = prefs.getString(KEY_PROXY_SUPABASE_URL, null)?.trim().orEmpty()
     val token = prefs.getString(KEY_PROXY_ACCESS_TOKEN, null)?.trim().orEmpty()
     val expiresAt = prefs.getLong(KEY_PROXY_TOKEN_EXPIRES_AT, 0L)
+    val refresh = prefs.getString(KEY_PROXY_REFRESH_TOKEN, null)?.trim().orEmpty()
+    val anon = prefs.getString(KEY_PROXY_SUPABASE_ANON_KEY, null)?.trim().orEmpty()
 
-    if (url.isEmpty() || token.isEmpty()) return null
+    if (url.isEmpty()) return null
+    if (token.isEmpty() && refresh.isEmpty()) return null
 
-    // Treat tokens already expired (or expiring within 60s) as missing so the
-    // user sees the intentional "open Chatmen to reconnect" UI instead of a
-    // mid-request 401 from the proxy. The host app refreshes on launch and
-    // pushes a new token via setProxyConfig.
-    if (expiresAt > 0L && expiresAt <= System.currentTimeMillis() + 60_000L) {
-      return null
-    }
+    return ProxyConfig(url, token, expiresAt, refresh, anon)
+  }
 
-    return ProxyConfig(url, token, expiresAt)
+  fun persistRefreshedTokens(
+    context: Context,
+    accessToken: String,
+    expiresAtMs: Long,
+    refreshToken: String?,
+  ) {
+    context
+      .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .apply {
+        putString(KEY_PROXY_ACCESS_TOKEN, accessToken)
+        putLong(KEY_PROXY_TOKEN_EXPIRES_AT, expiresAtMs)
+        val trimmedRefresh = refreshToken?.trim().orEmpty()
+        if (trimmedRefresh.isNotEmpty()) {
+          putString(KEY_PROXY_REFRESH_TOKEN, trimmedRefresh)
+        }
+      }
+      .commit()
   }
 }

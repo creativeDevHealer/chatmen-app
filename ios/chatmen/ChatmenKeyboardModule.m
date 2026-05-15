@@ -12,6 +12,8 @@ static NSString * const ChatmenKeyboardChatmenAccessGrantedKey = @"keyboard.chat
 static NSString * const ChatmenKeyboardProxySupabaseUrlKey = @"keyboard.proxySupabaseUrl";
 static NSString * const ChatmenKeyboardProxyAccessTokenKey = @"keyboard.proxyAccessToken";
 static NSString * const ChatmenKeyboardProxyTokenExpiresAtKey = @"keyboard.proxyTokenExpiresAt";
+static NSString * const ChatmenKeyboardProxyRefreshTokenKey = @"keyboard.proxyRefreshToken";
+static NSString * const ChatmenKeyboardProxySupabaseAnonKeyKey = @"keyboard.proxySupabaseAnonKey";
 static NSString * const ChatmenKeyboardIdentifier = @"com.dply.chatmen.keyboard";
 
 @interface ChatmenKeyboardModule : NSObject <RCTBridgeModule>
@@ -174,6 +176,8 @@ RCT_REMAP_METHOD(setProxyConfig,
                  setProxyConfig:(NSString *)supabaseUrl
                  accessToken:(NSString *)accessToken
                  expiresAtMs:(double)expiresAtMs
+                 refreshToken:(NSString *)refreshToken
+                 supabaseAnonKey:(NSString *)supabaseAnonKey
                  resolver:(RCTPromiseResolveBlock)resolve
                  rejecter:(RCTPromiseRejectBlock)reject)
 {
@@ -197,8 +201,44 @@ RCT_REMAP_METHOD(setProxyConfig,
     [defaults removeObjectForKey:ChatmenKeyboardProxyTokenExpiresAtKey];
   }
 
+  if (refreshToken != nil && refreshToken.length > 0) {
+    [defaults setObject:refreshToken forKey:ChatmenKeyboardProxyRefreshTokenKey];
+  } else {
+    [defaults removeObjectForKey:ChatmenKeyboardProxyRefreshTokenKey];
+  }
+
+  // The Supabase publishable (anon) key is required as the `apikey` header when
+  // the keyboard refreshes the access token directly via Supabase's auth endpoint.
+  // Pushed every sync because it's bundled in the host's env, not secret.
+  if (supabaseAnonKey != nil && supabaseAnonKey.length > 0) {
+    [defaults setObject:supabaseAnonKey forKey:ChatmenKeyboardProxySupabaseAnonKeyKey];
+  }
+
   [defaults synchronize];
   resolve([NSNull null]);
+}
+
+RCT_REMAP_METHOD(getProxyConfig,
+                 getProxyConfigWithResolver:(RCTPromiseResolveBlock)resolve
+                 rejecter:(RCTPromiseRejectBlock)reject)
+{
+  NSUserDefaults *defaults = [self sharedDefaults];
+  if (defaults == nil) {
+    resolve([NSNull null]);
+    return;
+  }
+
+  NSString *url = [defaults stringForKey:ChatmenKeyboardProxySupabaseUrlKey] ?: @"";
+  NSString *accessToken = [defaults stringForKey:ChatmenKeyboardProxyAccessTokenKey] ?: @"";
+  NSString *refreshToken = [defaults stringForKey:ChatmenKeyboardProxyRefreshTokenKey] ?: @"";
+  double expiresAtMs = [defaults doubleForKey:ChatmenKeyboardProxyTokenExpiresAtKey];
+
+  resolve(@{
+    @"supabaseUrl": url,
+    @"accessToken": accessToken,
+    @"refreshToken": refreshToken,
+    @"expiresAtMs": @(expiresAtMs),
+  });
 }
 
 @end

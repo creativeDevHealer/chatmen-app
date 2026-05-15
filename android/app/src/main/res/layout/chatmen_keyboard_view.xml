@@ -48,8 +48,9 @@
 
       <com.dply.chatmen.GradientWaveTextView
         android:id="@+id/screenshot_banner_text"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="match_parent"
+        android:layout_gravity="center_vertical|right"
         android:gravity="center_vertical|end"
         android:layoutDirection="rtl"
         android:textDirection="rtl"

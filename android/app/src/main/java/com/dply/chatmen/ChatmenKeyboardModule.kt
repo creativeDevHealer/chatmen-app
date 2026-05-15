@@ -121,6 +121,8 @@ class ChatmenKeyboardModule(private val reactContext: ReactApplicationContext) :
     supabaseUrl: String?,
     accessToken: String?,
     expiresAtMs: Double,
+    refreshToken: String?,
+    supabaseAnonKey: String?,
     promise: Promise,
   ) {
     try {
@@ -129,10 +131,32 @@ class ChatmenKeyboardModule(private val reactContext: ReactApplicationContext) :
         supabaseUrl,
         accessToken,
         expiresAtMs.toLong(),
+        refreshToken,
+        supabaseAnonKey,
       )
       promise.resolve(null)
     } catch (error: Exception) {
       promise.reject("E_CHATMEN_KEYBOARD_SET_PROXY", error)
+    }
+  }
+
+  @ReactMethod
+  fun getProxyConfig(promise: Promise) {
+    try {
+      val config = ChatmenKeyboardPreferences.getProxyConfig(reactContext)
+      if (config == null) {
+        promise.resolve(null)
+        return
+      }
+      val result = Arguments.createMap().apply {
+        putString("supabaseUrl", config.supabaseUrl)
+        putString("accessToken", config.accessToken)
+        putString("refreshToken", config.refreshToken)
+        putDouble("expiresAtMs", config.expiresAtMs.toDouble())
+      }
+      promise.resolve(result)
+    } catch (error: Exception) {
+      promise.reject("E_CHATMEN_KEYBOARD_GET_PROXY", error)
     }
   }
 }

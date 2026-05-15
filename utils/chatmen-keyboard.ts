@@ -15,6 +15,13 @@ export type ChatmenKeyboardStatus = {
   supported: boolean;
 };
 
+type NativeProxyConfig = {
+  supabaseUrl: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresAtMs: number;
+};
+
 type ChatmenKeyboardModuleShape = {
   getStatus: () => Promise<NativeKeyboardStatus>;
   openInputMethodSettings: () => Promise<void>;
@@ -24,9 +31,19 @@ type ChatmenKeyboardModuleShape = {
     supabaseUrl: string | null,
     accessToken: string | null,
     expiresAt: number,
+    refreshToken: string | null,
+    supabaseAnonKey: string | null,
   ) => Promise<void>;
+  getProxyConfig?: () => Promise<NativeProxyConfig | null>;
   setChatmenAccess?: (enabled: boolean) => Promise<void>;
   showInputMethodPicker: () => Promise<void>;
+};
+
+export type ChatmenKeyboardProxyConfig = {
+  supabaseUrl: string;
+  accessToken: string;
+  refreshToken: string;
+  expiresAtMs: number;
 };
 
 const nativeModule = NativeModules.ChatmenKeyboardModule as
@@ -136,13 +153,44 @@ export async function syncChatmenKeyboardRuntimeConfig(
 export async function syncChatmenKeyboardProxyConfig(
   supabaseUrl: string | null,
   accessToken: string | null,
-  expiresAt: number | null
+  expiresAt: number | null,
+  refreshToken: string | null,
+  supabaseAnonKey: string | null
 ): Promise<void> {
   if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.setProxyConfig) {
     return;
   }
 
-  await nativeModule.setProxyConfig(supabaseUrl, accessToken, expiresAt ?? 0);
+  await nativeModule.setProxyConfig(
+    supabaseUrl,
+    accessToken,
+    expiresAt ?? 0,
+    refreshToken,
+    supabaseAnonKey,
+  );
+}
+
+// Reads tokens from shared UserDefaults / SharedPreferences. Used on host
+// bootstrap to adopt tokens the keyboard may have refreshed while the host was
+// closed — Supabase rotates refresh tokens on use, so the host's AsyncStorage
+// copy would otherwise be stale and the next supabase-js refresh would 400 and
+// sign the user out.
+export async function getChatmenKeyboardProxyConfig(): Promise<ChatmenKeyboardProxyConfig | null> {
+  if ((Platform.OS !== 'android' && Platform.OS !== 'ios') || !nativeModule?.getProxyConfig) {
+    return null;
+  }
+
+  const config = await nativeModule.getProxyConfig();
+  if (!config) {
+    return null;
+  }
+
+  return {
+    supabaseUrl: config.supabaseUrl ?? '',
+    accessToken: config.accessToken ?? '',
+    refreshToken: config.refreshToken ?? '',
+    expiresAtMs: typeof config.expiresAtMs === 'number' ? config.expiresAtMs : 0,
+  };
 }
 
 export async function syncChatmenKeyboardAccess(allowed: boolean): Promise<void> {

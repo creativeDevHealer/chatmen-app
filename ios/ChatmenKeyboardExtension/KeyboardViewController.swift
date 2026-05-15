@@ -395,6 +395,8 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   private let proxySupabaseUrlKey = "keyboard.proxySupabaseUrl"
   private let proxyAccessTokenKey = "keyboard.proxyAccessToken"
   private let proxyTokenExpiresAtKey = "keyboard.proxyTokenExpiresAt"
+  private let proxyRefreshTokenKey = "keyboard.proxyRefreshToken"
+  private let proxySupabaseAnonKeyKey = "keyboard.proxySupabaseAnonKey"
   private let lastUsedAtKey = "keyboard.lastUsedAt"
   private let hasFullAccessKey = "keyboard.hasFullAccess"
   private let lastSeenScreenshotIdentifierKey = "keyboard.lastSeenScreenshotIdentifier"
@@ -753,16 +755,11 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   /// Kept under the legacy name so existing call sites don't drift; now reflects
-  /// whether the keyboard has the Supabase proxy URL + a non-empty access token
-  /// from the host app, instead of a raw Gemini API key.
+  /// whether the keyboard has the Supabase proxy URL + credentials (access token
+  /// OR refresh token + anon key) from the host app. The actual access token may
+  /// be expired — `obtainProxyConfigForRequest` handles refresh on demand.
   private var isGeminiRuntimeConfigured: Bool {
     return loadProxyConfig() != nil
-  }
-
-  private struct ChatmenProxyConfig {
-    let supabaseUrl: String
-    let accessToken: String
-    let expiresAtMs: Double
   }
 
   private func loadProxyConfig() -> ChatmenProxyConfig? {
@@ -772,27 +769,47 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     let token = defaults?.string(forKey: proxyAccessTokenKey)?
       .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let expiresAt = defaults?.double(forKey: proxyTokenExpiresAtKey) ?? 0
+    let refreshToken = defaults?.string(forKey: proxyRefreshTokenKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let anonKey = defaults?.string(forKey: proxySupabaseAnonKeyKey)?
+      .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
-    if url.isEmpty || token.isEmpty {
+    if url.isEmpty {
       return nil
     }
 
-    // Treat tokens already expired (or expiring within 60s) as missing so the
-    // user sees the intentional "open Chatmen to reconnect" UI instead of a
-    // mid-request 401 from the proxy. The host app refreshes on launch and
-    // syncs the new token to shared UserDefaults.
-    if expiresAt > 0 {
-      let nowMs = Date().timeIntervalSince1970 * 1000
-      if expiresAt <= nowMs + 60_000 {
-        NSLog(
-          "[Chatmen] proxy: cached token expired (expiresAt=%.0f now=%.0f)",
-          expiresAt, nowMs
-        )
-        return nil
-      }
+    // We need EITHER a usable access token OR enough to refresh one.
+    // Without both an access token and a refresh path, there's nothing to do.
+    if token.isEmpty && refreshToken.isEmpty {
+      return nil
     }
 
-    return ChatmenProxyConfig(supabaseUrl: url, accessToken: token, expiresAtMs: expiresAt)
+    return ChatmenProxyConfig(
+      supabaseUrl: url,
+      accessToken: token,
+      expiresAtMs: expiresAt,
+      refreshToken: refreshToken,
+      supabaseAnonKey: anonKey
+    )
+  }
+
+  /// Returns a config with a usable access token, refreshing via Supabase's auth
+  /// endpoint when the cached token is expired or missing. The keyboard owns
+  /// this refresh because it cannot wake the host app; the new tokens are
+  /// persisted back into shared UserDefaults so the host adopts them on next
+  /// foreground (see `getProxyConfig` bridge consumed by session-context.tsx).
+  private func obtainProxyConfigForRequest() async -> ChatmenProxyConfig? {
+    guard let config = loadProxyConfig() else { return nil }
+    if config.isAccessTokenUsable { return config }
+    if !config.canRefresh { return nil }
+    let appGroup = appGroupIdentifier
+    return await TokenRefreshCoordinator.shared.refresh(
+      config: config,
+      session: geminiSession,
+      persist: { refreshed in
+        persistRefreshedProxyConfigToSharedDefaults(refreshed, appGroupIdentifier: appGroup)
+      }
+    )
   }
 
   private func refreshChatmenAccessGate() {
@@ -2364,7 +2381,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
   }
 
   private func performGeminiRequest(body: [String: Any]) async throws -> ChatmenSuggestionResult {
-    guard let proxy = loadProxyConfig() else {
+    guard var proxy = await obtainProxyConfigForRequest() else {
       throw NSError(domain: "ChatmenKeyboard", code: 1, userInfo: [
         NSLocalizedDescriptionKey: chatmenAiRequiresSubscriptionNotice,
       ])
@@ -2382,6 +2399,7 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
     // Retry transient failures (network blip, 429, 5xx) with exponential backoff.
     let retryDelaysMs: [UInt64] = [0, 600, 1500]
     var lastError: Error?
+    var didRefreshOn401 = false
 
     for (attempt, delayMs) in retryDelaysMs.enumerated() {
       if delayMs > 0 {
@@ -2405,6 +2423,28 @@ final class KeyboardViewController: UIInputViewController, PHPhotoLibraryChangeO
 
         if (200..<300).contains(httpResponse.statusCode) {
           return try parseProxySuccess(data: data)
+        }
+
+        // The cached token claimed to be valid but the server rejected it
+        // (clock skew, key rotation, revocation). Refresh once and retry on
+        // the same attempt budget — better than asking the user to reopen
+        // the host app for what's a transient credential issue.
+        if httpResponse.statusCode == 401 && !didRefreshOn401 && proxy.canRefresh {
+          didRefreshOn401 = true
+          let appGroup = appGroupIdentifier
+          if let refreshed = await TokenRefreshCoordinator.shared.refresh(
+            config: proxy,
+            session: geminiSession,
+            persist: { cfg in
+              persistRefreshedProxyConfigToSharedDefaults(cfg, appGroupIdentifier: appGroup)
+            }
+          ) {
+            proxy = refreshed
+            lastError = makeProxyHttpError(
+              status: 401, data: data, url: url, attempt: attempt
+            )
+            continue
+          }
         }
 
         let isRetryable = httpResponse.statusCode == 429 || (500...599).contains(httpResponse.statusCode)
@@ -2757,6 +2797,143 @@ private extension Optional where Wrapped == String {
       return true
     case .some(let value):
       return value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+  }
+}
+
+// MARK: - Token refresh
+//
+// The keyboard cannot wake the host app, so when the cached Supabase access
+// token expires it refreshes itself by calling Supabase's auth endpoint
+// directly with the refresh token + publishable (anon) key the host pushed
+// into shared UserDefaults. Successful refresh persists the rotated tokens
+// back to shared storage so the host adopts them on next foreground (see
+// `getProxyConfig` in ChatmenKeyboardModule.m / chatmen-keyboard.ts).
+//
+// Refreshes are serialized through an actor — Supabase rotates the refresh
+// token on use and rejects concurrent reuse, so two parallel refreshes would
+// race and one would 400.
+
+/// Writes refreshed tokens back to the keyboard's shared UserDefaults. Free
+/// function (not a method) so it can be called from a `@Sendable` context
+/// without capturing the MainActor-isolated `KeyboardViewController` self.
+fileprivate func persistRefreshedProxyConfigToSharedDefaults(
+  _ config: ChatmenProxyConfig,
+  appGroupIdentifier: String
+) {
+  let defaults = UserDefaults(suiteName: appGroupIdentifier)
+  defaults?.set(config.accessToken, forKey: "keyboard.proxyAccessToken")
+  defaults?.set(config.expiresAtMs, forKey: "keyboard.proxyTokenExpiresAt")
+  if !config.refreshToken.isEmpty {
+    defaults?.set(config.refreshToken, forKey: "keyboard.proxyRefreshToken")
+  }
+  defaults?.synchronize()
+}
+
+fileprivate struct ChatmenProxyConfig: Sendable {
+  let supabaseUrl: String
+  var accessToken: String
+  var expiresAtMs: Double
+  var refreshToken: String
+  let supabaseAnonKey: String
+
+  var isAccessTokenUsable: Bool {
+    if accessToken.isEmpty { return false }
+    if expiresAtMs <= 0 { return true }
+    return expiresAtMs > Date().timeIntervalSince1970 * 1000 + 60_000
+  }
+
+  var canRefresh: Bool {
+    return !refreshToken.isEmpty && !supabaseAnonKey.isEmpty
+  }
+}
+
+fileprivate actor TokenRefreshCoordinator {
+  static let shared = TokenRefreshCoordinator()
+
+  private var inflight: Task<ChatmenProxyConfig?, Never>?
+
+  func refresh(
+    config: ChatmenProxyConfig,
+    session: URLSession,
+    persist: @escaping @Sendable (ChatmenProxyConfig) -> Void
+  ) async -> ChatmenProxyConfig? {
+    if let existing = inflight {
+      return await existing.value
+    }
+
+    let task = Task<ChatmenProxyConfig?, Never> {
+      return await Self.performRefresh(config: config, session: session, persist: persist)
+    }
+    inflight = task
+    let result = await task.value
+    inflight = nil
+    return result
+  }
+
+  private static func performRefresh(
+    config: ChatmenProxyConfig,
+    session: URLSession,
+    persist: @escaping @Sendable (ChatmenProxyConfig) -> Void
+  ) async -> ChatmenProxyConfig? {
+    let trimmed = config.supabaseUrl.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+    guard let url = URL(string: "\(trimmed)/auth/v1/token?grant_type=refresh_token") else {
+      NSLog("[Chatmen] refresh: invalid Supabase URL=%@", config.supabaseUrl)
+      return nil
+    }
+
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue(config.supabaseAnonKey, forHTTPHeaderField: "apikey")
+    request.timeoutInterval = 20
+
+    let body: [String: Any] = ["refresh_token": config.refreshToken]
+    request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [])
+
+    do {
+      let (data, response) = try await session.data(for: request)
+      guard let http = response as? HTTPURLResponse else {
+        NSLog("[Chatmen] refresh: non-HTTP response")
+        return nil
+      }
+      if !(200..<300).contains(http.statusCode) {
+        let preview = String(data: data.prefix(400), encoding: .utf8) ?? "<binary>"
+        NSLog("[Chatmen] refresh: HTTP %d body=%@", http.statusCode, preview)
+        return nil
+      }
+      guard
+        let parsed = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
+        let newAccessToken = (parsed["access_token"] as? String)?
+          .trimmingCharacters(in: .whitespacesAndNewlines),
+        !newAccessToken.isEmpty
+      else {
+        NSLog("[Chatmen] refresh: missing access_token in response")
+        return nil
+      }
+
+      // Supabase returns `expires_in` in seconds; convert to absolute ms to
+      // match the format the host writes via setProxyConfig.
+      let expiresInSeconds = (parsed["expires_in"] as? Double)
+        ?? Double((parsed["expires_in"] as? Int) ?? 3600)
+      let newExpiresAtMs = Date().timeIntervalSince1970 * 1000 + expiresInSeconds * 1000
+
+      let rotatedRefreshToken = ((parsed["refresh_token"] as? String) ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+
+      var refreshed = config
+      refreshed.accessToken = newAccessToken
+      refreshed.expiresAtMs = newExpiresAtMs
+      if !rotatedRefreshToken.isEmpty {
+        refreshed.refreshToken = rotatedRefreshToken
+      }
+
+      persist(refreshed)
+      NSLog("[Chatmen] refresh: succeeded (expiresAt=%.0f)", newExpiresAtMs)
+      return refreshed
+    } catch {
+      NSLog("[Chatmen] refresh: network error %@", error.localizedDescription)
+      return nil
     }
   }
 }

@@ -13,11 +13,15 @@ import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import { syncChatmenKeyboardProxyConfig } from '@/utils/chatmen-keyboard';
+import {
+  getChatmenKeyboardProxyConfig,
+  syncChatmenKeyboardProxyConfig,
+} from '@/utils/chatmen-keyboard';
 import { UserProfile, ensureProfileForUser, getProfileDisplayName } from '@/utils/profiles';
 import { supabase } from '@/utils/supabase';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? null;
+const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? null;
 
 const HAS_ACCOUNT_STORAGE_KEY = '@chatmen/has-account';
 
@@ -59,12 +63,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
       supabaseUrl,
       session?.access_token ?? null,
       typeof session?.expires_at === 'number' ? session.expires_at * 1000 : null,
+      session?.refresh_token ?? null,
+      supabasePublishableKey,
     )
       .then(() => {
         console.log(
           '[chatmen] proxy config synced',
           Boolean(supabaseUrl),
           Boolean(session?.access_token),
+          Boolean(session?.refresh_token),
         );
       })
       .catch((error) => {
@@ -109,6 +116,26 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
     async function bootstrapAuth() {
       try {
+        // The keyboard extension may have refreshed tokens itself while the
+        // host was closed (because keyboards can't wake the host). When that
+        // happens, the refresh_token in our AsyncStorage is now invalidated —
+        // using it would 400 from Supabase and sign the user out. Adopt the
+        // keyboard's tokens via setSession before our own getSession path.
+        try {
+          const shared = await getChatmenKeyboardProxyConfig();
+          if (shared && shared.accessToken && shared.refreshToken) {
+            const sharedNewerThanCached = await isSharedSessionNewer(shared.expiresAtMs);
+            if (sharedNewerThanCached) {
+              await supabase.auth.setSession({
+                access_token: shared.accessToken,
+                refresh_token: shared.refreshToken,
+              });
+            }
+          }
+        } catch (error) {
+          console.warn('[chatmen] bootstrap adopt-shared failed', error);
+        }
+
         const {
           data: { session },
         } = await supabase.auth.getSession();
@@ -336,5 +363,32 @@ function writeHasAccountFlag(value: boolean) {
     globalThis.localStorage?.setItem(HAS_ACCOUNT_STORAGE_KEY, value ? '1' : '0');
   } catch {
     // Ignore local storage write failures and let auth session state drive the UI.
+  }
+}
+
+/**
+ * True when the access-token expiry the keyboard wrote into shared storage is
+ * later than what's currently in supabase-js's AsyncStorage — meaning the
+ * keyboard refreshed while the host was closed and we should adopt its tokens
+ * before supabase-js tries (and fails) to use the now-rotated refresh_token.
+ */
+async function isSharedSessionNewer(sharedExpiresAtMs: number): Promise<boolean> {
+  if (!sharedExpiresAtMs || sharedExpiresAtMs <= 0) {
+    return false;
+  }
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      return true;
+    }
+    const cachedExpiresMs =
+      typeof session.expires_at === 'number' ? session.expires_at * 1000 : 0;
+    // Strictly newer — equal timestamps mean the same session, no need to
+    // call setSession and incur an extra AsyncStorage write.
+    return sharedExpiresAtMs > cachedExpiresMs;
+  } catch {
+    return false;
   }
 }

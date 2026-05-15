@@ -40,20 +40,25 @@ object ChatmenKeyboardGeminiClient {
     contextText: String?,
     personaLabel: String? = null,
   ): ScreenshotReplyPayload {
-    val proxy =
+    var proxy =
       ChatmenKeyboardPreferences.getProxyConfig(context)
         ?: throw IllegalStateException("יש להתחבר לאפליקציית Chatmen כדי להשתמש בעוזר.")
 
-    val url = URL("${proxy.supabaseUrl.trimEnd('/')}/functions/v1/chatmen-reply")
-    val connection =
-      (url.openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"
-        setRequestProperty("Content-Type", "application/json")
-        setRequestProperty("Authorization", "Bearer ${proxy.accessToken}")
-        doOutput = true
-        connectTimeout = 15_000
-        readTimeout = 60_000
+    // The keyboard cannot wake the host, so it refreshes the access token itself
+    // when expired (using the refresh token + anon key the host pushed). New
+    // tokens are written back to shared preferences so the host adopts them on
+    // its next foreground (see ChatmenKeyboardModule.getProxyConfig).
+    if (!proxy.isAccessTokenUsable) {
+      if (!proxy.canRefresh) {
+        throw IllegalStateException(
+          "יש להתחבר עם מנוי פעיל באפליקיית Chatmen כדי להשתמש בתכונות הבינה המלאכותית במקלדת.",
+        )
       }
+      proxy = refreshAccessToken(context, proxy)
+        ?: throw IllegalStateException(
+          "הסשן פג. פתח את אפליקציית Chatmen כדי להתחבר מחדש.",
+        )
+    }
 
     val body =
       JSONObject()
@@ -66,13 +71,22 @@ object ChatmenKeyboardGeminiClient {
             .put("mimeType", mimeType)
             .put("base64", imageBase64),
         )
+    val payloadBytes = body.toString().toByteArray(Charsets.UTF_8)
 
-    connection.outputStream.use { output ->
-      output.write(body.toString().toByteArray(Charsets.UTF_8))
+    var attemptResult = postReplyRequest(proxy, payloadBytes)
+
+    // The token claimed valid but the server still rejected it (clock skew /
+    // rotation race) — refresh once and retry on the same payload.
+    if (attemptResult.statusCode == 401 && proxy.canRefresh) {
+      val refreshed = refreshAccessToken(context, proxy)
+      if (refreshed != null) {
+        proxy = refreshed
+        attemptResult = postReplyRequest(proxy, payloadBytes)
+      }
     }
 
-    val statusCode = connection.responseCode
-    val responseText = readResponseText(connection)
+    val statusCode = attemptResult.statusCode
+    val responseText = attemptResult.body
     val responseJson =
       try {
         JSONObject(responseText)
@@ -100,6 +114,90 @@ object ChatmenKeyboardGeminiClient {
     }
 
     return parseReplyPayload(rawText)
+  }
+
+  private data class HttpResult(val statusCode: Int, val body: String)
+
+  private fun postReplyRequest(
+    proxy: ChatmenKeyboardPreferences.ProxyConfig,
+    payload: ByteArray,
+  ): HttpResult {
+    val url = URL("${proxy.supabaseUrl.trimEnd('/')}/functions/v1/chatmen-reply")
+    val connection =
+      (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("Authorization", "Bearer ${proxy.accessToken}")
+        doOutput = true
+        connectTimeout = 15_000
+        readTimeout = 60_000
+      }
+
+    connection.outputStream.use { it.write(payload) }
+    val status = connection.responseCode
+    val text = readResponseText(connection)
+    return HttpResult(status, text)
+  }
+
+  /**
+   * Refresh attempts are serialized across threads — Supabase rotates the
+   * refresh token on use and rejects concurrent reuse, so two parallel
+   * refreshes would race and one would 400.
+   */
+  private val refreshLock = Object()
+
+  private fun refreshAccessToken(
+    context: Context,
+    proxy: ChatmenKeyboardPreferences.ProxyConfig,
+  ): ChatmenKeyboardPreferences.ProxyConfig? {
+    synchronized(refreshLock) {
+      // Re-read after acquiring the lock in case another thread already
+      // refreshed while we were waiting.
+      val latest = ChatmenKeyboardPreferences.getProxyConfig(context) ?: return null
+      if (latest.isAccessTokenUsable) return latest
+      if (!latest.canRefresh) return null
+
+      val url = URL("${latest.supabaseUrl.trimEnd('/')}/auth/v1/token?grant_type=refresh_token")
+      val connection =
+        (url.openConnection() as HttpURLConnection).apply {
+          requestMethod = "POST"
+          setRequestProperty("Content-Type", "application/json")
+          setRequestProperty("apikey", latest.supabaseAnonKey)
+          doOutput = true
+          connectTimeout = 15_000
+          readTimeout = 20_000
+        }
+
+      val body = JSONObject().put("refresh_token", latest.refreshToken)
+      return try {
+        connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        val status = connection.responseCode
+        val responseText = readResponseText(connection)
+        if (status !in 200..299) {
+          android.util.Log.w("Chatmen", "refresh: HTTP $status body=${responseText.take(400)}")
+          return null
+        }
+        val json = JSONObject(responseText)
+        val newAccess = json.optString("access_token").trim()
+        if (newAccess.isEmpty()) return null
+        val expiresInSec =
+          if (json.has("expires_in")) {
+            json.optDouble("expires_in", 3600.0)
+          } else {
+            3600.0
+          }
+        val newExpiresAtMs =
+          System.currentTimeMillis() + (expiresInSec * 1000).toLong()
+        val rotatedRefresh = json.optString("refresh_token").trim().takeIf { it.isNotEmpty() }
+        ChatmenKeyboardPreferences.persistRefreshedTokens(
+          context, newAccess, newExpiresAtMs, rotatedRefresh,
+        )
+        ChatmenKeyboardPreferences.getProxyConfig(context)
+      } catch (error: Exception) {
+        android.util.Log.w("Chatmen", "refresh: network error ${error.message}")
+        null
+      }
+    }
   }
 
   private fun buildContextHint(
