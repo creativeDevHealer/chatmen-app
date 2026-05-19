@@ -40,6 +40,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.GestureDetectorCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -181,6 +183,8 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private var hideInvalidationRunnable: Runnable? = null
   private lateinit var brandButton: ImageButton
   private lateinit var composeButton: ImageButton
+  private var keyboardContentBasePaddingBottom = -1
+  private var accessGateBasePaddingBottom = -1
 
   override fun onCreateInputView(): View {
     val root = layoutInflater.inflate(R.layout.chatmen_keyboard_view, null)
@@ -249,10 +253,50 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     setupEmojiSwipeDetection()
     renderEmojiGrid()
     registerScreenshotObserverIfNeeded()
+    setupSystemBarInsets()
     keyboardView.post { applyKeyboardLayout() }
     applyChatmenAccessGate()
 
     return root
+  }
+
+  /**
+   * Lift the keyboard surface above the system navigation area. Under gesture
+   * navigation the OS floats the gesture pill and the IME-switcher button into
+   * the bottom-right corner, on top of the keyboard window. Without reserving
+   * space for that inset the bottom row (e.g. the symbols / ?123 key) ends up
+   * underneath it and becomes untappable, so we pad the content by the
+   * navigation-bar / tappable-element inset.
+   */
+  private fun setupSystemBarInsets() {
+    if (keyboardContentBasePaddingBottom < 0) {
+      keyboardContentBasePaddingBottom = inputRootView.paddingBottom
+    }
+    if (::accessGateView.isInitialized && accessGateBasePaddingBottom < 0) {
+      accessGateBasePaddingBottom = accessGateView.paddingBottom
+    }
+    ViewCompat.setOnApplyWindowInsetsListener(keyboardHostRoot) { _, insets ->
+      val bars =
+        insets.getInsets(
+          WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.tappableElement(),
+        )
+      inputRootView.setPadding(
+        inputRootView.paddingLeft,
+        inputRootView.paddingTop,
+        inputRootView.paddingRight,
+        keyboardContentBasePaddingBottom + bars.bottom,
+      )
+      if (::accessGateView.isInitialized) {
+        accessGateView.setPadding(
+          accessGateView.paddingLeft,
+          accessGateView.paddingTop,
+          accessGateView.paddingRight,
+          accessGateBasePaddingBottom + bars.bottom,
+        )
+      }
+      insets
+    }
+    ViewCompat.requestApplyInsets(keyboardHostRoot)
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
