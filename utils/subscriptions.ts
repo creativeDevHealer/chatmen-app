@@ -656,8 +656,24 @@ export async function resumeStripeSubscription(): Promise<SubscriptionMutationRe
   return invokeSubscriptionMutation('resume-stripe-subscription', 'לא הצלחנו לחדש את המנוי.');
 }
 
+export async function cancelTranzilaSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('cancel-tranzila-subscription', 'לא הצלחנו לבטל את המנוי.');
+}
+
+export async function resumeTranzilaSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('resume-tranzila-subscription', 'לא הצלחנו לחדש את המנוי.');
+}
+
+export function isTranzilaManagedSubscription(subscription: BillingSubscription | null) {
+  return getSubscriptionSource(subscription) === 'tranzila';
+}
+
 async function invokeSubscriptionMutation(
-  functionName: 'cancel-stripe-subscription' | 'resume-stripe-subscription',
+  functionName:
+    | 'cancel-stripe-subscription'
+    | 'resume-stripe-subscription'
+    | 'cancel-tranzila-subscription'
+    | 'resume-tranzila-subscription',
   fallbackMessage: string
 ): Promise<SubscriptionMutationResponse> {
   const {
