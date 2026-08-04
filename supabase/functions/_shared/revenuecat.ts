@@ -60,13 +60,36 @@ type BillingSubscriptionRow = {
   revenuecat_original_app_user_id: string | null;
   store: string | null;
   sync_payload: Record<string, unknown>;
-  sync_source: 'manual' | 'webhook';
+  sync_source: BillingSyncSource;
   trial_active: boolean;
   trial_ends_at: string | null;
   updated_at: string;
   user_id: string;
   will_renew: boolean;
 };
+
+/**
+ * Every value the sync_source CHECK constraint allows. Rows can be written by
+ * the PayPlus cancel/resume functions in the onboarding project, so reads must
+ * expect more than the two values this module itself writes.
+ */
+type BillingSyncSource =
+  | 'app'
+  | 'webhook'
+  | 'manual'
+  | 'app_cancel'
+  | 'app_resume'
+  | 'trial_charge'
+  | 'renewal_charge';
+
+/** The subset this module is allowed to write. */
+type RevenueCatSyncSource = Extract<BillingSyncSource, 'manual' | 'webhook'>;
+
+/**
+ * A row as we construct it for an upsert — created_at and updated_at are filled
+ * by column defaults and the updated_at trigger, so we never send them.
+ */
+type BillingSubscriptionWriteRow = Omit<BillingSubscriptionRow, 'created_at' | 'updated_at'>;
 
 const billingSubscriptionSelect = [
   'user_id',
@@ -140,7 +163,7 @@ export async function upsertBillingSubscription(
   supabaseAdmin: ReturnType<typeof createSupabaseAdmin>,
   userId: string,
   subscriber: RevenueCatSubscriber | null,
-  syncSource: BillingSubscriptionRow['sync_source']
+  syncSource: RevenueCatSyncSource
 ) {
   const row = buildBillingSubscriptionRow(userId, subscriber, syncSource);
   const { data: existingRow, error: existingError } = await supabaseAdmin
@@ -153,8 +176,8 @@ export async function upsertBillingSubscription(
     throw existingError;
   }
 
-  if (!shouldReplaceBillingSubscription(existingRow as BillingSubscriptionRow | null, row)) {
-    return existingRow as BillingSubscriptionRow;
+  if (!shouldReplaceBillingSubscription(existingRow as unknown as BillingSubscriptionRow | null, row)) {
+    return existingRow as unknown as BillingSubscriptionRow;
   }
 
   const { data, error } = await supabaseAdmin
@@ -167,7 +190,7 @@ export async function upsertBillingSubscription(
     throw error;
   }
 
-  return data as BillingSubscriptionRow;
+  return data as unknown as BillingSubscriptionRow;
 }
 
 export async function resolveRevenueCatUserId(
@@ -266,12 +289,13 @@ export function jsonResponse(payload: unknown, init?: ResponseInit) {
 function buildBillingSubscriptionRow(
   userId: string,
   subscriber: RevenueCatSubscriber | null,
-  syncSource: BillingSubscriptionRow['sync_source']
-) {
+  syncSource: RevenueCatSyncSource
+): BillingSubscriptionWriteRow {
   const entitlement = subscriber?.entitlements?.[revenueCatEntitlementId] ?? null;
   const productIdentifier = entitlement?.product_identifier ?? null;
-  const subscription =
-    (productIdentifier ? subscriber?.subscriptions?.[productIdentifier] ?? null : null) ?? null;
+  const subscription = productIdentifier
+    ? subscriber?.subscriptions?.[productIdentifier] ?? null
+    : null;
   const expiresAt = normalizeDate(entitlement?.expires_date ?? subscription?.expires_date ?? null);
   const periodType = normalizePeriodType(subscription?.period_type ?? null);
   const isActive = Boolean(entitlement) && isFutureOrNull(expiresAt);
@@ -309,7 +333,7 @@ function buildBillingSubscriptionRow(
 
 function shouldReplaceBillingSubscription(
   existingRow: BillingSubscriptionRow | null,
-  nextRow: BillingSubscriptionRow
+  nextRow: BillingSubscriptionWriteRow
 ) {
   if (!existingRow) {
     return true;
@@ -358,11 +382,11 @@ function deriveWillRenew(subscription: RevenueCatSubscription | null, isActive: 
   return true;
 }
 
-function hasBillingAccess(subscription: BillingSubscriptionRow | null) {
+function hasBillingAccess(subscription: BillingSubscriptionWriteRow | null) {
   return getBillingAccessRank(subscription) > 0;
 }
 
-function getBillingAccessRank(subscription: BillingSubscriptionRow | null) {
+function getBillingAccessRank(subscription: BillingSubscriptionWriteRow | null) {
   switch (normalizeBillingAccessLevel(subscription)) {
     case 'active':
       return 2;
@@ -373,7 +397,7 @@ function getBillingAccessRank(subscription: BillingSubscriptionRow | null) {
   }
 }
 
-function normalizeBillingAccessLevel(subscription: BillingSubscriptionRow | null) {
+function normalizeBillingAccessLevel(subscription: BillingSubscriptionWriteRow | null) {
   if (!subscription) {
     return 'inactive' as const;
   }
@@ -464,11 +488,19 @@ function uniqueStrings(values: Array<string | null | undefined>) {
   return [...new Set(values.map((value) => value?.trim()).filter(Boolean))] as string[];
 }
 
-function getBillingProvider(row: BillingSubscriptionRow) {
+function getBillingProvider(row: BillingSubscriptionWriteRow) {
   const store = row.store?.trim().toLowerCase();
+
+  if (store === 'cardcom') {
+    return 'cardcom' as const;
+  }
 
   if (store === 'tranzila') {
     return 'tranzila' as const;
+  }
+
+  if (store === 'payplus') {
+    return 'payplus' as const;
   }
 
   if (row.revenuecat_original_app_user_id) {
@@ -478,7 +510,12 @@ function getBillingProvider(row: BillingSubscriptionRow) {
   const payload = isRecord(row.sync_payload) ? row.sync_payload : null;
   const provider = payload?.provider;
 
-  if (provider === 'tranzila' || provider === 'revenuecat') {
+  if (
+    provider === 'cardcom' ||
+    provider === 'tranzila' ||
+    provider === 'payplus' ||
+    provider === 'revenuecat'
+  ) {
     return provider;
   }
 

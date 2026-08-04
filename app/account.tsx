@@ -19,13 +19,7 @@ import { Reveal } from '@/components/ui/reveal';
 import { ScalePressable } from '@/components/ui/scale-pressable';
 import { Fonts, Palette } from '@/constants/theme';
 import { useResponsiveMetrics } from '@/utils/responsive';
-import {
-  cancelStripeSubscription,
-  cancelTranzilaSubscription,
-  getSubscriptionSource,
-  resumeStripeSubscription,
-  resumeTranzilaSubscription,
-} from '@/utils/subscriptions';
+import { getSubscriptionMutations, getSubscriptionSource } from '@/utils/subscriptions';
 
 const FALLBACK_ANDROID_PACKAGE = 'com.dply.chatmen';
 
@@ -46,14 +40,16 @@ export default function AccountScreen() {
   } = useSubscription();
 
   const subscriptionSource = useMemo(() => getSubscriptionSource(subscription), [subscription]);
-  const isStripeSubscription = subscriptionSource === 'stripe';
-  const isTranzilaSubscription = subscriptionSource === 'tranzila';
-  const isTranzilaTrial = Boolean(subscription?.trial_active);
+  const subscriptionMutations = useMemo(
+    () => getSubscriptionMutations(subscriptionSource),
+    [subscriptionSource]
+  );
+  const isTrial = Boolean(subscription?.trial_active);
   const [isMutatingSubscription, setIsMutatingSubscription] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
 
   const willRenew = subscription?.will_renew ?? false;
-  const isWebManagedSubscription = isStripeSubscription || isTranzilaSubscription;
+  const isWebManagedSubscription = subscriptionMutations !== null;
   const isCancelPending = isWebManagedSubscription && hasActiveSubscription && !willRenew;
   const canCancel = isWebManagedSubscription && hasActiveSubscription && willRenew;
 
@@ -118,11 +114,11 @@ export default function AccountScreen() {
   };
 
   const handleCancelPress = () => {
-    const cancelMessage = isTranzilaTrial
-      ? 'תישארו עם גישה עד תום 3 ימי הניסיון, אבל לא תחויבו בסיום הניסיון. אפשר לחדש את המנוי לפני סיום הניסיון.'
-      : isTranzilaSubscription
-        ? 'המנוי יישאר פעיל עד תום התקופה ששולמה ולא יחודש לאחר מכן. אפשר לחדש בכל עת לפני תום התקופה.'
-        : 'המנוי יישאר פעיל עד תום התקופה ששולמה ולא יחודש לאחר מכן. אפשר לחדש בכל עת לפני תום התקופה.';
+    if (!subscriptionMutations) return;
+
+    const cancelMessage = isTrial
+      ? 'תישארו עם גישה עד תום ימי הניסיון, אבל לא תחויבו בסיום הניסיון. אפשר לחדש את המנוי לפני סיום הניסיון.'
+      : 'המנוי יישאר פעיל עד תום התקופה ששולמה ולא יחודש לאחר מכן. אפשר לחדש בכל עת לפני תום התקופה.';
 
     Alert.alert('ביטול מנוי', cancelMessage, [
       { text: 'חזרה', style: 'cancel' },
@@ -131,7 +127,7 @@ export default function AccountScreen() {
         style: 'destructive',
         onPress: () => {
           void performSubscriptionMutation(
-            isTranzilaSubscription ? cancelTranzilaSubscription : cancelStripeSubscription,
+            subscriptionMutations.cancel,
             'לא הצלחנו לבטל את המנוי.'
           );
         },
@@ -140,8 +136,10 @@ export default function AccountScreen() {
   };
 
   const handleResumePress = () => {
+    if (!subscriptionMutations) return;
+
     void performSubscriptionMutation(
-      isTranzilaSubscription ? resumeTranzilaSubscription : resumeStripeSubscription,
+      subscriptionMutations.resume,
       'לא הצלחנו לחדש את המנוי.'
     );
   };
@@ -181,7 +179,7 @@ export default function AccountScreen() {
     ? renewalLabel
     : subscription?.product_identifier
       ? `תוכנית: ${subscription.product_identifier}`
-      : isStripeSubscription || isTranzilaSubscription
+      : isWebManagedSubscription
         ? 'המנוי מנוהל דרך Chatmen Web'
         : 'אין תוכנית פעילה';
 
@@ -239,7 +237,7 @@ export default function AccountScreen() {
 
       <Reveal delay={130} duration={340} from="bottom">
         <View style={styles.actions}>
-          {isStripeSubscription || isTranzilaSubscription ? (
+          {isWebManagedSubscription ? (
             <>
               {canCancel ? (
                 <ScalePressable
@@ -277,19 +275,19 @@ export default function AccountScreen() {
 
                   <View style={styles.noticeBanner}>
                     <Text style={styles.noticeText}>
-                      {isTranzilaTrial
-                        ? 'הניסיון יסתיים בלי חיוב בסיומו. אפשר לחדש את המנוי לפני סיום 3 הימים.'
+                      {isTrial
+                        ? 'הניסיון יסתיים בלי חיוב בסיומו. אפשר לחדש את המנוי לפני סיום ימי הניסיון.'
                         : 'המנוי יסתיים בתום התקופה ששולמה. ניתן לחדש את המנוי בכל עת לפני סיום התקופה.'}
                     </Text>
                   </View>
                 </>
-              ) : isTranzilaSubscription ? (
+              ) : (
                 <View style={styles.noticeBanner}>
                   <Text style={styles.noticeText}>
                     המנוי נרכש דרך אתר Chatmen. אין צורך בשחזור רכישות מחנות האפליקציות.
                   </Text>
                 </View>
-              ) : null}
+              )}
             </>
           ) : (
             <>

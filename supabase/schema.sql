@@ -111,11 +111,24 @@ create table if not exists public.billing_subscriptions (
   latest_purchase_at timestamptz,
   original_purchase_at timestamptz,
   revenuecat_original_app_user_id text,
-  sync_source text not null default 'app' check (sync_source in ('app', 'webhook', 'manual')),
+  -- Web billing providers. PayPlus takes all new web signups; the stripe_*
+  -- columns remain only to service any pre-existing Stripe subscribers.
+  payplus_recurring_uid text,
+  payplus_customer_uid text,
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  sync_source text not null default 'app' check (
+    sync_source in (
+      'app', 'webhook', 'manual', 'app_cancel', 'app_resume', 'trial_charge', 'renewal_charge'
+    )
+  ),
   sync_payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now())
 );
+
+create index if not exists billing_subscriptions_payplus_recurring_uid_idx
+  on public.billing_subscriptions (payplus_recurring_uid);
 
 alter table public.billing_subscriptions enable row level security;
 

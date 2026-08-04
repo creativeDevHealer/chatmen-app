@@ -48,7 +48,8 @@
     <Key android:codes="-2" android:keyLabel="123" android:keyWidth="12.4%p" />
     <Key android:codes="-1015" android:keyLabel="EN" android:keyWidth="10.2%p" />
     <Key android:codes="-1011" android:keyLabel="&#x1F60A;" android:keyWidth="10.2%p" />
-    <Key android:codes="32" android:keyLabel="space" android:keyWidth="40.0%p" />
+    <Key android:codes="44" android:keyLabel="," android:keyWidth="8.2%p" />
+    <Key android:codes="32" android:keyLabel="space" android:keyWidth="31.8%p" />
     <Key android:codes="46" android:keyLabel="." android:keyWidth="8.2%p" />
     <Key android:codes="-4" android:keyLabel="return" android:keyWidth="16.8%p" />
   </Row>

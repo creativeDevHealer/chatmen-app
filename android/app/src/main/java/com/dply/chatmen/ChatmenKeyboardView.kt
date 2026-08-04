@@ -48,8 +48,21 @@ class ChatmenKeyboardView(
       style = Paint.Style.STROKE
       strokeCap = Paint.Cap.ROUND
       strokeJoin = Paint.Join.ROUND
+      // Matched to the stem weight of the label typeface at ICON_TEXT_SIZE, so
+      // an icon key and a letter key carry the same visual weight. Previously
+      // each icon derived its stroke from its own key size, which made the wide
+      // shift / backspace keys ~2x heavier than the letters beside them.
+      strokeWidth = dp(2f)
+    }
+  private val iconFillPaint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+      style = Paint.Style.FILL
     }
   private val iconPath = Path()
+  private val iconRect = RectF()
+  private val smileRect = RectF()
+  private val iconBoxSize = dp(23f)
   private var shiftState = false
   private var rtlDirectionalIcons = false
 
@@ -72,6 +85,7 @@ class ChatmenKeyboardView(
     spacePressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_space_key_pressed)
     letterPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
     iconPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+    iconFillPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
     invalidateAllKeys()
   }
 
@@ -112,10 +126,10 @@ class ChatmenKeyboardView(
       val centerY = keyRect.centerY() - ((textPaint.ascent() + textPaint.descent()) / 2f)
 
       when (primaryCode) {
-        Keyboard.KEYCODE_SHIFT -> drawShiftIcon(canvas, keyRect)
-        Keyboard.KEYCODE_DELETE -> drawBackspaceIcon(canvas, keyRect)
-        Keyboard.KEYCODE_DONE -> drawReturnIcon(canvas, keyRect)
-        KEYCODE_EMOJI -> drawEmojiIcon(canvas, keyRect)
+        Keyboard.KEYCODE_SHIFT -> drawShiftIcon(canvas, iconBoxFor(keyRect))
+        Keyboard.KEYCODE_DELETE -> drawBackspaceIcon(canvas, iconBoxFor(keyRect))
+        Keyboard.KEYCODE_DONE -> drawReturnIcon(canvas, iconBoxFor(keyRect))
+        KEYCODE_EMOJI -> drawEmojiIcon(canvas, iconBoxFor(keyRect))
         else -> {
           if (label.isNotEmpty()) {
             canvas.drawText(label, centerX, centerY, textPaint)
@@ -138,22 +152,19 @@ class ChatmenKeyboardView(
     return letterPaint
   }
 
+  /**
+   * Two sizes only — every single-character cap (letters, digits, punctuation,
+   * Hebrew letters) at one size, every word cap ("123", "EN", "ABC", "#+=") at
+   * another. The old per-keycode table gave neighbouring keys five different
+   * sizes, which is what made the rows read as uneven next to a system keyboard.
+   *
+   * Sized in dp rather than sp on purpose: a keyboard is a fixed control
+   * surface, so the system font-scale setting must not resize the caps. At
+   * scale 1.3 the sp sizes pushed "123" and "#+=" past their key edges.
+   */
   private fun resolveTextSize(label: String, primaryCode: Int): Float {
-    return when {
-      primaryCode == Keyboard.KEYCODE_SHIFT ||
-        primaryCode == Keyboard.KEYCODE_DELETE -> sp(22f)
-      primaryCode == Keyboard.KEYCODE_DONE -> if (label.length > 1) sp(15f) else sp(22f)
-      primaryCode == Keyboard.KEYCODE_MODE_CHANGE ||
-        primaryCode == KEYCODE_LANGUAGE ||
-        primaryCode == KEYCODE_ALPHA ||
-        primaryCode == KEYCODE_SYMBOLS_ALT ||
-        primaryCode == KEYCODE_SYMBOLS_PRIMARY -> sp(19f)
-      primaryCode == KEYCODE_EMOJI -> sp(20f)
-      primaryCode == 32 -> sp(17f)
-      label.length > 3 -> sp(15f)
-      label.length > 1 -> sp(18f)
-      else -> sp(22.5f)
-    }
+    val isSingleGlyph = label.codePointCount(0, label.length) <= 1
+    return if (isSingleGlyph) dp(22.5f) else dp(15f)
   }
 
   private fun isFilledSpecialKey(primaryCode: Int): Boolean {
@@ -192,29 +203,45 @@ class ChatmenKeyboardView(
     }
   }
 
-  private fun drawReturnIcon(canvas: Canvas, rect: RectF) {
+  /**
+   * A fixed-size square centred in the key. Every icon is laid out inside this
+   * box rather than against the key's own bounds, so the backspace on a 14.1%
+   * key and the emoji glyph on a 10.2% key come out the same size. The
+   * min(...) guard only matters on very short keyboards, where the box shrinks
+   * with the row instead of overflowing it.
+   */
+  private fun iconBoxFor(rect: RectF): RectF {
+    val side = min(iconBoxSize, min(rect.width(), rect.height()) * 0.62f)
+    val half = side / 2f
+    iconRect.set(
+      rect.centerX() - half,
+      rect.centerY() - half,
+      rect.centerX() + half,
+      rect.centerY() + half,
+    )
+    return iconRect
+  }
+
+  private fun drawReturnIcon(canvas: Canvas, box: RectF) {
     if (rtlDirectionalIcons) {
       canvas.save()
-      canvas.scale(-1f, 1f, rect.centerX(), rect.centerY())
+      canvas.scale(-1f, 1f, box.centerX(), box.centerY())
     }
 
-    val size = min(rect.width(), rect.height())
-    val strokeWidth = size * 0.095f
-    val rightX = rect.centerX() + rect.width() * 0.19f
-    val topY = rect.centerY() - rect.height() * 0.2f
-    val midY = rect.centerY() + rect.height() * 0.13f
-    val leftX = rect.centerX() - rect.width() * 0.17f
-    val head = size * 0.17f
+    val size = box.width()
+    val rightX = box.centerX() + size * 0.34f
+    val topY = box.centerY() - size * 0.30f
+    val midY = box.centerY() + size * 0.22f
+    val leftX = box.centerX() - size * 0.34f
+    val head = size * 0.19f
 
-    iconPaint.strokeWidth = strokeWidth
     iconPath.reset()
     iconPath.moveTo(rightX, topY)
     iconPath.lineTo(rightX, midY)
-    iconPath.lineTo(leftX + head * 0.55f, midY)
-    iconPath.moveTo(leftX + head * 0.55f, midY)
-    iconPath.lineTo(leftX + head * 1.4f, midY - head)
-    iconPath.moveTo(leftX + head * 0.55f, midY)
-    iconPath.lineTo(leftX + head * 1.4f, midY + head)
+    iconPath.lineTo(leftX, midY)
+    iconPath.moveTo(leftX + head, midY - head)
+    iconPath.lineTo(leftX, midY)
+    iconPath.lineTo(leftX + head, midY + head)
     canvas.drawPath(iconPath, iconPaint)
 
     if (rtlDirectionalIcons) {
@@ -222,17 +249,15 @@ class ChatmenKeyboardView(
     }
   }
 
-  private fun drawShiftIcon(canvas: Canvas, rect: RectF) {
-    val size = min(rect.width(), rect.height())
-    val strokeWidth = size * 0.085f
-    val centerX = rect.centerX()
-    val arrowTop = rect.centerY() - rect.height() * 0.22f
-    val shoulderY = rect.centerY() - rect.height() * 0.01f
-    val stemBottom = rect.centerY() + rect.height() * 0.2f
-    val wing = size * 0.18f
-    val stemHalf = size * 0.07f
+  private fun drawShiftIcon(canvas: Canvas, box: RectF) {
+    val size = box.width()
+    val centerX = box.centerX()
+    val arrowTop = box.centerY() - size * 0.36f
+    val shoulderY = box.centerY() + size * 0.02f
+    val stemBottom = box.centerY() + size * 0.34f
+    val wing = size * 0.34f
+    val stemHalf = size * 0.14f
 
-    iconPaint.strokeWidth = strokeWidth
     iconPath.reset()
     iconPath.moveTo(centerX, arrowTop)
     iconPath.lineTo(centerX - wing, shoulderY)
@@ -245,36 +270,38 @@ class ChatmenKeyboardView(
     canvas.drawPath(iconPath, iconPaint)
   }
 
-  private fun drawBackspaceIcon(canvas: Canvas, rect: RectF) {
+  private fun drawBackspaceIcon(canvas: Canvas, box: RectF) {
     if (rtlDirectionalIcons) {
       canvas.save()
-      canvas.scale(-1f, 1f, rect.centerX(), rect.centerY())
+      canvas.scale(-1f, 1f, box.centerX(), box.centerY())
     }
 
-    val size = min(rect.width(), rect.height())
-    val strokeWidth = size * 0.08f
-    val leftX = rect.centerX() - rect.width() * 0.19f
-    val tipX = rect.centerX() - rect.width() * 0.32f
-    val rightX = rect.centerX() + rect.width() * 0.22f
-    val topY = rect.centerY() - rect.height() * 0.18f
-    val bottomY = rect.centerY() + rect.height() * 0.18f
-    val crossInset = size * 0.08f
+    val size = box.width()
+    val tipX = box.left
+    val bodyLeftX = box.left + size * 0.30f
+    val rightX = box.right
+    val topY = box.centerY() - size * 0.31f
+    val bottomY = box.centerY() + size * 0.31f
 
-    iconPaint.strokeWidth = strokeWidth
     iconPath.reset()
-    iconPath.moveTo(leftX, topY)
+    iconPath.moveTo(bodyLeftX, topY)
     iconPath.lineTo(rightX, topY)
     iconPath.lineTo(rightX, bottomY)
-    iconPath.lineTo(leftX, bottomY)
-    iconPath.lineTo(tipX, rect.centerY())
+    iconPath.lineTo(bodyLeftX, bottomY)
+    iconPath.lineTo(tipX, box.centerY())
     iconPath.close()
     canvas.drawPath(iconPath, iconPaint)
 
+    val crossLeft = bodyLeftX + size * 0.15f
+    val crossRight = rightX - size * 0.13f
+    val crossTop = topY + size * 0.13f
+    val crossBottom = bottomY - size * 0.13f
+
     iconPath.reset()
-    iconPath.moveTo(leftX + crossInset, topY + crossInset)
-    iconPath.lineTo(rightX - crossInset * 1.2f, bottomY - crossInset)
-    iconPath.moveTo(leftX + crossInset, bottomY - crossInset)
-    iconPath.lineTo(rightX - crossInset * 1.2f, topY + crossInset)
+    iconPath.moveTo(crossLeft, crossTop)
+    iconPath.lineTo(crossRight, crossBottom)
+    iconPath.moveTo(crossLeft, crossBottom)
+    iconPath.lineTo(crossRight, crossTop)
     canvas.drawPath(iconPath, iconPaint)
 
     if (rtlDirectionalIcons) {
@@ -282,32 +309,23 @@ class ChatmenKeyboardView(
     }
   }
 
-  private fun drawEmojiIcon(canvas: Canvas, rect: RectF) {
-    val size = min(rect.width(), rect.height())
-    val strokeWidth = size * 0.075f
-    val radius = size * 0.26f
-    val eyeRadius = size * 0.03f
-    val eyeOffsetX = size * 0.11f
-    val eyeOffsetY = size * 0.06f
-    val smileRect =
-      RectF(
-        rect.centerX() - radius * 0.62f,
-        rect.centerY() - radius * 0.12f,
-        rect.centerX() + radius * 0.62f,
-        rect.centerY() + radius * 0.56f,
-      )
+  private fun drawEmojiIcon(canvas: Canvas, box: RectF) {
+    val size = box.width()
+    val radius = size * 0.42f
+    val eyeRadius = size * 0.05f
+    val eyeOffsetX = size * 0.17f
+    val eyeOffsetY = size * 0.10f
 
-    iconPaint.strokeWidth = strokeWidth
-    canvas.drawCircle(rect.centerX(), rect.centerY(), radius, iconPaint)
+    smileRect.set(
+      box.centerX() - radius * 0.62f,
+      box.centerY() - radius * 0.12f,
+      box.centerX() + radius * 0.62f,
+      box.centerY() + radius * 0.56f,
+    )
 
-    val eyePaint =
-      Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = iconPaint.color
-        style = Paint.Style.FILL
-      }
-
-    canvas.drawCircle(rect.centerX() - eyeOffsetX, rect.centerY() - eyeOffsetY, eyeRadius, eyePaint)
-    canvas.drawCircle(rect.centerX() + eyeOffsetX, rect.centerY() - eyeOffsetY, eyeRadius, eyePaint)
+    canvas.drawCircle(box.centerX(), box.centerY(), radius, iconPaint)
+    canvas.drawCircle(box.centerX() - eyeOffsetX, box.centerY() - eyeOffsetY, eyeRadius, iconFillPaint)
+    canvas.drawCircle(box.centerX() + eyeOffsetX, box.centerY() - eyeOffsetY, eyeRadius, iconFillPaint)
     canvas.drawArc(smileRect, 20f, 140f, false, iconPaint)
   }
 
@@ -333,14 +351,12 @@ class ChatmenKeyboardView(
       color = ContextCompat.getColor(context, colorRes)
       textAlign = Paint.Align.CENTER
       typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+      isSubpixelText = true
+      hinting = Paint.HINTING_ON
     }
   }
 
   private fun dp(value: Float): Float {
     return value * resources.displayMetrics.density
-  }
-
-  private fun sp(value: Float): Float {
-    return value * resources.displayMetrics.scaledDensity
   }
 }

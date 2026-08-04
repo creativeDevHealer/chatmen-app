@@ -23,8 +23,13 @@ import android.util.Log
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -68,6 +73,18 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     private const val MAX_GEMINI_SCREENSHOT_BYTES = 5 * 1024 * 1024
     private const val SCREENSHOT_READ_RETRIES = 5
     private const val SCREENSHOT_READ_RETRY_DELAY_MS = 180L
+    // Fallback key-press buzz for devices whose HapticFeedbackConstants
+    // KEYBOARD_TAP is unmapped. Short and light on purpose — a system keyboard
+    // tap is ~10ms at roughly a third of full amplitude.
+    private const val KEY_HAPTIC_DURATION_MS = 12L
+    private const val KEY_HAPTIC_AMPLITUDE = 80
+    // Every layout ends in the same bottom row — mode, language, emoji, comma,
+    // space, period, return — so the shape lives here rather than being spelled
+    // out in each of the four normalize*Rows functions. They all bail to the
+    // generic proportional fallback when the count doesn't match, which is a
+    // silent downgrade, so a layout change must update this in one place.
+    private const val BOTTOM_ROW_KEY_COUNT = 7
+    private val BOTTOM_ROW_WEIGHTS = listOf(1.16f, 0.96f, 0.96f, 0.9f, 2.98f, 0.9f, 1.42f)
   }
 
   private enum class KeyboardMode {
@@ -221,7 +238,8 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
 
     brandButton = root.findViewById(R.id.brand_button)
     composeButton = root.findViewById(R.id.compose_button)
-    brandButton.setOnClickListener {
+    brandButton.setOnClickListener { view ->
+      performKeyHaptic(view)
       when {
         screenshotAssistantOverlay.visibility == View.VISIBLE -> hideScreenshotAssistant(animated = true)
         showCachedScreenshotAssistantResultsIfAvailable() -> Unit
@@ -229,7 +247,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
         else -> showTakeScreenshotPrompt()
       }
     }
-    composeButton.setOnClickListener { returnToTypingMode() }
+    composeButton.setOnClickListener { view ->
+      performKeyHaptic(view)
+      returnToTypingMode()
+    }
     root.findViewById<TextView>(R.id.chatmen_access_open_app).setOnClickListener {
       openSubscribePageInHostApp()
     }
@@ -554,9 +575,60 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     }
   }
 
-  override fun onPress(primaryCode: Int) = Unit
+  override fun onPress(primaryCode: Int) {
+    if (primaryCode == KEYCODE_SPACER) {
+      return
+    }
+    performKeyHaptic(keyboardView)
+  }
 
   override fun onRelease(primaryCode: Int) = Unit
+
+  private val keyVibrator: Vibrator? by lazy {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+      @Suppress("DEPRECATION")
+      getSystemService(Vibrator::class.java)
+    }
+  }
+
+  /**
+   * Key-press haptic, fired on touch-down rather than on commit so the buzz
+   * lands with the finger the way a system keyboard's does.
+   *
+   * performHapticFeedback handles this on most devices and already honours the
+   * user's system touch-feedback setting. The vibrator path is a fallback for
+   * OEM builds that leave KEYBOARD_TAP unmapped — there we have to check the
+   * setting ourselves, since a raw vibrate() would buzz even for users who
+   * turned touch feedback off.
+   */
+  private fun performKeyHaptic(view: View) {
+    if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
+      return
+    }
+
+    if (view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)) {
+      return
+    }
+
+    if (!isSystemHapticFeedbackEnabled()) {
+      return
+    }
+
+    val vibrator = keyVibrator?.takeIf { it.hasVibrator() } ?: return
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      vibrator.vibrate(VibrationEffect.createOneShot(KEY_HAPTIC_DURATION_MS, KEY_HAPTIC_AMPLITUDE))
+    } else {
+      @Suppress("DEPRECATION")
+      vibrator.vibrate(KEY_HAPTIC_DURATION_MS)
+    }
+  }
+
+  private fun isSystemHapticFeedbackEnabled(): Boolean {
+    return Settings.System.getInt(contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+  }
 
   override fun onText(text: CharSequence?) {
     if (!ChatmenKeyboardPreferences.isChatmenAccessEnabled(this)) {
@@ -897,8 +969,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
             topMargin = dpInt(8f)
           }
         }
-      setOnClickListener {
+      setOnClickListener { view ->
         if (enabled) {
+          performKeyHaptic(view)
           commitSuggestedReply(text)
         }
       }
@@ -1760,7 +1833,10 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
             marginStart = dpInt(1f)
             marginEnd = dpInt(1f)
           }
-        setOnClickListener { onClick() }
+        setOnClickListener { view ->
+          performKeyHaptic(view)
+          onClick()
+        }
       }
 
     emojiNavRow.addView(button)
@@ -1827,7 +1903,12 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
               columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
               setMargins(dpInt(1f), dpInt(1f), dpInt(1f), dpInt(1f))
             }
-          setOnTouchListener { _, event ->
+          setOnTouchListener { view, event ->
+            // Touch-down rather than click, so an emoji cell answers the finger
+            // at the same moment a letter key does.
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+              performKeyHaptic(view)
+            }
             emojiSwipeDetector.onTouchEvent(event)
             false
           }
@@ -2013,7 +2094,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 6) {
+    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != BOTTOM_ROW_KEY_COUNT) {
       return false
     }
 
@@ -2042,7 +2123,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
+      BOTTOM_ROW_WEIGHTS,
     )
     return true
   }
@@ -2073,7 +2154,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != 6) {
+    if (row1.size != 10 || row2.size != 9 || row3.size != 9 || row4.size != BOTTOM_ROW_KEY_COUNT) {
       return false
     }
 
@@ -2102,7 +2183,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
+      BOTTOM_ROW_WEIGHTS,
     )
     return true
   }
@@ -2132,7 +2213,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 9 || row2.size != 10 || row3.size != 9 || row4.size != 6) {
+    if (row1.size != 9 || row2.size != 10 || row3.size != 9 || row4.size != BOTTOM_ROW_KEY_COUNT) {
       return false
     }
 
@@ -2160,7 +2241,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
+      BOTTOM_ROW_WEIGHTS,
     )
     return true
   }
@@ -2190,7 +2271,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     val row3 = rows[2].filterNot(::isSpacerKey)
     val row4 = rows[3].filterNot(::isSpacerKey)
 
-    if (row1.size != 10 || row2.size != 10 || row3.size != 10 || row4.size != 6) {
+    if (row1.size != 10 || row2.size != 10 || row3.size != 10 || row4.size != BOTTOM_ROW_KEY_COUNT) {
       return false
     }
 
@@ -2205,7 +2286,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       left,
       right,
       gap,
-      listOf(1.16f, 0.96f, 0.96f, 3.88f, 0.9f, 1.42f),
+      BOTTOM_ROW_WEIGHTS,
     )
     return true
   }

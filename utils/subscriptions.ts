@@ -163,7 +163,24 @@ export async function getBillingSubscription(userId: string): Promise<BillingSub
   return data as BillingSubscription | null;
 }
 
-export type SubscriptionSource = 'apple' | 'google' | 'stripe' | 'tranzila' | 'unknown';
+export type SubscriptionSource =
+  | 'apple'
+  | 'google'
+  | 'stripe'
+  | 'tranzila'
+  | 'payplus'
+  | 'cardcom'
+  | 'unknown';
+
+/** Stores billed on the web, never through RevenueCat. */
+/**
+ * Stores billed on the web, never through RevenueCat.
+ *
+ * Tranzila takes all new signups. PayPlus stays because subscribers created
+ * during the PayPlus period still hold live recurring orders — dropping it
+ * would strip their cancel button and leave them billed with no way to stop.
+ */
+const WEB_MANAGED_STORES = new Set(['stripe', 'tranzila', 'payplus', 'cardcom']);
 
 export function getSubscriptionSource(
   subscription: BillingSubscription | null
@@ -180,6 +197,8 @@ export function getSubscriptionSource(
 
   if (store === 'stripe') return 'stripe';
   if (store === 'tranzila') return 'tranzila';
+  if (store === 'payplus') return 'payplus';
+  if (store === 'cardcom') return 'cardcom';
   if (store.includes('app') || store.includes('ios') || store === 'mac_app_store') {
     return 'apple';
   }
@@ -203,7 +222,7 @@ export function isRevenueCatManagedSubscription(subscription: BillingSubscriptio
     return false;
   }
 
-  if (subscription.store?.trim().toLowerCase() === 'tranzila') {
+  if (WEB_MANAGED_STORES.has(subscription.store?.trim().toLowerCase() ?? '')) {
     return false;
   }
 
@@ -656,6 +675,14 @@ export async function resumeStripeSubscription(): Promise<SubscriptionMutationRe
   return invokeSubscriptionMutation('resume-stripe-subscription', 'לא הצלחנו לחדש את המנוי.');
 }
 
+export async function cancelPayplusSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('cancel-payplus-subscription', 'לא הצלחנו לבטל את המנוי.');
+}
+
+export async function resumePayplusSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('resume-payplus-subscription', 'לא הצלחנו לחדש את המנוי.');
+}
+
 export async function cancelTranzilaSubscription(): Promise<SubscriptionMutationResponse> {
   return invokeSubscriptionMutation('cancel-tranzila-subscription', 'לא הצלחנו לבטל את המנוי.');
 }
@@ -664,16 +691,50 @@ export async function resumeTranzilaSubscription(): Promise<SubscriptionMutation
   return invokeSubscriptionMutation('resume-tranzila-subscription', 'לא הצלחנו לחדש את המנוי.');
 }
 
-export function isTranzilaManagedSubscription(subscription: BillingSubscription | null) {
-  return getSubscriptionSource(subscription) === 'tranzila';
+export async function cancelCardcomSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('cancel-cardcom-subscription', 'לא הצלחנו לבטל את המנוי.');
+}
+
+export async function resumeCardcomSubscription(): Promise<SubscriptionMutationResponse> {
+  return invokeSubscriptionMutation('resume-cardcom-subscription', 'לא הצלחנו לחדש את המנוי.');
+}
+
+/**
+ * Cancel/resume handlers for each web-billed provider.
+ *
+ * Cardcom takes all new signups. Tranzila / PayPlus / Stripe remain to service
+ * subscribers created while those providers were active — each still holds a
+ * live recurring order or self-driven renewal, so removing a branch here would
+ * leave those customers billed with no way to cancel from the app.
+ */
+export function getSubscriptionMutations(source: SubscriptionSource): {
+  cancel: () => Promise<SubscriptionMutationResponse>;
+  resume: () => Promise<SubscriptionMutationResponse>;
+} | null {
+  switch (source) {
+    case 'cardcom':
+      return { cancel: cancelCardcomSubscription, resume: resumeCardcomSubscription };
+    case 'tranzila':
+      return { cancel: cancelTranzilaSubscription, resume: resumeTranzilaSubscription };
+    case 'payplus':
+      return { cancel: cancelPayplusSubscription, resume: resumePayplusSubscription };
+    case 'stripe':
+      return { cancel: cancelStripeSubscription, resume: resumeStripeSubscription };
+    default:
+      return null;
+  }
 }
 
 async function invokeSubscriptionMutation(
   functionName:
     | 'cancel-stripe-subscription'
     | 'resume-stripe-subscription'
+    | 'cancel-payplus-subscription'
+    | 'resume-payplus-subscription'
     | 'cancel-tranzila-subscription'
-    | 'resume-tranzila-subscription',
+    | 'resume-tranzila-subscription'
+    | 'cancel-cardcom-subscription'
+    | 'resume-cardcom-subscription',
   fallbackMessage: string
 ): Promise<SubscriptionMutationResponse> {
   const {
