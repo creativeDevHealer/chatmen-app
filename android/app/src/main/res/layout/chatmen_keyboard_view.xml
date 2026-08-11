@@ -157,15 +157,24 @@
         android:id="@+id/screenshot_assistant_loading"
         android:layout_width="match_parent"
         android:layout_height="212dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center"
         android:orientation="vertical"
         android:paddingTop="10dp"
         android:paddingBottom="14dp">
 
+        <!--
+          clipChildren=false is required: the dots animate upward with
+          translationY and scale up beyond their 10dp bounds. With clipping on
+          (the default) the tops are sliced off flat mid-bounce.
+        -->
         <LinearLayout
           android:id="@+id/screenshot_assistant_loading_dots"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
+          android:clipChildren="false"
+          android:clipToPadding="false"
           android:gravity="center"
           android:orientation="horizontal">
 

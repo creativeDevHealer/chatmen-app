@@ -3,20 +3,31 @@
   <color name="iconBackground">#E6F4FE</color>
   <color name="colorPrimary">#023c69</color>
   <color name="colorPrimaryDark">#07111B</color>
-  <!-- Light system keyboard–style chrome -->
-  <color name="chatmen_keyboard_surface">#D1D1D6</color>
-  <color name="chatmen_keyboard_surface_top">#D1D1D6</color>
-  <color name="chatmen_keyboard_surface_bottom">#D1D1D6</color>
-  <color name="chatmen_keyboard_surface_glow">#D1D1D6</color>
-  <color name="chatmen_keyboard_key">#FCFCFE</color>
-  <color name="chatmen_keyboard_key_pressed">#E8E8ED</color>
-  <color name="chatmen_keyboard_special_key">#FCFCFE</color>
-  <color name="chatmen_keyboard_special_key_pressed">#E8E8ED</color>
-  <color name="chatmen_keyboard_bottom_key">#FCFCFE</color>
-  <color name="chatmen_keyboard_bottom_key_pressed">#E8E8ED</color>
-  <color name="chatmen_keyboard_space_key">#FCFCFE</color>
-  <color name="chatmen_keyboard_space_key_pressed">#E8E8ED</color>
-  <color name="chatmen_keyboard_text">#1C1C1E</color>
+  <!--
+    Light keyboard chrome, Android-native rather than iOS.
+
+    The three key tiers are deliberately distinct: letters sit lightest, the
+    modifiers (shift / backspace) and the bottom utility row sit a step darker.
+    Previously every tier was the same #FCFCFE, which flattened the layout into
+    an undifferentiated field of white tiles — the single biggest reason it read
+    as unfinished next to Gboard.
+  -->
+  <color name="chatmen_keyboard_surface">#ECEFF1</color>
+  <color name="chatmen_keyboard_surface_top">#ECEFF1</color>
+  <color name="chatmen_keyboard_surface_bottom">#ECEFF1</color>
+  <color name="chatmen_keyboard_surface_glow">#ECEFF1</color>
+  <color name="chatmen_keyboard_key">#FFFFFF</color>
+  <color name="chatmen_keyboard_key_pressed">#D6DBDF</color>
+  <color name="chatmen_keyboard_special_key">#DCE1E5</color>
+  <color name="chatmen_keyboard_special_key_pressed">#C3CAD0</color>
+  <color name="chatmen_keyboard_bottom_key">#DCE1E5</color>
+  <color name="chatmen_keyboard_bottom_key_pressed">#C3CAD0</color>
+  <color name="chatmen_keyboard_space_key">#FFFFFF</color>
+  <color name="chatmen_keyboard_space_key_pressed">#D6DBDF</color>
+  <color name="chatmen_keyboard_text">#1B1F23</color>
+  <!-- Shift/caps active state: tinted key block plus a solid arrow. -->
+  <color name="chatmen_keyboard_shift_active">#1B1F23</color>
+  <color name="chatmen_keyboard_shift_active_icon">#FFFFFF</color>
   <color name="chatmen_keyboard_scroll_hint">#B31C1C1E</color>
   <color name="chatmen_keyboard_muted">#636366</color>
   <color name="chatmen_keyboard_brand_button">#F25B57</color>

@@ -48,6 +48,8 @@ import androidx.core.view.GestureDetectorCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -162,7 +164,22 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private var emojiCategory = EmojiCategory.SMILEYS
   private var assistantMode = ScreenshotAssistantMode.REPHRASE
   private val mainHandler by lazy(LazyThreadSafetyMode.NONE) { Handler(Looper.getMainLooper()) }
-  private val assistantExecutor = Executors.newSingleThreadExecutor()
+  private var assistantExecutorRef = Executors.newSingleThreadExecutor()
+
+  /**
+   * Recreated on demand. The photo picker tears the IME down and back up, and a
+   * shutdown executor would silently reject every analysis with no request, no
+   * result and no error — which is exactly how this failed.
+   */
+  private val assistantExecutor: java.util.concurrent.ExecutorService
+    get() {
+      val current = assistantExecutorRef
+      if (current.isShutdown || current.isTerminated) {
+        assistantExecutorRef = Executors.newSingleThreadExecutor()
+        return assistantExecutorRef
+      }
+      return current
+    }
   private val emojiGlyphPaint by lazy(LazyThreadSafetyMode.NONE) {
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
       textSize = resources.displayMetrics.scaledDensity * 24f
@@ -186,6 +203,25 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   private var activeScreenshotRecord: LatestMediaRecord? = null
   private var pendingScreenshotRecord: LatestMediaRecord? = null
   private var screenshotAnalysisGeneration = 0
+
+  /**
+   * Invalidates any in-flight analysis. Named rather than a bare ++ so the call
+   * sites read as deliberate cancellations.
+   */
+  @Suppress("UNUSED_PARAMETER")
+  private fun bumpAnalysisGeneration(reason: String) {
+    screenshotAnalysisGeneration++
+  }
+
+  /**
+   * True between starting an analysis and rendering its outcome.
+   *
+   * Returning from the photo picker makes onStartInputView fire several times
+   * within a few tens of milliseconds. Without this guard the later passes
+   * repaint the "screenshot detected — tap to start" banner over a request that
+   * is already running, so the results never become visible.
+   */
+  private var assistantAnalysisInFlight = false
   private var screenshotLoadingDotAnimators = mutableListOf<ValueAnimator>()
   private var loadingDots = emptyList<View>()
   private var cachedScreenshotRecordId = Long.MIN_VALUE
@@ -241,10 +277,17 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     brandButton.setOnClickListener { view ->
       performKeyHaptic(view)
       when {
-        screenshotAssistantOverlay.visibility == View.VISIBLE -> hideScreenshotAssistant(animated = true)
-        showCachedScreenshotAssistantResultsIfAvailable() -> Unit
+        // Dismissing a result finishes with that screenshot for good. Dropping
+        // the cache here means the next tap offers the picker for a new image
+        // rather than replaying the previous conversation's suggestions.
+        screenshotAssistantOverlay.visibility == View.VISIBLE -> {
+          hideScreenshotAssistant(animated = true, userInitiated = true)
+          discardScreenshotAnalysis()
+        }
         activeScreenshotRecord != null || pendingScreenshotRecord != null -> startScreenshotAssistantAnalysis()
-        else -> showTakeScreenshotPrompt()
+        // The system photo picker replaces the old MediaStore watcher. It needs
+        // no permission: the user picks one image and that is all we receive.
+        else -> openScreenshotPicker()
       }
     }
     composeButton.setOnClickListener { view ->
@@ -274,6 +317,11 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     setupEmojiSwipeDetection()
     renderEmojiGrid()
     registerScreenshotObserverIfNeeded()
+    // Deliberately no onPicked callback. The picker tears this input view down,
+    // so a callback fires against views that are about to be replaced — the
+    // loading state and results then render into a dead hierarchy. Letting
+    // onStartInputView claim the pending file means analysis always begins on
+    // the view the user is actually looking at.
     setupSystemBarInsets()
     keyboardView.post { applyKeyboardLayout() }
     applyChatmenAccessGate()
@@ -424,6 +472,23 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     applyChatmenAccessGate()
     registerScreenshotObserverIfNeeded()
     invalidateScreenshotContextIfSessionChanged(info)
+
+    // Returning from the picker rebuilds this view, so the result usually lands
+    // here rather than on the callback. Checking both covers either ordering.
+    //
+    // When it does land here the analysis is already running, so the banner
+    // paths below must not run — they would paint "tap to start" over a request
+    // that is mid-flight.
+    if (collectPickedScreenshot()) {
+      return
+    }
+
+    // A request kicked off by a previous pass is still running; leave its
+    // loading state alone rather than painting the banner over it.
+    if (assistantAnalysisInFlight) {
+      return
+    }
+
     if (!showPendingScreenshotIfRecent()) {
       inspectLatestMedia(showOnlyIfRecent = true)
     }
@@ -452,7 +517,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     clearActiveScreenshot()
     cachedScreenshotAnalysisResult = null
     cachedScreenshotRecordId = Long.MIN_VALUE
-    screenshotAnalysisGeneration++
+    bumpAnalysisGeneration("context reset")
   }
 
   private fun computeInputSessionFingerprint(info: EditorInfo?): String? {
@@ -474,6 +539,18 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   // a screenshot from the previous conversation. Brief blink-outs that re-bind
   // the same field have the same fieldId, so they don't trigger this.
   private fun invalidateScreenshotContextIfSessionChanged(info: EditorInfo?) {
+    // Opening the photo picker takes focus away and hands it back, which the
+    // fingerprint sees as a new input session. Invalidating here would bump
+    // screenshotAnalysisGeneration and make the in-flight reply arrive stale —
+    // Gemini answers, the result is discarded, and the user sees nothing.
+    //
+    // While a request is running the user has not moved conversations; they
+    // went to pick the very screenshot being analysed. Leave the context alone.
+    if (assistantAnalysisInFlight) {
+      currentInputSessionFingerprint = computeInputSessionFingerprint(info)
+      return
+    }
+
     val newFingerprint = computeInputSessionFingerprint(info)
 
     // Restore from prefs if memory was wiped (IME service restarted between
@@ -496,7 +573,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       clearActiveScreenshot()
       cachedScreenshotAnalysisResult = null
       cachedScreenshotRecordId = Long.MIN_VALUE
-      screenshotAnalysisGeneration++
+      bumpAnalysisGeneration("session fingerprint changed")
       hideScreenshotBanner(animated = false)
       hideScreenshotAssistant(animated = false)
     }
@@ -514,8 +591,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   override fun onDestroy() {
     cancelHideInvalidation()
     unregisterScreenshotObserver()
+    PickedScreenshot.clear()
     stopScreenshotLoadingAnimation()
-    assistantExecutor.shutdownNow()
+    assistantExecutorRef.shutdownNow()
     super.onDestroy()
   }
 
@@ -674,7 +752,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     keyboardMode = KeyboardMode.ALPHA
     shifted = false
     if (screenshotAssistantOverlay.visibility == View.VISIBLE) {
-      hideScreenshotAssistant(animated = true)
+      hideScreenshotAssistant(animated = true, userInitiated = true)
     }
     applyKeyboardLayout()
   }
@@ -704,17 +782,79 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     return true
   }
 
+  /**
+   * Open the system photo picker via the trampoline Activity.
+   *
+   * The picker cannot be launched from here — an InputMethodService has no
+   * Activity — so this hands off and returns. Opening it also tears down this
+   * input view, so the result is collected later by [collectPickedScreenshot],
+   * driven either by the callback or by onStartInputView once we are rebuilt.
+   */
+  private fun openScreenshotPicker() {
+    try {
+      PhotoPickerTrampolineActivity.start(this)
+    } catch (error: Throwable) {
+      showScreenshotAssistantResults(
+        buildAnalysisFailureResult(getString(R.string.chatmen_keyboard_take_screenshot_prompt)),
+      )
+    }
+  }
+
+  /**
+   * Take whatever the picker left for us and push it through the existing
+   * analysis path.
+   *
+   * The file is wrapped in a [LatestMediaRecord] so everything downstream —
+   * resizing, base64, the Gemini call, the results overlay — stays exactly as
+   * it was when screenshots came from MediaStore.
+   */
+  /**
+   * @return true when a picked image was consumed and analysis started, so the
+   *   caller can skip the "screenshot detected — tap to start" banner. Choosing
+   *   an image in the picker *is* the user asking for analysis; making them tap
+   *   the brand button again afterwards is a wasted step.
+   */
+  private fun collectPickedScreenshot(): Boolean {
+    val file = PickedScreenshot.consume()
+    if (file == null) {
+      return false
+    }
+    if (!file.exists() || file.length() == 0L) {
+      return false
+    }
+
+    activeScreenshotRecord =
+      LatestMediaRecord(
+        contentUri = Uri.fromFile(file),
+        displayName = file.name,
+        id = System.currentTimeMillis(),
+        mimeType = "image/png",
+        timestampMs = System.currentTimeMillis(),
+        isScreenshot = true,
+      )
+    pendingScreenshotRecord = null
+    suppressDetectedBanner = true
+    startScreenshotAssistantAnalysis()
+    return true
+  }
+
   private fun showTakeScreenshotPrompt() {
     hideScreenshotAssistant(animated = false, restoreBanner = false)
     showStaticHeader(getString(R.string.chatmen_keyboard_take_screenshot_prompt))
   }
 
   private fun returnToTypingMode() {
-    suppressDetectedBanner = activeScreenshotRecord != null || pendingScreenshotRecord != null
     keyboardMode = KeyboardMode.ALPHA
     shifted = false
-    hideScreenshotAssistant(animated = false, restoreBanner = false)
+    hideScreenshotAssistant(animated = false, restoreBanner = false, userInitiated = true)
     hideScreenshotBanner(animated = false)
+
+    // Switching back to typing means this screenshot is finished with. Keeping
+    // it would make the next tap on the brand button re-analyse the same image
+    // instead of offering the picker for a new one.
+    discardScreenshotAnalysis()
+    suppressDetectedBanner = false
+
     applyKeyboardLayout()
   }
 
@@ -729,9 +869,9 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     }
 
     currentInputConnection?.commitText(cleaned, 1)
-    clearActiveScreenshot()
-    hideScreenshotAssistant(animated = true)
+    hideScreenshotAssistant(animated = true, userInitiated = true)
     hideScreenshotBanner(animated = false)
+    discardScreenshotAnalysis()
   }
 
   private fun startScreenshotAssistantAnalysis() {
@@ -827,6 +967,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   private fun showScreenshotAssistantLoading() {
+    assistantAnalysisInFlight = true
     showStaticHeader(getString(R.string.chatmen_keyboard_header_analyzing))
     screenshotAssistantOverlay.visibility = View.VISIBLE
     screenshotAssistantLoading.visibility = View.VISIBLE
@@ -838,6 +979,7 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
   }
 
   private fun showScreenshotAssistantResults(result: ScreenshotAnalysisResult) {
+    assistantAnalysisInFlight = false
     stopScreenshotLoadingAnimation()
     screenshotAssistantOverlay.visibility = View.VISIBLE
     screenshotAssistantLoading.visibility = View.GONE
@@ -1015,12 +1157,31 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
     }
   }
 
+  /**
+   * @param userInitiated true when the user actually dismissed the assistant
+   *   (tapped the compose key, sent a reply, asked for a new screenshot).
+   *
+   * Returning from the photo picker rebuilds the keyboard, and that teardown
+   * calls through here a few milliseconds after an analysis begins. Left
+   * unguarded it both cancelled the request and tore down the loading state —
+   * so the user picked an image, saw a plain keyboard for four seconds, and
+   * then had results appear from nowhere. While a request is running, an
+   * incidental hide is ignored so the spinner stays up until the reply lands.
+   */
   private fun hideScreenshotAssistant(
     animated: Boolean,
     restoreBanner: Boolean = true,
+    userInitiated: Boolean = false,
   ) {
+    if (assistantAnalysisInFlight && !userInitiated) {
+      return
+    }
+
     stopScreenshotLoadingAnimation()
-    screenshotAnalysisGeneration += 1
+
+    if (!assistantAnalysisInFlight) {
+      bumpAnalysisGeneration("hideScreenshotAssistant")
+    }
 
     if (!::screenshotAssistantOverlay.isInitialized) {
       return
@@ -1295,6 +1456,22 @@ class ChatmenKeyboardService : InputMethodService(), KeyboardView.OnKeyboardActi
       .filter { it.isNotEmpty() }
       .distinct()
       .take(10)
+  }
+
+  /**
+   * Forget the screenshot that was just analysed, along with its cached
+   * suggestions and the file the picker copied into cache.
+   *
+   * Called when the user closes a result. Without it the next tap on the brand
+   * button replays the previous conversation's replies — which is wrong once
+   * they have moved on, and actively misleading in a different chat.
+   */
+  private fun discardScreenshotAnalysis() {
+    cachedScreenshotAnalysisResult = null
+    cachedScreenshotRecordId = Long.MIN_VALUE
+    clearActiveScreenshot()
+    PickedScreenshot.clear()
+    runCatching { File(cacheDir, "chatmen-picked.png").delete() }
   }
 
   private fun clearActiveScreenshot() {

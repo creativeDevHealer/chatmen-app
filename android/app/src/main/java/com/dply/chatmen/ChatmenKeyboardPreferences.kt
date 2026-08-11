@@ -94,7 +94,30 @@ object ChatmenKeyboardPreferences {
       .commit()
   }
 
+  /**
+   * TEMPORARY QA BYPASS — remove before shipping.
+   *
+   * Set true to unlock the keyboard without signing in, so the typing surface,
+   * the picker flow and the assistant can be exercised on a device that has no
+   * session. Two things happen while it is on:
+   *
+   *  1. [isChatmenAccessEnabled] always reports true.
+   *  2. [setProxyConfig] refuses to erase stored tokens when handed empty ones,
+   *     so a token written by hand survives the host app syncing a signed-out
+   *     session over the top of it.
+   *
+   * Guarded by BuildConfig.DEBUG as well, so it cannot reach a release build
+   * even if this constant is left set by accident.
+   */
+  private const val DEV_BYPASS_ACCESS_GATE = false
+
+  private val devBypassActive: Boolean
+    get() = BuildConfig.DEBUG && DEV_BYPASS_ACCESS_GATE
+
   fun isChatmenAccessEnabled(context: Context): Boolean {
+    if (devBypassActive) {
+      return true
+    }
     return context
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .getBoolean(KEY_CHATMEN_ACCESS_ENABLED, false)
@@ -161,6 +184,12 @@ object ChatmenKeyboardPreferences {
     refreshToken: String?,
     supabaseAnonKey: String?,
   ) {
+    // QA bypass: a signed-out host app syncs null tokens over the top of
+    // whatever is stored, which would wipe a hand-written test session.
+    if (devBypassActive && accessToken?.trim().isNullOrEmpty() && refreshToken?.trim().isNullOrEmpty()) {
+      return
+    }
+
     context
       .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
       .edit()

@@ -4,13 +4,30 @@
   <uses-permission android:name="com.android.vending.BILLING"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
-  <!-- Required by ChatmenKeyboardService to detect newly-saved screenshots in
-       MediaStore; without this, queryLatestMediaRecord returns null and the
-       brand-button banner never appears after a screenshot is taken. -->
-  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+  <!--
+    READ_MEDIA_IMAGES / READ_EXTERNAL_STORAGE are deliberately absent.
+
+    The keyboard used to watch MediaStore for newly-saved screenshots, which
+    required broad media access. Google Play's Photo and Video Permissions
+    policy only permits that for apps whose core function is managing a user's
+    whole photo library, so the app was enforced against. Screen content now
+    comes from MediaProjection instead — the user grants capture consent
+    explicitly and nothing reads the photo library at all.
+
+    tools:node="remove" strips the permission if any dependency reintroduces it
+    via manifest merging, which is the usual cause of "removed it but still
+    rejected".
+  -->
+  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+  <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove"/>
+
+  <!--
+    Screenshots now come from the system photo picker, which needs no
+    permission at all — the user picks one image and we receive only that.
+  -->
   <queries>
     <intent>
       <action android:name="android.intent.action.VIEW"/>
@@ -28,6 +45,32 @@
       </intent-filter>
       <meta-data android:name="android.view.im" android:resource="@xml/chatmen_ime"/>
     </service>
+    <!--
+      An InputMethodService has no Activity, and the photo picker must be
+      launched for result from one. This transparent Activity exists solely to
+      show the picker and copy the chosen image into app-private cache.
+
+      launchMode is singleTask, NOT singleInstance: singleInstance puts the
+      activity in its own task, and results cannot cross task boundaries, so
+      the picker would always return RESULT_CANCELED.
+
+      taskAffinity is deliberately empty. Launching from a Service requires
+      FLAG_ACTIVITY_NEW_TASK, and that flag reuses any existing task whose
+      affinity matches — which by default is the app's own task, containing
+      MainActivity. The result was that tapping the keyboard button yanked the
+      user out of WhatsApp and into the Chatmen app. An empty affinity keeps
+      this activity in a task of its own, so finishing it returns the user to
+      whatever they were actually using.
+    -->
+    <activity
+      android:name=".PhotoPickerTrampolineActivity"
+      android:theme="@style/Theme.Chatmen.Transparent"
+      android:launchMode="singleTask"
+      android:taskAffinity=""
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:exported="false"/>
+
     <activity android:name=".MainActivity" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.App.SplashScreen" android:exported="true" android:screenOrientation="portrait">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

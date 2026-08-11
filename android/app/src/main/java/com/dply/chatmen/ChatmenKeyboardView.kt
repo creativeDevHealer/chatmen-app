@@ -42,6 +42,13 @@ class ChatmenKeyboardView(
   private val spaceFill = paintForColor(R.color.chatmen_keyboard_space_key)
   private val spacePressedFill = paintForColor(R.color.chatmen_keyboard_space_key_pressed)
   private val letterPaint = textPaintForColor(R.color.chatmen_keyboard_text)
+  private val wordPaint = textPaintForColor(R.color.chatmen_keyboard_text, "sans-serif-medium")
+  private val shiftActiveFill = paintForColor(R.color.chatmen_keyboard_shift_active)
+  private val shiftActiveIconPaint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      color = ContextCompat.getColor(context, R.color.chatmen_keyboard_shift_active_icon)
+      style = Paint.Style.FILL
+    }
   private val iconPaint =
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
       color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
@@ -58,6 +65,13 @@ class ChatmenKeyboardView(
     Paint(Paint.ANTI_ALIAS_FLAG).apply {
       color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
       style = Paint.Style.FILL
+    }
+  /** Punches shapes back out of a filled icon using the key's own fill colour. */
+  private val knockoutPaint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeCap = Paint.Cap.ROUND
+      strokeJoin = Paint.Join.ROUND
     }
   private val iconPath = Path()
   private val iconRect = RectF()
@@ -84,6 +98,10 @@ class ChatmenKeyboardView(
     spaceFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_space_key)
     spacePressedFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_space_key_pressed)
     letterPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+    wordPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
+    shiftActiveFill.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_shift_active)
+    shiftActiveIconPaint.color =
+      ContextCompat.getColor(context, R.color.chatmen_keyboard_shift_active_icon)
     iconPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
     iconFillPaint.color = ContextCompat.getColor(context, R.color.chatmen_keyboard_text)
     invalidateAllKeys()
@@ -113,13 +131,16 @@ class ChatmenKeyboardView(
         drawOffsetY + key.y + key.height.toFloat() - dp(0.25f),
       )
 
+      // A 1dp drop reads as the key's bottom lip. The previous 0.2f offset was
+      // sub-pixel, so it produced no depth — only a dark fringe that muddied
+      // every edge.
       shadowRect.set(keyRect)
-      shadowRect.offset(0f, dp(0.2f))
+      shadowRect.offset(0f, dp(1f))
 
       canvas.drawRoundRect(shadowRect, cornerRadius, cornerRadius, shadowPaint)
       canvas.drawRoundRect(keyRect, cornerRadius, cornerRadius, fillPaint)
 
-      val textPaint = resolveTextPaint(primaryCode)
+      val textPaint = resolveTextPaint(label, primaryCode)
       textPaint.textSize = resolveTextSize(label, primaryCode)
 
       val centerX = keyRect.centerX()
@@ -127,7 +148,7 @@ class ChatmenKeyboardView(
 
       when (primaryCode) {
         Keyboard.KEYCODE_SHIFT -> drawShiftIcon(canvas, iconBoxFor(keyRect))
-        Keyboard.KEYCODE_DELETE -> drawBackspaceIcon(canvas, iconBoxFor(keyRect))
+        Keyboard.KEYCODE_DELETE -> drawBackspaceIcon(canvas, iconBoxFor(keyRect), fillPaint.color)
         Keyboard.KEYCODE_DONE -> drawReturnIcon(canvas, iconBoxFor(keyRect))
         KEYCODE_EMOJI -> drawEmojiIcon(canvas, iconBoxFor(keyRect))
         else -> {
@@ -142,14 +163,17 @@ class ChatmenKeyboardView(
   private fun resolveFillPaint(primaryCode: Int, pressed: Boolean): Paint {
     return when {
       primaryCode == 32 -> if (pressed) spacePressedFill else spaceFill
+      // An active shift gets its own key colour as well as a solid arrow, so
+      // the state is readable from the key block alone.
+      primaryCode == Keyboard.KEYCODE_SHIFT && shiftState && !pressed -> shiftActiveFill
       isBottomRowKey(primaryCode) -> if (pressed) bottomPressedFill else bottomFill
       isFilledSpecialKey(primaryCode) -> if (pressed) specialPressedFill else specialFill
       else -> if (pressed) normalPressedFill else normalFill
     }
   }
 
-  private fun resolveTextPaint(primaryCode: Int): Paint {
-    return letterPaint
+  private fun resolveTextPaint(label: String, primaryCode: Int): Paint {
+    return if (label.codePointCount(0, label.length) <= 1) letterPaint else wordPaint
   }
 
   /**
@@ -164,7 +188,10 @@ class ChatmenKeyboardView(
    */
   private fun resolveTextSize(label: String, primaryCode: Int): Float {
     val isSingleGlyph = label.codePointCount(0, label.length) <= 1
-    return if (isSingleGlyph) dp(22.5f) else dp(15f)
+    // 21dp tracks FlorisBoard's 22sp key label, minus a little because we size
+    // in dp and so never gain the headroom their sp-based value gives up to
+    // font-scale clipping.
+    return if (isSingleGlyph) dp(21f) else dp(15f)
   }
 
   private fun isFilledSpecialKey(primaryCode: Int): Boolean {
@@ -267,10 +294,26 @@ class ChatmenKeyboardView(
     iconPath.lineTo(centerX + stemHalf, shoulderY)
     iconPath.lineTo(centerX + wing, shoulderY)
     iconPath.close()
-    canvas.drawPath(iconPath, iconPaint)
+
+    // Shift state has to be legible at a glance: outlined when off, solid when
+    // on. Previously the arrow was stroked in both states, so the only way to
+    // know whether caps was active was to type a character and look.
+    canvas.drawPath(iconPath, if (shiftState) shiftActiveIconPaint else iconPaint)
   }
 
-  private fun drawBackspaceIcon(canvas: Canvas, box: RectF) {
+  /**
+   * Outlined backspace: a rounded pentagon with a cross inside.
+   *
+   * The original stroked the body and the cross at the same 2dp weight with the
+   * cross running nearly edge to edge, so at this size the two outlines sat a
+   * couple of pixels apart and merged into a scribble. Keeping the outline but
+   * pulling the cross in and thinning it separates the two shapes.
+   *
+   * @param keyFillColor unused by the outlined treatment; retained so the call
+   *   site stays uniform with the other icon painters.
+   */
+  @Suppress("UNUSED_PARAMETER")
+  private fun drawBackspaceIcon(canvas: Canvas, box: RectF, keyFillColor: Int) {
     if (rtlDirectionalIcons) {
       canvas.save()
       canvas.scale(-1f, 1f, box.centerX(), box.centerY())
@@ -278,31 +321,39 @@ class ChatmenKeyboardView(
 
     val size = box.width()
     val tipX = box.left
-    val bodyLeftX = box.left + size * 0.30f
+    val bodyLeftX = box.left + size * 0.34f
     val rightX = box.right
-    val topY = box.centerY() - size * 0.31f
-    val bottomY = box.centerY() + size * 0.31f
+    val halfHeight = size * 0.33f
+    val topY = box.centerY() - halfHeight
+    val bottomY = box.centerY() + halfHeight
+    val corner = size * 0.05f
 
     iconPath.reset()
     iconPath.moveTo(bodyLeftX, topY)
-    iconPath.lineTo(rightX, topY)
-    iconPath.lineTo(rightX, bottomY)
+    iconPath.lineTo(rightX - corner, topY)
+    iconPath.quadTo(rightX, topY, rightX, topY + corner)
+    iconPath.lineTo(rightX, bottomY - corner)
+    iconPath.quadTo(rightX, bottomY, rightX - corner, bottomY)
     iconPath.lineTo(bodyLeftX, bottomY)
     iconPath.lineTo(tipX, box.centerY())
     iconPath.close()
     canvas.drawPath(iconPath, iconPaint)
 
-    val crossLeft = bodyLeftX + size * 0.15f
-    val crossRight = rightX - size * 0.13f
-    val crossTop = topY + size * 0.13f
-    val crossBottom = bottomY - size * 0.13f
+    // Matched to the body outline weight and centred in the rectangular part of
+    // the pentagon, the way Gboard draws it. A lighter, off-centre cross made
+    // the two halves of the glyph look like they came from different icon sets.
+    knockoutPaint.color = iconPaint.color
+    knockoutPaint.strokeWidth = dp(2f)
+
+    val crossCenterX = (bodyLeftX + rightX) / 2f + size * 0.01f
+    val arm = size * 0.135f
 
     iconPath.reset()
-    iconPath.moveTo(crossLeft, crossTop)
-    iconPath.lineTo(crossRight, crossBottom)
-    iconPath.moveTo(crossLeft, crossBottom)
-    iconPath.lineTo(crossRight, crossTop)
-    canvas.drawPath(iconPath, iconPaint)
+    iconPath.moveTo(crossCenterX - arm, box.centerY() - arm)
+    iconPath.lineTo(crossCenterX + arm, box.centerY() + arm)
+    iconPath.moveTo(crossCenterX - arm, box.centerY() + arm)
+    iconPath.lineTo(crossCenterX + arm, box.centerY() - arm)
+    canvas.drawPath(iconPath, knockoutPaint)
 
     if (rtlDirectionalIcons) {
       canvas.restore()
@@ -346,13 +397,23 @@ class ChatmenKeyboardView(
     }
   }
 
-  private fun textPaintForColor(colorRes: Int): Paint {
+  /**
+   * @param family "sans-serif" for the single-glyph caps, "sans-serif-medium"
+   *   for the word caps ("123", "EN") which sit at a smaller size and need the
+   *   extra weight to hold their own beside a 17dp letter.
+   *
+   * Hinting is deliberately OFF. Hinting snaps stems to the pixel grid, which
+   * helps at body-text sizes and actively distorts glyph outlines at cap sizes
+   * — it was the reason the letters read as subtly misshapen rather than merely
+   * large.
+   */
+  private fun textPaintForColor(colorRes: Int, family: String = "sans-serif"): Paint {
     return Paint(Paint.ANTI_ALIAS_FLAG).apply {
       color = ContextCompat.getColor(context, colorRes)
       textAlign = Paint.Align.CENTER
-      typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+      typeface = android.graphics.Typeface.create(family, android.graphics.Typeface.NORMAL)
       isSubpixelText = true
-      hinting = Paint.HINTING_ON
+      hinting = Paint.HINTING_OFF
     }
   }
 

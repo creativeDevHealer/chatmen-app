@@ -26,6 +26,12 @@
   <string name="chatmen_keyboard_context_hint_same_vibe">הקלידו הקשר בשדה הטקסט, ואז הקישו על אותה אווירה</string>
   <string name="chatmen_keyboard_context_hint_add_question">הקלידו הקשר בשדה הטקסט, ואז הקישו על הוסף שאלה</string>
   <string name="chatmen_keyboard_context_hint_longer">הקלידו הקשר בשדה הטקסט, ואז הקישו על ארוך יותר</string>
+  <string name="chatmen_capture_channel_name">צילום מסך</string>
+  <string name="chatmen_capture_channel_description">מאפשר ל-Chatmen לצלם את המסך כדי להציע תשובות</string>
+  <string name="chatmen_capture_notification_title">Chatmen פעיל</string>
+  <string name="chatmen_capture_notification_text">אפשר להקיש על כפתור Chatmen במקלדת כדי לנתח את השיחה</string>
+  <string name="chatmen_capture_notification_stop">הפסקה</string>
+  <string name="chatmen_keyboard_capture_prompt">הקישו לאישור צילום מסך</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">dark</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>

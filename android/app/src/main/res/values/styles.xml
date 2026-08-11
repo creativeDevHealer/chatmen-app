@@ -5,6 +5,20 @@
     <item name="colorPrimary">@color/colorPrimary</item>
     <item name="android:statusBarColor">#07111B</item>
   </style>
+  <!--
+    Chrome-less host for ScreenCaptureTrampolineActivity. The activity only ever
+    shows the system consent dialog, so any window decoration of its own would
+    flash over the app the user is actually looking at.
+  -->
+  <style name="Theme.Chatmen.Transparent" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowContentOverlay">@null</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:backgroundDimEnabled">false</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+  </style>
   <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
     <item name="windowSplashScreenBackground">@color/splashscreen_background</item>
     <item name="windowSplashScreenAnimatedIcon">@drawable/splashscreen_logo</item>
